@@ -67,6 +67,10 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 
 同步资源：`npm run build` → `npx cap sync` / `node tools/sync-harmony.mjs`。
 
+> 认证（开发者登录）与恒星/假想星着色方案的完整说明见
+> [`docs/AUTH-AND-COLOR.md`](docs/AUTH-AND-COLOR.md)；故障排查见
+> [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)。
+
 ---
 
 ## 发行与安装包
