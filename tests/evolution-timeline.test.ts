@@ -8,6 +8,7 @@ import {
 } from '../src/core/evolution-timeline';
 import { PRESETS, presetById, singleStarConfig } from '../src/core/presets';
 import { mainSequenceLifespan, SPECTRAL_TABLE } from '../src/core/stellar';
+import { World } from '../src/core/world';
 
 describe('恒星演化时间轴 · 完整阶段谱系', () => {
   it('低质量恒星（<0.8 M☉）永驻主序', () => {
@@ -180,6 +181,19 @@ describe('新增预设与单体演化模式', () => {
     const py = cfg.bodies!.reduce((s, b) => s + b.mass * b.vy, 0);
     expect(Math.abs(px)).toBeLessThan(1e-9);
     expect(Math.abs(py)).toBeLessThan(1e-9);
+  });
+
+  it('Butterfly I 三体数值稳定：dt=0.0005 下 2000 步不飞散', () => {
+    const cfg = presetById('butterfly')!.build();
+    const w = new World(cfg);
+    const r0 = Math.hypot(cfg.bodies![0].x, cfg.bodies![0].y);
+    for (let s = 0; s < 2000; s++) w.step();
+    const b = w.bodies;
+    let maxR = 0;
+    for (let i = 0; i < b.n; i++) maxR = Math.max(maxR, Math.hypot(b.x[i], b.y[i]));
+    expect(b.n).toBe(3);
+    expect(maxR / r0).toBeLessThan(3);
+    expect(Number.isFinite(maxR)).toBe(true);
   });
 
   it('单体演化配置：一颗恒星、dt 使生命线约 400 步走完', () => {

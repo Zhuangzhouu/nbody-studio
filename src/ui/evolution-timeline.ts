@@ -88,6 +88,10 @@ export class EvolutionTimeline {
   private metallicity = 0.014;
   /** 外部覆盖模型（特殊/假想天体用），设置后不再按质量推导。 */
   private override: TimelineModel | null = null;
+  /** 假想星：物理时间 → 假想时间轴的映射比例（总时长比），避免时间尺度错位。 */
+  private timeScale = 1;
+  /** 假想星的相位事件（文案 + 时刻），在日志与时间轴上打点。 */
+  private specialEvents: Array<{ t: number; text: string; remnant?: string }> = [];
 
   private explicitType: string | undefined;
 
@@ -96,18 +100,34 @@ export class EvolutionTimeline {
     if (metallicity !== undefined) this.metallicity = metallicity;
     this.explicitType = explicitType;
     this.override = null;
+    this.timeScale = 1;
+    this.specialEvents = [];
     this.model = buildEvolutionTimeline(mass, this.metallicity, explicitType);
     this.renderStatic();
     this.render({ myr: 0, events: [] });
   }
 
-  /** 切换到特殊/假想天体的展示模型。 */
-  setModel(model: TimelineModel): void {
+  /**
+   * 切换到特殊/假想天体模型。
+   * @param proxyTotalMyr 代理质量在物理内核里的真实寿命，用于把物理时钟映射到假想时间轴
+   * @param specialEvents 假想星各相位的事件文案（含时刻）
+   */
+  setModel(
+    model: TimelineModel,
+    proxyTotalMyr?: number,
+    specialEvents?: Array<{ t: number; text: string; remnant?: string }>,
+  ): void {
     this.override = model;
     this.model = model;
+    this.timeScale = proxyTotalMyr && proxyTotalMyr > 0 && Number.isFinite(model.totalMyr)
+      ? model.totalMyr / proxyTotalMyr : 1;
+    this.specialEvents = specialEvents ?? [];
     this.renderStatic();
     this.render({ myr: 0, events: [] });
   }
+
+  /** 当前是否处于假想星模式。 */
+  get isSpecialMode(): boolean { return this.override !== null; }
 
   renderStatic(): void {
     this.bar.innerHTML = '';
@@ -200,11 +220,13 @@ export class EvolutionTimeline {
 
   render(state: TimelineRenderState): void {
     const total = this.model.totalMyr;
+    // 假想星模式：物理内核用代理质量跑，把它的物理时间映射到假想时间轴
+    const myr = this.override ? state.myr * this.timeScale : state.myr;
     const frac = Number.isFinite(total) && total > 0
-      ? Math.min(1, Math.max(0, state.myr / total)) : 0;
+      ? Math.min(1, Math.max(0, myr / total)) : 0;
     this.cursor.style.left = `${(frac * 100).toFixed(2)}%`;
 
-    const phase = phaseAt(this.model, state.myr);
+    const phase = phaseAt(this.model, myr);
     this.root.dataset.phase = phase.key;
 
     // HR 游标：沿当前相位插值移动
@@ -218,7 +240,7 @@ export class EvolutionTimeline {
     const phaseSpectral = phase.spectral.length === 1 && 'OBAFGKM'.includes(phase.spectral)
       ? `${phase.spectral} 型(相位)` : phase.spectral;
     this.phaseBadge.textContent = `${phase.code} · ${phaseSpectral} · ${phase.tempK >= 1e5 ? phase.tempK.toExponential(1) : Math.round(phase.tempK)} K · ${
-      phase.blueLoop ? '★ 蓝回圈（温度回升）' : fmtMyrShort(state.myr)
+      phase.blueLoop ? '★ 蓝回圈（温度回升）' : fmtMyrShort(myr)
     }`;
     this.phaseBadge.style.color = phase.color;
 
@@ -230,12 +252,14 @@ export class EvolutionTimeline {
     }
 
     this.eventLayer.innerHTML = '';
-    for (const e of state.events.slice(-40)) {
-      if (!Number.isFinite(e.t) || !Number.isFinite(total) || total <= 0 || e.t > total) continue;
+    const events = this.override ? this.specialEvents : state.events;
+    for (const e of events.slice(-40)) {
+      const t = e.t; // 假想事件已是时间轴尺度，真实事件是物理时间
+      if (!Number.isFinite(t) || !Number.isFinite(total) || total <= 0 || t > total) continue;
       const dot = el('i', 'evo-event');
-      dot.style.left = `${((e.t / total) * 100).toFixed(2)}%`;
+      dot.style.left = `${((t / total) * 100).toFixed(2)}%`;
       dot.style.background = e.remnant ? '#fbbf24' : '#f472b6';
-      dot.title = `t=${fmtMyrShort(e.t)} · #${e.bodyId} ${e.text}`;
+      dot.title = `t=${fmtMyrShort(t)} · ${'bodyId' in e ? `#${e.bodyId} ` : ''}${e.text}`;
       this.eventLayer.append(dot);
     }
   }

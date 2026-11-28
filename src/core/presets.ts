@@ -359,7 +359,8 @@ function butterflyThreeBody(): SimulationConfig {
     { id: 3, x: 0, y: 0, z: 0, vx: -2 * vx, vy: -2 * vy, vz: 0, mass: 1 },
   ];
   return config(bodies, 2, {
-    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt: 0.002, softening: 0, collision: 'none', integrator: 'yoshida4' },
+    // Butterfly I 有三体近距交会，dt>0.0005 会数值发散（实测 dt=0.002 时 maxR/r0≈18）
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt: 0.0005, softening: 0, collision: 'none', integrator: 'yoshida4' },
     view: { ...DEFAULT_VIEW, trailBodies: 3, trailLength: 1000, trails: true },
   });
 }

@@ -16,7 +16,7 @@ import { starLabel } from '../src/core/stellar';
 import { validateConfig } from '../src/core/config/validate';
 import {
   SPECIAL_STARS, SPECIAL_CATEGORIES, specialStarById, specialStarTimeline,
-  specialStarEventAt, specialStarConfig,
+  specialStarEventAt, specialStarConfig, specialStarEvents, specialStarProxyLifetime,
 } from '../src/core/special-stars';
 
 describe('光谱型 bug 修复：遗骸与出生光谱', () => {
@@ -190,5 +190,25 @@ describe('M 型红矮星可选（显式指定通道）', () => {
 
   it('starLabel 对 M 显示 M 型红矮星', () => {
     expect(starLabel('M')).toBe('M 型红矮星');
+  });
+});
+
+describe('假想星演化事件与时间映射', () => {
+  it('每个假想星都有完整事件时刻表，落在 [0,totalMyr]', () => {
+    for (const s of SPECIAL_STARS) {
+      const evs = specialStarEvents(s);
+      expect(evs).toHaveLength(s.phases.length);
+      expect(evs[0].t).toBeGreaterThan(0);
+      expect(evs[evs.length - 1].t).toBeCloseTo(s.totalMyr, 6);
+      for (const e of evs) expect(e.text).toContain(s.name);
+    }
+  });
+
+  it('代理寿命为正，可把物理时间映射到假想时间轴', () => {
+    for (const s of SPECIAL_STARS) {
+      const life = specialStarProxyLifetime(s);
+      expect(life).toBeGreaterThan(0);
+      expect(Number.isFinite(life)).toBe(true);
+    }
   });
 });

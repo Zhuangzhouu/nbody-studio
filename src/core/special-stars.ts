@@ -177,6 +177,25 @@ export function specialStarEventAt(star: SpecialStar, myr: number): string | nul
   return star.phases[star.phases.length - 1].event;
 }
 
+/** 假想星所有相位事件的时刻表（时间轴尺度，用于打点 + 日志）。 */
+export function specialStarEvents(
+  star: SpecialStar,
+): Array<{ t: number; text: string; remnant?: string }> {
+  const out: Array<{ t: number; text: string; remnant?: string }> = [];
+  let cursor = 0;
+  for (const sp of star.phases) {
+    cursor += star.totalMyr * sp.frac;
+    out.push({ t: cursor, text: `【${star.name}】${sp.event}` });
+  }
+  return out;
+}
+
+/** 代理质量在主序阶段的实际寿命（Myr），用于把物理时钟映射到假想时间轴。 */
+export function specialStarProxyLifetime(star: SpecialStar, metallicity = 0.014): number {
+  const proxy = specialStarProxyTimeline(star, metallicity);
+  return Number.isFinite(proxy.totalMyr) && proxy.totalMyr > 0 ? proxy.totalMyr : 1;
+}
+
 /** 特殊星 → 可载入模拟的配置：用代理质量 + auto 类型进入物理内核演化。 */
 export function specialStarConfig(star: SpecialStar, metallicity = 0.014): BodyConfig[] {
   // 代理质量让状态机真正跑起来（紫矮星 0.9 → 白矮星；磁星 18 → 中子星）

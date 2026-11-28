@@ -25,6 +25,7 @@ import { FewBodyPanel } from './few-body-panel';
 import { EvolutionTimeline } from './evolution-timeline';
 import {
   SPECIAL_STARS, SPECIAL_CATEGORIES, specialStarTimeline,
+  specialStarEvents, specialStarProxyLifetime,
   type SpecialStar,
 } from '../core/special-stars';
 import type {
@@ -802,6 +803,7 @@ export class ControlPanel {
     this.lastMyr = 0;
     this.eventsEl.innerHTML = '';
     this.starCardEl.innerHTML = '';
+    // 假想星模式下 timeline 用的是自己的相位事件，不受物理事件流清空影响
     this.timeline?.render({ myr: 0, events: [] });
   }
 
@@ -861,11 +863,15 @@ export class ControlPanel {
     let mass = 1;
     let metallicity = 0.014;
     let explicitType: string | undefined;
+    let activeSpecial: SpecialStar | null = null;
+    /** 回到真实恒星模式：清除假想星芯片高亮与 active 标记。 */
+    let clearSpecialHighlight: (() => void) | null = null;
     // 点击光谱色带 O/B/A/F/G/K/M 直接跳到代表质量；滑块 set 引用在下方创建后回填
     let setMassSlider: ((v: number) => void) | null = null;
     this.timeline = new EvolutionTimeline(1, (rep, spectral) => {
       mass = rep;
       explicitType = spectral;
+      clearSpecialHighlight?.();
       setMassSlider?.(rep);
       this.timeline.setMass(rep, metallicity, explicitType);
     });
@@ -881,7 +887,11 @@ export class ControlPanel {
       step: 0.01,
       format: (v) => `${v.toFixed(2)} M☉`,
       hint: '点上方光谱色带 O/B/A/F/G/K/M 可一键跳到该型（M 为显式红矮星）；滑动即时预览生命线。<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞。',
-      onInput: (v) => { mass = v; explicitType = undefined; this.timeline.setMass(v, metallicity); },
+      onInput: (v) => {
+        mass = v; explicitType = undefined;
+        clearSpecialHighlight?.();
+        this.timeline.setMass(v, metallicity);
+      },
     });
     setMassSlider = massSlider.set;
     massSlider.root.querySelector('input')!.id = 'evo-mass-slider';
@@ -896,7 +906,19 @@ export class ControlPanel {
       step: 0.0001,
       format: (v) => `${v.toFixed(4)}${Math.abs(v - 0.014) < 1e-4 ? '（太阳）' : ''}`,
       hint: 'Z☉=0.014 太阳。Z 越高：寿命略短、表面更冷、金属线星风更强；低 Z 更蓝更亮。',
-      onInput: (v) => { metallicity = v; this.timeline.setMass(mass, metallicity, explicitType); },
+      onInput: (v) => {
+        metallicity = v;
+        // 假想星模式：Z 变化要重算代理寿命的时间映射，不能切回真实星
+        if (activeSpecial) {
+          this.timeline.setModel(
+            specialStarTimeline(activeSpecial),
+            specialStarProxyLifetime(activeSpecial, metallicity),
+            specialStarEvents(activeSpecial),
+          );
+        } else {
+          this.timeline.setMass(mass, metallicity, explicitType);
+        }
+      },
     });
     zSlider.root.querySelector('input')!.id = 'evo-metallicity-slider';
     body.append(zSlider.root);
@@ -905,7 +927,10 @@ export class ControlPanel {
     const start = el('button', 'chip chip--apply', '▶ 开始单体演化');
     start.type = 'button';
     start.id = 'btn-single-star';
-    start.addEventListener('click', () => this.cb.onSingleStar(mass, metallicity, explicitType));
+    start.addEventListener('click', () => {
+      clearSpecialHighlight?.();
+      this.cb.onSingleStar(mass, metallicity, explicitType);
+    });
     actions.append(start);
 
     // 特殊/假想天体：分类筛选 + 点击直接演化（用代理质量进入物理状态机）
@@ -917,7 +942,10 @@ export class ControlPanel {
     catRow.id = 'evo-special-cats';
     const specChips = el('div', 'chips');
     specChips.id = 'evo-special-chips';
-    let activeSpecial: SpecialStar | null = null;
+    clearSpecialHighlight = () => {
+      activeSpecial = null;
+      for (const c of Array.from(specChips.children) as HTMLElement[]) c.classList.remove('is-current');
+    };
     const renderSpecChips = (filter: string) => {
       specChips.innerHTML = '';
       for (const s of SPECIAL_STARS) {
@@ -931,7 +959,12 @@ export class ControlPanel {
         if (activeSpecial?.id === s.id) chipBtn.classList.add('is-current');
         chipBtn.addEventListener('click', () => {
           activeSpecial = s;
-          this.timeline.setModel(specialStarTimeline(s));
+          // 把物理内核的代理质量时钟映射到假想时间轴，并注入假想星相位事件
+          this.timeline.setModel(
+            specialStarTimeline(s),
+            specialStarProxyLifetime(s, metallicity),
+            specialStarEvents(s),
+          );
           this.cb.onSpecialStar?.(s.id, s.proxyMass);
           renderSpecChips(filter);
         });

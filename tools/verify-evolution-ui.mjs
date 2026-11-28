@@ -97,6 +97,18 @@ const violetSegs = await page.locator('.evo-seg').count();
 check('紫矮星有 4 个演化相位', violetSegs === 4, `${violetSegs} 段`);
 const simN = await page.locator('#hud-n').textContent();
 check('假想星用代理质量载入模拟', simN?.trim() === '1', `天体数=${simN}`);
+// 假想星相位事件应出现在时间轴打点上
+const evoDots = await page.locator('#evo-timeline .evo-event').count();
+check('假想星相位事件已打点', evoDots >= 4, `${evoDots} 个点`);
+
+// 切回真实恒星：假想星高亮必须清除（状态残留 bug）
+await page.locator('#evo-mass-slider').fill('1');
+await page.waitForTimeout(150);
+const stillCurrent = await page.locator('#evo-special-chips .chip.is-current').count();
+check('切回真实星后假想星高亮清除', stillCurrent === 0, `残留 ${stillCurrent} 个高亮`);
+// 再切回假想星继续后续检查
+await violetBtn.click();
+await page.waitForTimeout(100);
 
 // 2. 预设下拉含新增场景
 const options = await page.locator('#preset-select option').allTextContents();
