@@ -62,6 +62,9 @@ export function hexToRgb(hex: string): [number, number, number] {
  */
 export const STAR_COLOR_COUNT = STAR_TYPE_CODES.length;
 
+/** 各类型的默认色（缓存），用于恢复覆盖。 */
+const DEFAULT_STELLAR_COLORS = new Map<number, [number, number, number]>();
+
 export const STELLAR_COLOR_LUT: Float32Array = (() => {
   const lut = new Float32Array(STAR_COLOR_COUNT * 3);
   for (let code = 0; code < STAR_COLOR_COUNT; code++) {
@@ -69,13 +72,40 @@ export const STELLAR_COLOR_LUT: Float32Array = (() => {
     const hex = t !== 'auto' && STELLAR_COLORS[t as RuntimeStarType]
       ? STELLAR_COLORS[t as RuntimeStarType]
       : '#8a8f98';
-    const [r, g, b] = hexToRgb(hex);
-    lut[code * 3] = r;
-    lut[code * 3 + 1] = g;
-    lut[code * 3 + 2] = b;
+    const rgb = hexToRgb(hex);
+    DEFAULT_STELLAR_COLORS.set(code, rgb);
+    lut[code * 3] = rgb[0];
+    lut[code * 3 + 1] = rgb[1];
+    lut[code * 3 + 2] = rgb[2];
   }
   return lut;
 })();
+
+/**
+ * 假想星专用：把某一类型槽位的颜色临时覆盖为自定义色（如紫矮星的紫色）。
+ * 只改 LUT，不改 STAR_TYPE_CODES 与物理状态机，退出假想星模式时 clearColorOverride 恢复。
+ */
+export function setColorOverride(code: number, hex: string): void {
+  if (code < 0 || code >= STAR_COLOR_COUNT) return;
+  const [r, g, b] = hexToRgb(hex);
+  STELLAR_COLOR_LUT[code * 3] = r;
+  STELLAR_COLOR_LUT[code * 3 + 1] = g;
+  STELLAR_COLOR_LUT[code * 3 + 2] = b;
+}
+
+/** 恢复某类型槽位的默认真源色。 */
+export function clearColorOverride(code: number): void {
+  const def = DEFAULT_STELLAR_COLORS.get(code);
+  if (!def) return;
+  STELLAR_COLOR_LUT[code * 3] = def[0];
+  STELLAR_COLOR_LUT[code * 3 + 1] = def[1];
+  STELLAR_COLOR_LUT[code * 3 + 2] = def[2];
+}
+
+/** 恢复所有类型默认色（切换回真实恒星时调用）。 */
+export function clearAllColorOverrides(): void {
+  for (let code = 0; code < STAR_COLOR_COUNT; code++) clearColorOverride(code);
+}
 
 /** 按类型取恒星色（供信息卡/测试用）。 */
 export function stellarColor(type: RuntimeStarType): [number, number, number] {

@@ -36,11 +36,15 @@ import {
 } from './app-enhanced';
 import { presetById, singleStarConfig } from '../core/presets';
 import { SPECIAL_STARS } from '../core/special-stars';
+import { setColorOverride, clearAllColorOverrides } from '../render/palette';
 import { DEFAULT_PHYSICS } from '../core/params';
 import { FieldOverlay } from './field-overlay';
 import { guardConfigText, guardImportFile, RateLimiter, WorkerWatchdog } from './guard';
 import { CollabClient, defaultRelayUrl, type Member } from '../net/collab';
 import { CollabPanel } from './collab-panel';
+import { AuthClient } from '../net/auth';
+import { LoginPanel } from './login-panel';
+import { el } from './widgets';
 
 class App {
   private renderer: Renderer;
@@ -78,6 +82,11 @@ class App {
   private applyingRemote = false;
   private selfId = -1;
   private lastCameraPublish = 0;
+  /** 当前假想星 id；渲染时按相位覆盖颜色，切回真实星时清空。 */
+  private activeSpecialStarId: string | null = null;
+  private auth = new AuthClient();
+  private loginPanel!: LoginPanel;
+  private devBadge!: HTMLElement;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
   private stepBtn = document.getElementById('btn-step') as HTMLButtonElement;
@@ -118,6 +127,9 @@ class App {
       onSpecialStar: (id, proxyMass) => {
         const s = SPECIAL_STARS.find((x) => x.id === id);
         if (!s) return;
+        this.activeSpecialStarId = s.id;
+        // 切换假想星：先恢复所有默认色，避免上一颗星的相位色残留
+        clearAllColorOverrides();
         // 用代理质量进入 auto 演化状态机，让假想星真正跑起来
         const cfg = singleStarConfig(proxyMass, undefined);
         cfg.stellar = { ...cfg.stellar!, metallicity: 0.014 };
@@ -218,6 +230,12 @@ class App {
       onError: (text) => this.toast(`协作错误：${text}`, 'warn'),
     });
     this.collabPanel.attach(this.collab);
+
+    // 开发者登录：顶栏徽标 + 登录弹窗；登录后解锁额外控制权
+    const topMeta = document.querySelector('.topbar-meta');
+    if (topMeta) {
+      this.loginPanel = new LoginPanel(topMeta as HTMLElement, this.auth, (auth) => this.onAuthChanged(auth));
+    }
 
     const host: EnhancedHost = {
       canvas,
@@ -847,7 +865,51 @@ class App {
   }
 
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
+  /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
+  private onAuthChanged(auth: AuthClient): void {
+    // 先移除旧面板（幂等）
+    this.devBadge?.remove();
+    if (!auth.isDeveloper) {
+      this.notify('已登出开发者账户');
+      return;
+    }
+    const dev = el('section', 'section');
+    dev.id = 'dev-section';
+    dev.innerHTML = '';
+    const head = el('button', 'section-head');
+    head.type = 'button';
+    head.append(el('span', 'section-title', '⚙ 开发者控制台'), el('span', 'section-caret', '▾'));
+    const body = el('div', 'section-body');
+    head.addEventListener('click', () => {
+      dev.dataset.collapsed = dev.dataset.collapsed === 'true' ? 'false' : 'true';
+    });
+    const info = el('div', 'field-hint', `账户：${auth.current?.name} · 角色：${auth.current?.role} · 会话至 ${new Date(auth.current?.expiresAt ?? 0).toLocaleTimeString()}`);
+    const unlock = el('button', 'chip chip--apply', '解除采样上限（sampling=never）');
+    unlock.type = 'button';
+    unlock.id = 'dev-unlock-sampling';
+    unlock.addEventListener('click', () => {
+      this.panel.state.physics.sampling = 'never';
+      this.client.setPhysics(this.panel.state.physics);
+      this.toast('开发者：已解除采样上限（内存风险自负）', 'warn');
+    });
+    const strict = el('button', 'chip', '恢复 auto 采样');
+    strict.type = 'button';
+    strict.addEventListener('click', () => {
+      this.panel.state.physics.sampling = 'auto';
+      this.client.setPhysics(this.panel.state.physics);
+      this.toast('已恢复 auto 采样');
+    });
+    body.append(info, unlock, strict);
+    dev.append(head, body);
+    this.panel.root.append(dev);
+    this.devBadge = dev;
+    this.notify(`开发者 ${auth.current?.name} 已登录，额外控制权已解锁`);
+  }
+
   private applySingleStar(mass: number, metallicity = 0.014, spectralType?: string): void {
+    this.activeSpecialStarId = null;
+    clearAllColorOverrides();
+    delete document.body.dataset.starColor;
     const m = Number.isFinite(mass) ? Math.min(60, Math.max(0.1, mass)) : 1;
     const z = Number.isFinite(metallicity) ? Math.min(1, Math.max(0.0001, metallicity)) : 0.014;
     const cfg = singleStarConfig(m, spectralType);
@@ -1148,6 +1210,14 @@ class App {
             this.camera.cx = this.diagnostics.comX;
             this.camera.cy = this.diagnostics.comY;
           }
+        }
+        // 假想星：按自己的相位色覆盖渲染 LUT（改色不改物理类型/状态机）
+        if (this.activeSpecialStarId && this.snapshot?.starTypes && this.snapshot.count > 0) {
+          const code = this.snapshot.starTypes[0];
+          const phaseColor = this.panel.timeline.currentPhaseColor;
+          setColorOverride(code, phaseColor);
+          // 暴露当前渲染色，便于 UI 状态检查与浏览器验收
+          document.body.dataset.starColor = phaseColor;
         }
         this.renderer.render(this.snapshot, this.camera, this.panel.state.view);
         this.fieldOverlay.resize(this.renderer.cssWidth || window.innerWidth, this.renderer.cssHeight || window.innerHeight);

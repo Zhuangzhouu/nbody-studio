@@ -58,6 +58,7 @@ release-win-mtype/
 release-win-evolve/
 release-win-bugfix/
 release-win-color/
+release-win-auth/
 
 ios/App/Pods/
 

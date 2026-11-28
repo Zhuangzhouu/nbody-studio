@@ -220,6 +220,7 @@ export class EvolutionTimeline {
 
   render(state: TimelineRenderState): void {
     const total = this.model.totalMyr;
+    this.lastMyr = state.myr;
     // 假想星模式：物理内核用代理质量跑，把它的物理时间映射到假想时间轴
     const myr = this.override ? state.myr * this.timeScale : state.myr;
     const frac = Number.isFinite(total) && total > 0
@@ -267,4 +268,10 @@ export class EvolutionTimeline {
   get currentMass(): number { return this.mass; }
   get phaseCount(): number { return this.model.phases.length; }
   get hasBlueLoop(): boolean { return this.model.phases.some((p) => p.blueLoop); }
+  /** 当前相位的代表色（hex），供假想星渲染覆盖用。 */
+  get currentPhaseColor(): string {
+    const phase = phaseAt(this.model, this.lastMyr * this.timeScale);
+    return phase.color;
+  }
+  private lastMyr = 0;
 }

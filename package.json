@@ -15,6 +15,7 @@
     "dist:win": "npm run build && electron-builder --win --x64",
     "dist:dir": "npm run build && electron-builder --dir",
     "collab": "node server/collab.mjs",
+    "auth": "node server/auth.mjs",
     "dist:linux": "npm run build && electron-builder --linux --x64"
   },
   "devDependencies": {
