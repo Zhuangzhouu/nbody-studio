@@ -149,11 +149,34 @@ export function metallicityFactors(z: number): { life: number; temp: number; win
   };
 }
 
-export function buildEvolutionTimeline(mass: number, metallicity = SOLAR_METALLICITY): EvolutionTimelineModel {
-  const spectral = spectralClass(mass);
-  const band = SPECTRAL_TABLE.find((b) => b.type === spectral);
-  const { specs, remnant } = phaseSequence(mass, spectral);
+export function buildEvolutionTimeline(
+  mass: number,
+  metallicity = SOLAR_METALLICITY,
+  /** 显式光谱型：'M' 等 auto 不推导的类型走这里，不修改既有 auto 口径。 */
+  explicitType?: string,
+): EvolutionTimelineModel {
+  // M 型红矮星：auto 规则把 0.013–0.45 归褐矮星，显式指定时强制走 M
+  const spectral = explicitType === 'M' ? 'M' : spectralClass(mass);
+  const band = explicitType === 'M'
+    ? { label: 'M 型红矮星', tempK: 3000, color: '#ffcc6f', min: 0, max: Infinity, type: 'M' as never }
+    : SPECTRAL_TABLE.find((b) => b.type === spectral);
   const mf = metallicityFactors(metallicity);
+
+  // M 型红矮星：寿命 >> 宇宙年龄，永驻主序，不进演化状态机
+  if (spectral === 'M') {
+    return {
+      mass, spectral, spectralLabel: 'M 型红矮星', tempK: Math.round(3000 * mf.temp),
+      stable: true, totalMyr: Infinity, remnant: null,
+      phases: [{
+        key: 'stable', label: 'M 型红矮星（永驻）', code: 'M dwarf',
+        startMyr: 0, endMyr: Infinity, color: '#ffcc6f', spectral: 'M',
+        tempK: Math.round(3000 * mf.temp), luminosity: mass * mass * 0.01,
+      }],
+      hrPoints: [],
+    };
+  }
+
+  const { specs, remnant } = phaseSequence(mass, spectral);
 
   if (specs.length === 1 && !Number.isFinite(specs[0].frac)) {
     return {

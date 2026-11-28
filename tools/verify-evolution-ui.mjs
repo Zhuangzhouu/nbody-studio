@@ -69,6 +69,16 @@ check('点 F 型跳到 F 型质量', /出生 F 型/.test(capF || ''), capF || ''
 const massVal = await page.locator('#evo-mass-slider').inputValue();
 check('滑块同步到 F 型代表质量 1.2', Number(massVal) >= 1.04 && Number(massVal) < 1.4, `滑块=${massVal}`);
 
+// M 型红矮星：auto 不推导，但色带点击走显式通道应可选
+const mCell = page.locator('[data-spectral="M"]');
+check('M 型色带格可点击（不再禁用）', await mCell.isEnabled());
+await mCell.click();
+await page.waitForTimeout(150);
+const capM = await page.locator('.evo-caption').textContent();
+check('点 M 型跳到 M 型红矮星', /出生 M 型/.test(capM || ''), capM || '');
+const massM = await page.locator('#evo-mass-slider').inputValue();
+check('M 型代表质量 0.3', Math.abs(Number(massM) - 0.3) < 0.02, `滑块=${massM}`);
+
 // 特殊/假想天体：紫矮星
 const violetBtn = page.locator('[data-special="violetDwarf"]');
 check('紫矮星芯片存在', await violetBtn.count() === 1);

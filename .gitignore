@@ -54,6 +54,7 @@ release-win-ui/
 release-win-hr/
 release-win-elements/
 release-win-spectral/
+release-win-mtype/
 
 ios/App/Pods/
 

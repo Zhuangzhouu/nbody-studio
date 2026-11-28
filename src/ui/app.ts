@@ -114,7 +114,7 @@ class App {
         void this.rebuild(true);
       },
       onPreset: (id) => this.applyPreset(id),
-      onSingleStar: (mass, z) => this.applySingleStar(mass, z),
+      onSingleStar: (mass, z, spectralType) => this.applySingleStar(mass, z, spectralType),
       onSpecialStar: (id) => {
         const s = SPECIAL_STARS.find((x) => x.id === id);
         if (s) this.toast(`${s.name}：${s.subtitle}（仅展示，不入演化）`, 'ok');
@@ -838,14 +838,14 @@ class App {
   }
 
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
-  private applySingleStar(mass: number, metallicity = 0.014): void {
-    const m = Number.isFinite(mass) ? Math.min(60, Math.max(0.5, mass)) : 1;
+  private applySingleStar(mass: number, metallicity = 0.014, spectralType?: string): void {
+    const m = Number.isFinite(mass) ? Math.min(60, Math.max(0.1, mass)) : 1;
     const z = Number.isFinite(metallicity) ? Math.min(1, Math.max(0.0001, metallicity)) : 0.014;
-    const cfg = singleStarConfig(m);
+    const cfg = singleStarConfig(m, spectralType);
     cfg.stellar = { ...cfg.stellar!, metallicity: z };
-    this.applyExternalConfig(cfg, `单体演化 ${m.toFixed(1)} M☉ Z=${z.toFixed(4)}`);
-    this.panel.timeline.setMass(m, z);
-    this.toast(`单体演化：${m.toFixed(1)} M☉ · Z=${z.toFixed(4)} 已载入，观察生命线推进`, 'ok');
+    this.applyExternalConfig(cfg, `单体演化 ${m.toFixed(2)} M☉ ${spectralType ?? 'auto'} Z=${z.toFixed(4)}`);
+    this.panel.timeline.setMass(m, z, spectralType);
+    this.toast(`单体演化：${m.toFixed(2)} M☉ ${spectralType ? `(${spectralType} 型)` : ''} · Z=${z.toFixed(4)} 已载入`, 'ok');
   }
 
   private undo(): void {

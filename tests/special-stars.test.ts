@@ -11,6 +11,8 @@ import {
   windMetallicityFactor,
 } from '../src/core/stellar';
 import { DEFAULT_STELLAR } from '../src/core/params';
+import { singleStarConfig } from '../src/core/presets';
+import { starLabel } from '../src/core/stellar';
 import { validateConfig } from '../src/core/config/validate';
 import { SPECIAL_STARS, specialStarById, specialStarTimeline } from '../src/core/special-stars';
 
@@ -114,7 +116,9 @@ describe('光谱型可选择性（F 型 bug 修复）', () => {
       expect(representativeMassFor(type)).toBe(mass);
       expect(spectralClass(mass)).toBe(type);
     }
-    expect(representativeMassFor('M')).toBeUndefined();
+    // M 型改为显式可选（代表质量 0.3），auto 仍不推导它
+    expect(representativeMassFor('M')).toBe(0.3);
+    expect(spectralClass(0.3)).toBe('brownDwarf');
     expect(representativeMassFor('planet')).toBeUndefined();
   });
 
@@ -125,5 +129,38 @@ describe('光谱型可选择性（F 型 bug 修复）', () => {
     for (const t of ['O', 'B', 'A', 'F', 'G', 'K']) {
       expect(reachable.has(t)).toBe(true);
     }
+  });
+});
+
+describe('M 型红矮星可选（显式指定通道）', () => {
+  it('M 型代表质量 0.3 M☉，且不再被禁用', () => {
+    expect(representativeMassFor('M')).toBe(0.3);
+  });
+
+  it('buildEvolutionTimeline 显式 M：永驻、3000K、红矮星色、无遗骸', () => {
+    const m = buildEvolutionTimeline(0.3, 0.014, 'M');
+    expect(m.spectral).toBe('M');
+    expect(m.spectralLabel).toBe('M 型红矮星');
+    expect(m.stable).toBe(true);
+    expect(m.remnant).toBeNull();
+    expect(m.phases).toHaveLength(1);
+    expect(m.phases[0].color).toBe('#ffcc6f');
+    expect(m.phases[0].label).toContain('M 型红矮星');
+    expect(m.totalMyr).toBe(Infinity);
+  });
+
+  it('不传显式类型时，0.3 M☉ 仍按原 auto 口径归褐矮星', () => {
+    const auto = buildEvolutionTimeline(0.3);
+    expect(auto.spectral).toBe('brownDwarf');
+    expect(auto.phases[0].label).not.toContain('M 型');
+  });
+
+  it('单体配置显式 M 生成 star.type=M，auto 生成 type=auto', () => {
+    expect(singleStarConfig(0.3, 'M').bodies![0].star!.type).toBe('M');
+    expect(singleStarConfig(0.3).bodies![0].star!.type).toBe('auto');
+  });
+
+  it('starLabel 对 M 显示 M 型红矮星', () => {
+    expect(starLabel('M')).toBe('M 型红矮星');
   });
 });

@@ -272,11 +272,13 @@ function hierarchicalTriple(): SimulationConfig {
  * 质量以 M☉ 给出；时间单位设 1（1 模拟时间 = 1 Myr），dt 取主序寿命的 1/400，
  * 让整条生命线在约 400 步内走完，肉眼可见。
  */
-export function singleStarConfig(mass: number): SimulationConfig {
+export function singleStarConfig(mass: number, spectralType?: string): SimulationConfig {
   const tMs = 10000 * Math.pow(Math.max(0.8, mass), -2.5);
   const dt = Math.max(0.01, Math.min(5, tMs / 400));
+  // 显式光谱型（如 M 红矮星）：auto 推导会把 0.3 M☉ 归为褐矮星，必须显式指定
+  const starType = spectralType === 'M' ? 'M' : 'auto';
   const bodies: BodyConfig[] = [{
-    id: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass, star: { type: 'auto', age: 0 },
+    id: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass, star: { type: starType, age: 0 },
   }];
   return config(bodies, 2, {
     physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt, softening: 1, collision: 'none' },

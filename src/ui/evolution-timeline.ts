@@ -43,8 +43,8 @@ export class EvolutionTimeline {
 
   constructor(
     private mass: number,
-    /** 点击光谱色带格子时回调，传入该型的代表质量。 */
-    private onPickSpectral?: (mass: number) => void,
+    /** 点击光谱色带格子时回调，传入该型的代表质量与显式光谱型。 */
+    private onPickSpectral?: (mass: number, spectral: string) => void,
   ) {
     this.model = buildEvolutionTimeline(mass);
     this.root = el('div', 'evo-timeline');
@@ -89,11 +89,14 @@ export class EvolutionTimeline {
   /** 外部覆盖模型（特殊/假想天体用），设置后不再按质量推导。 */
   private override: TimelineModel | null = null;
 
-  setMass(mass: number, metallicity?: number): void {
+  private explicitType: string | undefined;
+
+  setMass(mass: number, metallicity?: number, explicitType?: string): void {
     this.mass = mass;
     if (metallicity !== undefined) this.metallicity = metallicity;
+    this.explicitType = explicitType;
     this.override = null;
-    this.model = buildEvolutionTimeline(mass, this.metallicity);
+    this.model = buildEvolutionTimeline(mass, this.metallicity, explicitType);
     this.renderStatic();
     this.render({ myr: 0, events: [] });
   }
@@ -140,11 +143,11 @@ export class EvolutionTimeline {
       cell.dataset.spectral = band.type;
       const rep = representativeMassFor(band.type);
       cell.title = rep === undefined
-        ? `${band.type} 型 · ${band.tempK} K · ${band.label}（需显式指定，auto 不推导）`
+        ? `${band.type} 型 · ${band.tempK} K · ${band.label}`
         : `${band.type} 型 · ${band.tempK} K · ${band.label}\n点击跳到代表质量 ${rep} M☉`;
       cell.disabled = rep === undefined;
       if (rep !== undefined) {
-        cell.addEventListener('click', () => this.onPickSpectral?.(rep));
+        cell.addEventListener('click', () => this.onPickSpectral?.(rep, band.type));
       }
       this.spectralStrip.append(cell);
     }

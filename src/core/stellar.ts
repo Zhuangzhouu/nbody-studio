@@ -85,6 +85,8 @@ export const SPECTRAL_TABLE: readonly SpectralBand[] = [
 /** 各光谱型的代表质量（M☉，取区间中点/典型值），供「按光谱型选星」反查用。 */
 export const SPECTRAL_REPRESENTATIVE_MASS: Record<string, number> = {
   O: 20, B: 6, A: 1.75, F: 1.2, G: 0.9, K: 0.6,
+  /** M 型红矮星（~0.3 M☉）：auto 推导归褐矮星，须显式指定才能成为 M 型。 */
+  M: 0.3,
 };
 
 /** 光谱型 → 代表质量；未知/行星/褐矮星返回 undefined。 */
@@ -228,6 +230,7 @@ export function starLabel(type: RuntimeStarType): string {
   if (type === 'supergiant') return '红超巨星';
   if (type === 'wolfRayet') return '沃尔夫-拉叶星';
   if (type === 'brownDwarf') return '褐矮星';
+  if (type === 'M') return 'M 型红矮星';
   if (isRemnant(type)) {
     return type === 'whiteDwarf' ? '白矮星' : type === 'neutronStar' ? '中子星' : '黑洞';
   }

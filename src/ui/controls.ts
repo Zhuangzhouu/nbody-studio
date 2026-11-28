@@ -60,7 +60,7 @@ export interface PanelCallbacks {
   /** 应用预设场景。 */
   onPreset: (id: string) => void;
   /** 单体演化模式：按物理质量与金属丰度生成一颗恒星并应用。 */
-  onSingleStar: (mass: number, metallicity: number) => void;
+  onSingleStar: (mass: number, metallicity: number, spectralType?: string) => void;
   /** 特殊/假想天体预览（仅展示，不入 auto 演化）。 */
   onSpecialStar?: (id: string) => void;
   /** 应用环绕轨道助手。 */
@@ -857,25 +857,28 @@ export class ControlPanel {
     const { root, body } = section('恒星演化时间轴 · 单体模式', false);
     let mass = 1;
     let metallicity = 0.014;
-    // 点击光谱色带 O/B/A/F/G/K 直接跳到代表质量；滑块 set 引用在下方创建后回填
+    let explicitType: string | undefined;
+    // 点击光谱色带 O/B/A/F/G/K/M 直接跳到代表质量；滑块 set 引用在下方创建后回填
     let setMassSlider: ((v: number) => void) | null = null;
-    this.timeline = new EvolutionTimeline(1, (rep) => {
+    this.timeline = new EvolutionTimeline(1, (rep, spectral) => {
       mass = rep;
+      explicitType = spectral;
       setMassSlider?.(rep);
-      this.timeline.setMass(rep, metallicity);
+      this.timeline.setMass(rep, metallicity, explicitType);
     });
     body.append(this.timeline.root);
 
     const massSlider = sliderField({
       label: '恒星质量（M☉）',
       value: mass,
-      min: 0.5,
+      min: 0.1,
       max: 60,
-      // 步长 0.5 会跳过 F 型整个区间（1.04–1.4），故改 0.01 保证每个光谱型可选
+      // 步长 0.5 会跳过 F 型整个区间（1.04–1.4），故改 0.01 保证每个光谱型可选；
+      // 下限 0.1 覆盖 M 型红矮星代表质量 0.3
       step: 0.01,
       format: (v) => `${v.toFixed(2)} M☉`,
-      hint: '点上方光谱色带 O/B/A/F/G/K 可一键跳到该型；滑动即时预览生命线。<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞。',
-      onInput: (v) => { mass = v; this.timeline.setMass(v, metallicity); },
+      hint: '点上方光谱色带 O/B/A/F/G/K/M 可一键跳到该型（M 为显式红矮星）；滑动即时预览生命线。<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞。',
+      onInput: (v) => { mass = v; explicitType = undefined; this.timeline.setMass(v, metallicity); },
     });
     setMassSlider = massSlider.set;
     massSlider.root.querySelector('input')!.id = 'evo-mass-slider';
@@ -890,7 +893,7 @@ export class ControlPanel {
       step: 0.0001,
       format: (v) => `${v.toFixed(4)}${Math.abs(v - 0.014) < 1e-4 ? '（太阳）' : ''}`,
       hint: 'Z☉=0.014 太阳。Z 越高：寿命略短、表面更冷、金属线星风更强；低 Z 更蓝更亮。',
-      onInput: (v) => { metallicity = v; this.timeline.setMass(mass, metallicity); },
+      onInput: (v) => { metallicity = v; this.timeline.setMass(mass, metallicity, explicitType); },
     });
     zSlider.root.querySelector('input')!.id = 'evo-metallicity-slider';
     body.append(zSlider.root);
@@ -899,7 +902,7 @@ export class ControlPanel {
     const start = el('button', 'chip chip--apply', '▶ 开始单体演化');
     start.type = 'button';
     start.id = 'btn-single-star';
-    start.addEventListener('click', () => this.cb.onSingleStar(mass, metallicity));
+    start.addEventListener('click', () => this.cb.onSingleStar(mass, metallicity, explicitType));
     actions.append(start);
 
     // 特殊/假想天体一键预览
