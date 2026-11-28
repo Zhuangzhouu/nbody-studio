@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildEvolutionTimeline,
+  metallicityFactors,
+  SOLAR_METALLICITY,
+} from '../src/core/evolution-timeline';
+import { SOLAR_METALLICITY as Z_SOLAR, windMetallicityFactor } from '../src/core/stellar';
+import { DEFAULT_STELLAR } from '../src/core/params';
+import { validateConfig } from '../src/core/config/validate';
+import { SPECIAL_STARS, specialStarById, specialStarTimeline } from '../src/core/special-stars';
+
+describe('光谱型 bug 修复：遗骸与出生光谱', () => {
+  it('60 M☉ 出生光谱是 O 型 30000 K，不是 M 型', () => {
+    const m = buildEvolutionTimeline(60);
+    expect(m.spectral).toBe('O');
+    expect(m.tempK).toBe(30000);
+    expect(m.phases[1].key).toBe('ms');
+    expect(m.phases[1].spectral).toBe('O');
+  });
+
+  it('遗骸不再被错误标成 M 型光谱', () => {
+    for (const [mass, want] of [[1, 'WD'], [10, 'NS'], [30, 'BH']] as Array<[number, string]>) {
+      const m = buildEvolutionTimeline(mass);
+      const rem = m.phases.find((p) => p.key === 'remnant')!;
+      expect(rem.spectral).toBe(want);
+      expect('OBAFGKM').not.toContain(rem.spectral);
+    }
+  });
+
+  it('原恒星光谱跟随出生型（60 M☉ 为 O 而非硬编码 K）', () => {
+    expect(buildEvolutionTimeline(60).phases[0].spectral).toBe('O');
+    expect(buildEvolutionTimeline(1).phases[0].spectral).toBe('G');
+  });
+});
+
+describe('金属丰度（元素比例）', () => {
+  it('太阳丰度为基准，因子均为 1', () => {
+    expect(SOLAR_METALLICITY).toBe(Z_SOLAR);
+    expect(DEFAULT_STELLAR.metallicity).toBe(0.014);
+    const f = metallicityFactors(0.014);
+    expect(f.life).toBeCloseTo(1, 6);
+    expect(f.temp).toBeCloseTo(1, 6);
+    expect(f.wind).toBeCloseTo(1, 6);
+  });
+
+  it('高 Z：寿命缩短、表面更冷、星风更强', () => {
+    const hi = metallicityFactors(0.05);
+    expect(hi.life).toBeLessThan(1);
+    expect(hi.temp).toBeLessThan(1);
+    expect(hi.wind).toBeGreaterThan(1);
+    expect(windMetallicityFactor(0.05)).toBeGreaterThan(1);
+  });
+
+  it('低 Z：寿命延长、表面更热、星风更弱', () => {
+    const lo = metallicityFactors(0.0001);
+    expect(lo.life).toBeGreaterThan(1);
+    expect(lo.temp).toBeGreaterThan(1);
+    expect(lo.wind).toBeLessThan(1);
+  });
+
+  it('金属丰度改变主序寿命与温度', () => {
+    const solar = buildEvolutionTimeline(2, 0.014);
+    const metalPoor = buildEvolutionTimeline(2, 0.0001);
+    const metalRich = buildEvolutionTimeline(2, 0.05);
+    expect(metalPoor.totalMyr).toBeGreaterThan(solar.totalMyr);
+    expect(metalRich.totalMyr).toBeLessThan(solar.totalMyr);
+    expect(metalPoor.tempK).toBeGreaterThan(metalRich.tempK);
+  });
+
+  it('配置校验接受并保留 metallicity，越界拒绝', () => {
+    const r = validateConfig({ stellar: { metallicity: 0.02 } });
+    expect(r.ok).toBe(true);
+    expect(r.config!.stellar!.metallicity).toBe(0.02);
+    expect(validateConfig({ stellar: { metallicity: -1 } }).ok).toBe(false);
+    expect(validateConfig({ stellar: { metallicity: 2 } }).ok).toBe(false);
+  });
+});
+
+describe('特殊与假想天体', () => {
+  it('紫矮星存在且为紫色假想天体', () => {
+    const v = specialStarById('violetDwarf');
+    expect(v).toBeDefined();
+    expect(v!.color).toBe('#c084fc');
+    expect(v!.status).toBe('hypothetical');
+    expect(v!.name).toBe('紫矮星');
+  });
+
+  it('包含真实/理论/假想三类，共 6 个', () => {
+    expect(SPECIAL_STARS).toHaveLength(6);
+    expect(new Set(SPECIAL_STARS.map((s) => s.status))).toEqual(
+      new Set(['real', 'theoretical', 'hypothetical']),
+    );
+  });
+
+  it('特殊天体时间轴为单段永驻、颜色即天体色', () => {
+    const v = specialStarById('violetDwarf')!;
+    const m = specialStarTimeline(v);
+    expect(m.phases).toHaveLength(1);
+    expect(m.phases[0].color).toBe(v.color);
+    expect(m.phases[0].label).toBe(v.name);
+    expect(m.stable).toBe(true);
+    expect(m.totalMyr).toBe(Infinity);
+  });
+});

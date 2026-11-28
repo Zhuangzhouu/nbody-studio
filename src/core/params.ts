@@ -59,6 +59,7 @@ export const DEFAULT_STELLAR: StellarConfig = {
   wind: false,
   transfer: false,
   tidalFactor: 100,
+  metallicity: 0.014,
 };
 
 export const DEFAULT_RUN: RunParams = {

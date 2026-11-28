@@ -23,6 +23,7 @@ import { PerformancePanel } from './perf-panel';
 import { PRESETS } from '../core/presets';
 import { FewBodyPanel } from './few-body-panel';
 import { EvolutionTimeline } from './evolution-timeline';
+import { SPECIAL_STARS, specialStarTimeline } from '../core/special-stars';
 import type {
   CollisionMode,
   Dimensions,
@@ -58,8 +59,10 @@ export interface PanelCallbacks {
   onBodiesLoad: () => void;
   /** 应用预设场景。 */
   onPreset: (id: string) => void;
-  /** 单体演化模式：按物理质量生成一颗恒星并应用。 */
-  onSingleStar: (mass: number) => void;
+  /** 单体演化模式：按物理质量与金属丰度生成一颗恒星并应用。 */
+  onSingleStar: (mass: number, metallicity: number) => void;
+  /** 特殊/假想天体预览（仅展示，不入 auto 演化）。 */
+  onSpecialStar?: (id: string) => void;
   /** 应用环绕轨道助手。 */
   onOrbitHelper: (radius: number, plane: 'xy' | 'xz' | 'yz') => void;
   /** 移除质心漂移。 */
@@ -849,13 +852,14 @@ export class ControlPanel {
     this.starCardEl.append(cap);
   }
 
-  /** 恒星演化时间轴 + 单体演化模式：默认展开，打开即可见。 */
+  /** 恒星演化时间轴 + 单体演化 + 元素比例 + 特殊/假想天体：默认展开，打开即可见。 */
   private buildEvolutionSection(): void {
     const { root, body } = section('恒星演化时间轴 · 单体模式', false);
     this.timeline = new EvolutionTimeline(1);
     body.append(this.timeline.root);
 
     let mass = 1;
+    let metallicity = 0.014;
     const massSlider = sliderField({
       label: '恒星质量（M☉）',
       value: mass,
@@ -864,20 +868,55 @@ export class ControlPanel {
       step: 0.5,
       format: (v) => `${v.toFixed(1)} M☉`,
       hint: '<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞；滑动即时预览生命线。',
-      onInput: (v) => { mass = v; this.timeline.setMass(v); },
+      onInput: (v) => { mass = v; this.timeline.setMass(v, metallicity); },
     });
     massSlider.root.querySelector('input')!.id = 'evo-mass-slider';
     body.append(massSlider.root);
+
+    // 金属丰度 Z：影响不透明度→寿命、金属线冷却→温度、星风强度
+    const zSlider = sliderField({
+      label: '金属丰度 Z（元素比例）',
+      value: metallicity,
+      min: 0.0001,
+      max: 0.05,
+      step: 0.0001,
+      format: (v) => `${v.toFixed(4)}${Math.abs(v - 0.014) < 1e-4 ? '（太阳）' : ''}`,
+      hint: 'Z☉=0.014 太阳。Z 越高：寿命略短、表面更冷、金属线星风更强；低 Z 更蓝更亮。',
+      onInput: (v) => { metallicity = v; this.timeline.setMass(mass, metallicity); },
+    });
+    zSlider.root.querySelector('input')!.id = 'evo-metallicity-slider';
+    body.append(zSlider.root);
 
     const actions = el('div', 'chips');
     const start = el('button', 'chip chip--apply', '▶ 开始单体演化');
     start.type = 'button';
     start.id = 'btn-single-star';
-    start.addEventListener('click', () => this.cb.onSingleStar(mass));
+    start.addEventListener('click', () => this.cb.onSingleStar(mass, metallicity));
     actions.append(start);
-    const hints = el('div', 'field-hint', '点击后载入一颗该质量的恒星，时间轴指针随物理时间推进，演化事件在生命线上打点。');
+
+    // 特殊/假想天体一键预览
+    const specTitle = el('div', 'field-hint', '特殊 / 假想天体（点击预览，不入 auto 演化）：');
+    specTitle.style.fontWeight = '600';
+    const specChips = el('div', 'chips');
+    specChips.id = 'evo-special-chips';
+    for (const s of SPECIAL_STARS) {
+      const chipBtn = el('button', 'chip', s.name);
+      chipBtn.type = 'button';
+      chipBtn.dataset.special = s.id;
+      chipBtn.title = `${s.subtitle} · ${s.note}`;
+      chipBtn.style.borderColor = s.color;
+      chipBtn.style.color = s.color;
+      chipBtn.addEventListener('click', () => {
+        this.timeline.setModel(specialStarTimeline(s));
+        this.cb.onSpecialStar?.(s.id);
+        for (const c of Array.from(specChips.children) as HTMLElement[]) c.classList.remove('is-current');
+        chipBtn.classList.add('is-current');
+      });
+      specChips.append(chipBtn);
+    }
+    const hints = el('div', 'field-hint', '点质量滑块可回到真实恒星演化；下方芯片展示特殊天体的代表参数（含假想的紫矮星）。');
     hints.style.fontSize = '10px';
-    body.append(actions, hints);
+    body.append(actions, specTitle, specChips, hints);
     this.root.append(root);
   }
 

@@ -1523,6 +1523,10 @@ input[type='range']::-moz-range-thumb {
   display: inline-block; padding: 1px 5px; border-radius: 4px;
   background: rgba(120,160,220,0.1);
 }
+#evo-special-chips .chip.is-current {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  font-weight: 700; outline: 1px solid currentColor;
+}
 .chip--apply {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent);

@@ -30,6 +30,7 @@ import {
   TRANSFER_RATE_PER_MYR,
   TIDAL_STRIPPING_RATE_PER_MYR,
   windLossFraction,
+  windMetallicityFactor,
   WR_WIND_BATCH_MYR,
   WR_WIND_RATE_PER_MYR,
 } from './stellar';
@@ -358,6 +359,8 @@ export class World {
     const b = this.bodies;
     const tPhys = physTime(this.time, this.stellar);
     const massUnit = this.stellar.massUnit;
+    // 金属线驱动星风：Z 越高流失越快（太阳 Z☉=0.014 时为 1）
+    const zWind = windMetallicityFactor(this.stellar.metallicity ?? 0.014);
     const useZ = this.physics.dimensions === 3;
     for (let i = 0; i < b.n; i++) {
       if (b.mass[i] <= 0 || !b.evolvesFlag[i]) continue;
@@ -369,7 +372,7 @@ export class World {
 
       // H3：沃尔夫-拉叶星风流失（每步连续指数衰减；质量缩放不改速度）
       if (phase === 'wolfRayet' && dtMyr > 0) {
-        const lossSim = b.mass[i] * windLossFraction(dtMyr, WR_WIND_RATE_PER_MYR);
+        const lossSim = b.mass[i] * windLossFraction(dtMyr, WR_WIND_RATE_PER_MYR * zWind);
         if (lossSim > 0) {
           b.mass[i] -= lossSim;
           b.grav[i] -= lossSim;
@@ -391,7 +394,7 @@ export class World {
       // J1：大质量主序星星风（M > 8 M☉，开关 stellar.wind；跨带时重推导光谱型，
       // 遗骸锚点口径 = 耗尽时刻质量）
       if (phase === 'ms' && this.stellar.wind && mPhys > MS_WIND_MIN_MSUN && dtMyr > 0) {
-        const lossSim = b.mass[i] * windLossFraction(dtMyr, MS_WIND_RATE_PER_MYR);
+        const lossSim = b.mass[i] * windLossFraction(dtMyr, MS_WIND_RATE_PER_MYR * zWind);
         if (lossSim > 0) {
           b.mass[i] -= lossSim;
           b.grav[i] -= lossSim;

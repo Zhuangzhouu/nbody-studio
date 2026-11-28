@@ -42,6 +42,31 @@ check('10 M☉ 出现蓝回圈阶段', loopSeg >= 1, `${loopSeg} 个回圈标签
 const dashed = await page.locator('#evo-hr line[stroke-dasharray]').count();
 check('HR 图蓝回圈折返线', dashed >= 1, `${dashed} 条`);
 
+// 60 M☉ 出生光谱必须是 O 型（bug 修复：旧版遗骸/原恒星误标成 M 型）
+await page.locator('#evo-mass-slider').fill('60');
+await page.waitForTimeout(150);
+const cap60 = await page.locator('.evo-caption').textContent();
+check('60 M☉ 出生光谱为 O 型', /出生 O 型/.test(cap60 || ''), cap60 || '');
+const currentSpec = await page.locator('.evo-spec-cell.is-current').textContent();
+check('光谱色带高亮 O 型（不随相位跳到 M）', currentSpec?.trim() === 'O', `高亮=${currentSpec}`);
+
+// 金属丰度滑块
+const zSlider = page.locator('#evo-metallicity-slider');
+check('金属丰度滑块存在', await zSlider.count() === 1);
+const capBeforeZ = await page.locator('.evo-caption').textContent();
+await zSlider.fill('0.0001');
+await page.waitForTimeout(150);
+const capAfterZ = await page.locator('.evo-caption').textContent();
+check('低 Z 改变寿命显示', capBeforeZ !== capAfterZ, (capAfterZ || '').slice(0, 60));
+
+// 特殊/假想天体：紫矮星
+const violetBtn = page.locator('[data-special="violetDwarf"]');
+check('紫矮星芯片存在', await violetBtn.count() === 1);
+await violetBtn.click();
+await page.waitForTimeout(100);
+const violetCap = await page.locator('.evo-caption').textContent();
+check('紫矮星展示模型已切换', /紫|假想|特殊/.test(violetCap || ''), violetCap || '');
+
 // 2. 预设下拉含新增场景
 const options = await page.locator('#preset-select option').allTextContents();
 check('毕达哥拉斯三体预设', options.some((o) => o.includes('毕达哥拉斯')), `${options.length} 个预设`);

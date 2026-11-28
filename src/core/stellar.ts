@@ -93,6 +93,15 @@ export function spectralClass(massPhys: number): ResolvedStarType {
   return massPhys < 0 ? 'planet' : 'O';
 }
 
+/** 太阳金属丰度 Z☉（Asplund 2009），金属丰度缩放的唯一基准。 */
+export const SOLAR_METALLICITY = 0.014;
+
+/** 金属丰度 Z → 星风强度因子 ∝ (Z/Z☉)^0.7（金属线驱动星风）。 */
+export function windMetallicityFactor(z: number): number {
+  const ratio = Math.max(1e-4, Math.min(10, z / SOLAR_METALLICITY));
+  return Math.pow(ratio, 0.7);
+}
+
 /** 主序寿命 t_MS = 10000 · M^(-2.5) Myr。 */
 export function mainSequenceLifespan(massPhys: number): number {
   if (!(massPhys > 0)) return Infinity;

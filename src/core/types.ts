@@ -39,6 +39,8 @@ export interface StellarConfig {
   transfer: boolean;
   /** J4：黑洞潮汐瓦解半径系数 r_td = tidalFactor × r_s；0 = 关闭潮汐瓦解。 */
   tidalFactor: number;
+  /** 金属丰度 Z（质量分数）。太阳 Z☉=0.014；影响不透明度、主序寿命、星风强度。 */
+  metallicity: number;
 }
 
 /** 单体的恒星配置。type 省略或 'auto' 表示按质量推导并参与演化。 */

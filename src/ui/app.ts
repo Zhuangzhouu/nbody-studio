@@ -35,6 +35,7 @@ import {
   type Selection,
 } from './app-enhanced';
 import { presetById, singleStarConfig } from '../core/presets';
+import { SPECIAL_STARS } from '../core/special-stars';
 import { DEFAULT_PHYSICS } from '../core/params';
 import { FieldOverlay } from './field-overlay';
 import { guardConfigText, guardImportFile, RateLimiter, WorkerWatchdog } from './guard';
@@ -113,7 +114,11 @@ class App {
         void this.rebuild(true);
       },
       onPreset: (id) => this.applyPreset(id),
-      onSingleStar: (mass) => this.applySingleStar(mass),
+      onSingleStar: (mass, z) => this.applySingleStar(mass, z),
+      onSpecialStar: (id) => {
+        const s = SPECIAL_STARS.find((x) => x.id === id);
+        if (s) this.toast(`${s.name}：${s.subtitle}（仅展示，不入演化）`, 'ok');
+      },
       onOrbitHelper: (radius, plane) => {
         const bodies = this.bodiesOverride ?? this.lastConfig?.bodies ?? [];
         if (!bodies.length) { this.panel.setEditorStatus('请先载入至少一个中心天体。', 'warn'); return; }
@@ -833,12 +838,14 @@ class App {
   }
 
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
-  private applySingleStar(mass: number): void {
+  private applySingleStar(mass: number, metallicity = 0.014): void {
     const m = Number.isFinite(mass) ? Math.min(60, Math.max(0.5, mass)) : 1;
+    const z = Number.isFinite(metallicity) ? Math.min(1, Math.max(0.0001, metallicity)) : 0.014;
     const cfg = singleStarConfig(m);
-    this.applyExternalConfig(cfg, `单体演化 ${m.toFixed(1)} M☉`);
-    this.panel.timeline.setMass(m);
-    this.toast(`单体演化：${m.toFixed(1)} M☉ 恒星已载入，观察生命线推进`, 'ok');
+    cfg.stellar = { ...cfg.stellar!, metallicity: z };
+    this.applyExternalConfig(cfg, `单体演化 ${m.toFixed(1)} M☉ Z=${z.toFixed(4)}`);
+    this.panel.timeline.setMass(m, z);
+    this.toast(`单体演化：${m.toFixed(1)} M☉ · Z=${z.toFixed(4)} 已载入，观察生命线推进`, 'ok');
   }
 
   private undo(): void {

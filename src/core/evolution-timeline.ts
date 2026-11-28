@@ -16,10 +16,13 @@
 
 import {
   SPECTRAL_TABLE,
+  SOLAR_METALLICITY,
   mainSequenceLifespan,
   neverEvolves,
   spectralClass,
 } from './stellar';
+
+export { SOLAR_METALLICITY };
 
 export type PhaseKey =
   | 'protostar' | 'ms' | 'subgiant' | 'rgb' | 'hb' | 'agb' | 'pnebula'
@@ -82,7 +85,10 @@ function specOf(spectral: string, fallbackTemp: number, fallbackColor: string) {
 
 /** 温度越高越蓝；光度越高越亮。用于 HR 图与相位配色。 */
 const S = {
-  protostar: (): PhaseSpec => ({ key: 'protostar', label: '原恒星', code: 'Protostar', color: '#ffb27a', spectral: 'K', tempK: 3500, luminosity: 2, frac: 0.01 }),
+  protostar: (spectral: string): PhaseSpec => {
+    const s = specOf(spectral, 5800, '#fff4ea');
+    return { key: 'protostar', label: '原恒星', code: 'Protostar', color: '#ffb27a', spectral, tempK: s.tempK, luminosity: 2, frac: 0.01 };
+  },
   ms: (spectral: string): PhaseSpec => {
     const s = specOf(spectral, 5800, '#fff4ea');
     return { key: 'ms', label: '主序', code: 'MS', color: s.color, spectral, tempK: s.tempK, luminosity: 1, frac: 1 };
@@ -96,7 +102,13 @@ const S = {
   blueLoop: (): PhaseSpec => ({ key: 'blueLoop', label: '蓝回圈', code: 'Blue Loop', color: '#7a9cff', spectral: 'B', tempK: 18000, luminosity: 30000, frac: 0.02, blueLoop: true }),
   wolfRayet: (): PhaseSpec => ({ key: 'wolfRayet', label: '沃尔夫-拉叶', code: 'WR', color: '#9bb0ff', spectral: 'O', tempK: 30000, luminosity: 100000, frac: 0.03 }),
   supernova: (): PhaseSpec => ({ key: 'supernova', label: '超新星', code: 'SN II', color: '#fff1a8', spectral: 'O', tempK: 10000, luminosity: 1e8, frac: 0.001 }),
-  remnant: (remnant: string): PhaseSpec => ({ key: 'remnant', label: '遗骸', code: remnant, color: '#fbbf24', spectral: 'M', tempK: 6000, luminosity: 0.01, frac: Infinity }),
+  // 遗骸不是恒星光谱型：WD=白矮星谱(D)、NS=中子星、BH=黑洞，均不属于 OBAFGKM
+  remnant: (remnant: string): PhaseSpec => ({
+    key: 'remnant', label: '遗骸', code: remnant, color: '#fbbf24',
+    spectral: remnant === 'whiteDwarf' ? 'WD' : remnant === 'neutronStar' ? 'NS' : 'BH',
+    tempK: remnant === 'whiteDwarf' ? 12000 : remnant === 'neutronStar' ? 6e5 : 0,
+    luminosity: 0.01, frac: Infinity,
+  }),
   stable: (spectral: string): PhaseSpec => {
     const s = specOf(spectral, 5800, '#fff4ea');
     return { key: 'stable', label: '主序（永驻）', code: 'MS', color: s.color, spectral, tempK: s.tempK, luminosity: 1, frac: Infinity };
@@ -105,7 +117,7 @@ const S = {
 
 /** 按物理质量选阶段序列。 */
 function phaseSequence(mass: number, spectral: string): { specs: PhaseSpec[]; remnant: string } {
-  const seq: PhaseSpec[] = [S.protostar(), S.ms(spectral)];
+  const seq: PhaseSpec[] = [S.protostar(spectral), S.ms(spectral)];
   if (mass < 0.8) {
     seq[1].frac = Infinity;
     return { specs: [S.stable(spectral)], remnant: '' };
@@ -122,10 +134,26 @@ function phaseSequence(mass: number, spectral: string): { specs: PhaseSpec[]; re
   return { specs: seq, remnant: 'blackHole' };
 }
 
-export function buildEvolutionTimeline(mass: number): EvolutionTimelineModel {
+/**
+ * 金属丰度对恒星的影响（简化物理，用于可视化）：
+ *  - 不透明度 ↑ → 主序寿命略缩短：t_MS ∝ (Z/Z☉)^-0.15
+ *  - 金属线冷却 ↑ → 表面温度略降：T ∝ (Z/Z☉)^-0.03
+ *  - 星风由金属线驱动：质量损失 ∝ (Z/Z☉)^0.7（已在 world 层单独应用）
+ */
+export function metallicityFactors(z: number): { life: number; temp: number; wind: number } {
+  const ratio = Math.max(1e-4, Math.min(10, z / SOLAR_METALLICITY));
+  return {
+    life: Math.pow(ratio, -0.15),
+    temp: Math.pow(ratio, -0.03),
+    wind: Math.pow(ratio, 0.7),
+  };
+}
+
+export function buildEvolutionTimeline(mass: number, metallicity = SOLAR_METALLICITY): EvolutionTimelineModel {
   const spectral = spectralClass(mass);
   const band = SPECTRAL_TABLE.find((b) => b.type === spectral);
   const { specs, remnant } = phaseSequence(mass, spectral);
+  const mf = metallicityFactors(metallicity);
 
   if (specs.length === 1 && !Number.isFinite(specs[0].frac)) {
     return {
@@ -136,7 +164,9 @@ export function buildEvolutionTimeline(mass: number): EvolutionTimelineModel {
     };
   }
 
-  const tMs = mainSequenceLifespan(mass);
+  const tMs = mainSequenceLifespan(mass) * mf.life;
+  // 金属丰度越高表面越冷（金属线遮罩），但低温赤红巨星温度变化更小
+  const tempScale = mf.temp;
   const phases: TimelinePhase[] = [];
   let cursor = 0;
   for (const sp of specs) {
@@ -144,7 +174,9 @@ export function buildEvolutionTimeline(mass: number): EvolutionTimelineModel {
     const end = isLast ? Infinity : cursor + tMs * sp.frac;
     phases.push({
       key: sp.key, label: sp.label, code: sp.code, startMyr: cursor, endMyr: end,
-      color: sp.color, spectral: sp.spectral, tempK: sp.tempK, luminosity: sp.luminosity,
+      color: sp.color, spectral: sp.spectral,
+      tempK: Math.round(sp.tempK * (sp.spectral === 'M' || sp.spectral === 'WD' || sp.spectral === 'NS' || sp.spectral === 'BH' ? 1 : tempScale)),
+      luminosity: sp.luminosity,
       ...(sp.blueLoop ? { blueLoop: true } : {}),
     });
     if (!isLast) cursor = end;
@@ -167,7 +199,8 @@ export function buildEvolutionTimeline(mass: number): EvolutionTimelineModel {
   }));
 
   return {
-    mass, spectral, spectralLabel: band?.label ?? spectral, tempK: band?.tempK ?? 5800,
+    mass, spectral, spectralLabel: band?.label ?? spectral,
+    tempK: Math.round((band?.tempK ?? 5800) * tempScale),
     stable: false, totalMyr: cursor, remnant: remnant || null, phases, hrPoints,
   };
 }

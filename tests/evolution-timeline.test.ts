@@ -97,10 +97,8 @@ describe('恒星演化时间轴 · 完整阶段谱系', () => {
     const types = new Set(SPECTRAL_TABLE.map((b) => b.type));
     for (const mass of [0.5, 1, 5, 10, 30]) {
       for (const p of buildEvolutionTimeline(mass).phases) {
-        if (p.spectral === 'M') {
-          // M 可显式指定，SPECTRAL_TABLE 自动推导段不产生 M，允许
-          continue;
-        }
+        // M 可显式指定（RGB/AGB），遗骸用 WD/NS/BH 专属标签，都不在自动推导表里
+        if (p.spectral === 'M' || ['WD', 'NS', 'BH'].includes(p.spectral)) continue;
         expect(types.has(p.spectral as never)).toBe(true);
       }
     }

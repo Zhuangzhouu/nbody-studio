@@ -1,7 +1,7 @@
 # N-Body Studio deliverables SHA-256
 # Generated: 2026-11-28 19:46:23 +0800
 # Verify with: sha256sum -c checksums.txt (from dist-packages/)
-8b20ca67202db5e8c5296ea819fa92315166a3cf357e3715c486cedc4ff7b31c  NBodyStudio-3.3.0-setup.exe
+70513040b2d4ebbcde233ff490862bbc78cc6415e94068304ba3570b6e2319b5  NBodyStudio-3.3.0-setup.exe
 531dfe3df8697498cd3b38a1bd2fb3a3610916e1678efe74e65a6615ff499d31  NBodyStudio-2.8.0-setup.exe
 1910944b44677c35b0dd86b21a3ab122312c80b1f8cf0d9567033fedbabdb53c  NBodyStudio-2.8.0-win-x64-portable.zip
 a022a475d3b70aadb0926b9ebc307728bf1d828d5a4db214889516a9781b0aeb  NBodyStudio-3.3.0-linux-x64.tar.gz

@@ -199,6 +199,7 @@ export function validateConfig(input: unknown, maxBodies = Infinity): Validation
     wind: bool(st, 'wind', DEFAULT_STELLAR.wind, 'stellar', errors),
     transfer: bool(st, 'transfer', DEFAULT_STELLAR.transfer, 'stellar', errors),
     tidalFactor: num(st, 'tidalFactor', DEFAULT_STELLAR.tidalFactor, errors, 'stellar', { min: 0, max: 1e6 }),
+    metallicity: num(st, 'metallicity', DEFAULT_STELLAR.metallicity, errors, 'stellar', { min: 0, max: 1 }),
   };
 
   let bodies: BodyConfig[] | undefined;

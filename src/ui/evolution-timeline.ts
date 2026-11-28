@@ -13,6 +13,7 @@ import {
 } from '../core/evolution-timeline';
 import { SPECTRAL_TABLE } from '../core/stellar';
 import type { StellarEvent } from '../core/types';
+import type { EvolutionTimelineModel as TimelineModel } from '../core/evolution-timeline';
 import { el } from './widgets';
 
 export interface TimelineRenderState {
@@ -80,9 +81,23 @@ export class EvolutionTimeline {
     this.render({ myr: 0, events: [] });
   }
 
-  setMass(mass: number): void {
+  private metallicity = 0.014;
+  /** 外部覆盖模型（特殊/假想天体用），设置后不再按质量推导。 */
+  private override: TimelineModel | null = null;
+
+  setMass(mass: number, metallicity?: number): void {
     this.mass = mass;
-    this.model = buildEvolutionTimeline(mass);
+    if (metallicity !== undefined) this.metallicity = metallicity;
+    this.override = null;
+    this.model = buildEvolutionTimeline(mass, this.metallicity);
+    this.renderStatic();
+    this.render({ myr: 0, events: [] });
+  }
+
+  /** 切换到特殊/假想天体的展示模型。 */
+  setModel(model: TimelineModel): void {
+    this.override = model;
+    this.model = model;
     this.renderStatic();
     this.render({ myr: 0, events: [] });
   }
@@ -122,9 +137,9 @@ export class EvolutionTimeline {
       this.spectralStrip.append(cell);
     }
 
-    this.caption.textContent = `${this.model.mass.toFixed(2)} M☉ · ${this.model.spectral} · ${this.model.tempK} K · ${
-      this.model.stable ? '永驻主序' : `寿命 ${fmtMyrShort(this.model.totalMyr)} → ${this.model.remnant}`
-    }`;
+    this.caption.textContent = `${this.model.mass.toFixed(2)} M☉ · 出生 ${this.model.spectral} 型 · ${
+      this.model.tempK >= 1e5 ? this.model.tempK.toExponential(1) : Math.round(this.model.tempK)
+    } K · ${this.model.stable ? '永驻' : `寿命 ${fmtMyrShort(this.model.totalMyr)} → ${this.model.remnant}`}`;
 
     this.renderHr();
   }
@@ -185,14 +200,18 @@ export class EvolutionTimeline {
       this.hrCursor.setAttribute('cx', String(6 + v.x * 148));
       this.hrCursor.setAttribute('cy', String(6 + v.y * 78));
     }
-    this.phaseBadge.textContent = `${phase.code} · ${phase.spectral} 型 · ${phase.tempK} K · ${
+    const phaseSpectral = phase.spectral.length === 1 && 'OBAFGKM'.includes(phase.spectral)
+      ? `${phase.spectral} 型(相位)` : phase.spectral;
+    this.phaseBadge.textContent = `${phase.code} · ${phaseSpectral} · ${phase.tempK >= 1e5 ? phase.tempK.toExponential(1) : Math.round(phase.tempK)} K · ${
       phase.blueLoop ? '★ 蓝回圈（温度回升）' : fmtMyrShort(state.myr)
     }`;
     this.phaseBadge.style.color = phase.color;
 
-    // 当前光谱高亮
+    // 光谱色带高亮 = 出生光谱（由质量决定，整条生命线固定），
+    // 不跟随当前相位——否则大质量星进入红超巨星会误显示成 M 型。
+    // 当前相位的临时光谱只在徽标里显示。
     for (const cell of Array.from(this.spectralStrip.children) as HTMLElement[]) {
-      cell.classList.toggle('is-current', cell.dataset.spectral === phase.spectral);
+      cell.classList.toggle('is-current', cell.dataset.spectral === this.model.spectral);
     }
 
     this.eventLayer.innerHTML = '';
