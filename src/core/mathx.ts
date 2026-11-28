@@ -228,9 +228,9 @@ export function unique(values: readonly number[]): number[] {
   return [...new Set(values)];
 }
 
-/** T6：分块，size≤0 返回单块副本。 */
+/** T6：分块，size≤0 或非有限值退化为单元素块。 */
 export function chunk<T>(values: readonly T[], size: number): T[][] {
-  const s = Math.max(1, Math.floor(size));
+  const s = Number.isFinite(size) ? Math.max(1, Math.floor(size)) : 1;
   const out: T[][] = [];
   for (let i = 0; i < values.length; i += s) out.push(values.slice(i, i + s));
   return out;
@@ -284,7 +284,8 @@ export function formatSI(v: number, unit = ''): string {
 /** U4：带符号格式化。 */
 export function formatSigned(v: number, digits = 2): string {
   if (!Number.isFinite(v)) return '—';
-  return `${v >= 0 ? '+' : ''}${v.toFixed(digits)}`;
+  const d = Number.isFinite(digits) ? Math.min(100, Math.max(0, Math.trunc(digits))) : 2;
+  return `${v >= 0 ? '+' : ''}${v.toFixed(d)}`;
 }
 
 /** U5：mm:ss 计时。 */
@@ -325,8 +326,10 @@ export function camelToLabel(s: string): string {
 
 /** U10：中间省略。 */
 export function truncateMiddle(s: string, head: number, tail: number): string {
-  if (s.length <= head + tail + 1) return s;
-  return `${s.slice(0, head)}…${s.slice(-tail)}`;
+  const h = Number.isFinite(head) ? Math.max(0, Math.trunc(head)) : 0;
+  const t = Number.isFinite(tail) ? Math.max(0, Math.trunc(tail)) : 0;
+  if (s.length <= h + t + 1) return s;
+  return `${s.slice(0, h)}…${t ? s.slice(-t) : ''}`;
 }
 
 /** V11：首个满足条件的元素，找不到返回 undefined。 */
@@ -353,7 +356,7 @@ export function flatten<T>(arrays: readonly (readonly T[])[]): T[] {
 
 /** V15：按键字符串分组。 */
 export function groupBy<T>(values: readonly T[], keyFn: (v: T) => string): Record<string, T[]> {
-  const out: Record<string, T[]> = {};
+  const out: Record<string, T[]> = Object.create(null);
   for (const v of values) {
     const k = keyFn(v);
     (out[k] ??= []).push(v);

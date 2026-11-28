@@ -10,7 +10,8 @@
 
 | 文件 | 位置 | 说明 |
 |---|---|---|
-| `NBodyStudio-2.8.0-setup.exe`（73 MB） | Releases / `dist-packages/` | Windows NSIS 安装版，可选安装目录、创建桌面与开始菜单快捷方式 |
+| `NBodyStudio-3.3.0-setup.exe`（74 MB，推荐） | `dist-packages/` | Windows NSIS 安装版，与源码 v3.3.0 对齐（含边界修复） |
+| `NBodyStudio-2.8.0-setup.exe`（73 MB） | Releases / `dist-packages/` | 历史安装版，可选安装目录、创建桌面与开始菜单快捷方式 |
 | `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | Releases / `dist-packages/` | Windows 便携绿色版，解压即用、无需安装 |
 | `NBodyStudio-3.3.0-linux-x64.tar.gz` | `dist-packages/` | Linux x64 绿色版，解压运行 |
 | `nbody-studio-promo.mp4`（约 11 MB） | `showcase/` | 70 秒宣传片（H.264），可直接发群 |
@@ -52,7 +53,7 @@
 - **安全防护**：分享 hash 长度闸（16K）、配置文本 12 MB / 导入 24 MB 上限、
   gzip 解压体积与 JSON 深度 64 层防护、250 ms 限流器、30 s Worker 看门狗、单消息 1 MB 上限。
 - **工程**：JSON 完整配置（gzip / 流式分块）、URL 分享、MP4 / WebM 录制、
-  撤销重做、性能面板、诊断 CSV 导出、**255 项测试（30 个测试文件）**。
+  撤销重做、性能面板、诊断 CSV 导出、**281 项测试（32 个测试文件）**。
 
 ## 性能参考
 
@@ -68,7 +69,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 255 项测试（30 个文件）
+npm test           # 281 项测试（32 个文件）
 npm run build      # 类型检查 + 生产构建
 npm run collab     # 可选：多人协作中继服务
 ```
@@ -94,3 +95,4 @@ npm run collab     # 可选：多人协作中继服务
 | v3.1 | 第二批（统计、几何、诊断、信息卡） |
 | v3.2 | 第三批（数值工具、物理公式、完整性、CSV/事件过滤） |
 | v3.3.0 | 第四批（字符串/数组/配置/UI）、多平台适配、发布说明与文档同步 |
+| v3.3.0 · 第五批 | 4 处真实边界缺陷修复 + 16 项回归测试；v3.3.0 安装包对齐；一致性脚本、故障排查、贡献指南 |

@@ -60,20 +60,20 @@ export function guardImportFile(size: number): GuardResult {
 
 /** 频率限制器：固定窗口内的最小间隔。 */
 export class RateLimiter {
-  private last = 0;
+  private last: number | null = null;
 
   constructor(private readonly intervalMs: number = MIN_REBUILD_INTERVAL) {}
 
   /** 返回是否允许本次调用；拒绝时不重置计时，避免连续点击持续通过。 */
   allow(now = performance.now()): boolean {
-    // last=0 表示首次调用，直接放行（避免启动卡死）
-    if (this.last > 0 && now - this.last < this.intervalMs) return false;
+    // null 表示未调用过；不能用 0 作哨兵，否则 now=0 的首次调用会被反复放行
+    if (this.last !== null && now - this.last < this.intervalMs) return false;
     this.last = now;
     return true;
   }
 
   reset(): void {
-    this.last = 0;
+    this.last = null;
   }
 }
 

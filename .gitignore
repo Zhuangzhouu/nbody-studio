@@ -49,6 +49,7 @@ release-installer/
 release-linux/
 
 release-linux2/
+release-win-final/
 
 ios/App/Pods/
 
