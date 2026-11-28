@@ -287,9 +287,114 @@ export function singleStarConfig(mass: number, spectralType?: string): Simulatio
   });
 }
 
+/** 二体：等质量圆轨道双星（精确解）。 */
+function binaryCircular(): SimulationConfig {
+  const G = 1, m = 2, d = 6;
+  const v = Math.sqrt((G * m) / (2 * d));
+  const bodies: BodyConfig[] = [
+    { id: 1, x: -d / 2, y: 0, z: 0, vx: 0, vy: -v, vz: 0, mass: m, star: { type: 'G' } },
+    { id: 2, x: d / 2, y: 0, z: 0, vx: 0, vy: v, vz: 0, mass: m, star: { type: 'G' } },
+  ];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G, dt: 0.01, softening: 0, collision: 'none', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 2, trailLength: 500, trails: true },
+  });
+}
+
+/** 二体：偏心率 e=0.7 的椭圆双星（近心点起步）。 */
+function binaryElliptic(): SimulationConfig {
+  const G = 1, m = 2;
+  const a = 8, e = 0.7;
+  const q = a * (1 - e); // 近心点距
+  const mu = G * 2 * m;
+  const vp = Math.sqrt((mu * (1 + e)) / q); // 相对速度
+  const bodies: BodyConfig[] = [
+    { id: 1, x: -q / 2, y: 0, z: 0, vx: 0, vy: -vp / 2, vz: 0, mass: m, star: { type: 'A' } },
+    { id: 2, x: q / 2, y: 0, z: 0, vx: 0, vy: vp / 2, vz: 0, mass: m, star: { type: 'A' } },
+  ];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G, dt: 0.005, softening: 0, collision: 'none', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 2, trailLength: 800, trails: true },
+  });
+}
+
+/** 二体：正碰轨道（零角动量，弹回/并合演示）。 */
+function binaryCollision(): SimulationConfig {
+  const G = 1, m = 2, d = 10;
+  const v = Math.sqrt((G * m) / (2 * d)) * 0.3; // 慢速逼近
+  const bodies: BodyConfig[] = [
+    { id: 1, x: -d / 2, y: 0, z: 0, vx: v, vy: 0, vz: 0, mass: m, star: { type: 'K' } },
+    { id: 2, x: d / 2, y: 0, z: 0, vx: -v, vy: 0, vz: 0, mass: m, star: { type: 'K' } },
+  ];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G, dt: 0.005, softening: 0.1, collision: 'merge', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 2, trailLength: 400, trails: true },
+  });
+}
+
+/** 三体：欧拉共线解（三体位于同一直线，绕质心同步转动）。 */
+function eulerCollinear(): SimulationConfig {
+  const G = 1;
+  // 等质量共线解：中心体在原点，两侧在 ±a，角速度 ω² = G·m(1+2·(1/4+1/4))/a³ 的简化标定
+  const m = 1, a = 8;
+  const omega = Math.sqrt((G * m * 1.5) / (a * a * a));
+  const bodies: BodyConfig[] = [
+    { id: 1, x: -a, y: 0, z: 0, vx: 0, vy: -omega * a, vz: 0, mass: m },
+    { id: 2, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass: m },
+    { id: 3, x: a, y: 0, z: 0, vx: 0, vy: omega * a, vz: 0, mass: m },
+  ];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G, dt: 0.004, softening: 0.05, collision: 'none', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 3, trailLength: 700, trails: true },
+  });
+}
+
+/** 三体：Butterfly I 周期轨道（Moore 数值解，G=1、等质量）。 */
+function butterflyThreeBody(): SimulationConfig {
+  // 经典初值：两星在 x=±1，速度 (0.30689, 0.12551)；第三星原点，速度取反守恒动量
+  const vx = 0.30689, vy = 0.12551;
+  const bodies: BodyConfig[] = [
+    { id: 1, x: -1, y: 0, z: 0, vx, vy, vz: 0, mass: 1 },
+    { id: 2, x: 1, y: 0, z: 0, vx, vy, vz: 0, mass: 1 },
+    { id: 3, x: 0, y: 0, z: 0, vx: -2 * vx, vy: -2 * vy, vz: 0, mass: 1 },
+  ];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt: 0.002, softening: 0, collision: 'none', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 3, trailLength: 1000, trails: true },
+  });
+}
+
+/** 三体：3D 等边三角倾斜（拉格朗日解的三维推广，带小倾角）。 */
+function lagrange3D(): SimulationConfig {
+  const G = 1, m = 10, d = 10;
+  const v = Math.sqrt((G * m) / d);
+  const R = d / Math.sqrt(3);
+  const incl = 0.25; // 倾角（弧度）
+  const bodies: BodyConfig[] = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI) / 3;
+    bodies.push({
+      id: i + 1,
+      x: R * Math.cos(a), y: R * Math.sin(a), z: R * Math.sin(incl) * Math.sin(a),
+      vx: -v * Math.sin(a), vy: v * Math.cos(a), vz: v * Math.sin(incl) * Math.cos(a),
+      mass: m,
+    });
+  }
+  return config(bodies, 3, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 3, G, dt: 0.005, softening: 0, collision: 'none' },
+    view: { ...DEFAULT_VIEW, trailBodies: 3, trailLength: 800, trails: true },
+  });
+}
+
 export const PRESETS: PresetDef[] = [
   { id: 'figure8', name: 'figure-8 三体', description: '经典蝴蝶 orbit，周期约 6.33', dimensions: 2, build: figure8 },
   { id: 'lagrange', name: '拉格朗日等边三角', description: '三体等边三角旋转解', dimensions: 2, build: lagrange },
+  { id: 'binary-circular', name: '双星（圆轨道）', description: '等质量双星精确圆轨道，稳定互绕', dimensions: 2, build: binaryCircular },
+  { id: 'binary-elliptic', name: '双星（椭圆 e=0.7）', description: '大偏心率椭圆双星，近心点起步', dimensions: 2, build: binaryElliptic },
+  { id: 'binary-collision', name: '双星（正碰并合）', description: '零角动量相向运动，演示并合', dimensions: 2, build: binaryCollision },
+  { id: 'euler-collinear', name: '三体（欧拉共线）', description: '三体共线同步旋转解', dimensions: 2, build: eulerCollinear },
+  { id: 'butterfly', name: '三体（蝴蝶 I）', description: 'Butterfly I 周期轨道，Moore 数值解', dimensions: 2, build: butterflyThreeBody },
+  { id: 'lagrange-3d', name: '三体（3D 倾斜拉格朗日）', description: '等边三角解 + 15° 倾角', dimensions: 3, build: lagrange3D },
   { id: 'pythagorean', name: '毕达哥拉斯三体', description: '质量 3:4:5 静止释放，经典混沌三体（Burrau）', dimensions: 2, build: pythagorean },
   { id: 'hierarchical-triple', name: '层级三体', description: '内侧紧密双星 + 远处第三星，长期稳定', dimensions: 2, build: hierarchicalTriple },
   { id: 'star-planets', name: '恒星与行星', description: '5 颗圆轨道行星 + 1 颗偏心彗星', dimensions: 3, build: starPlanets },

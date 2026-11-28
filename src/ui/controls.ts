@@ -23,7 +23,10 @@ import { PerformancePanel } from './perf-panel';
 import { PRESETS } from '../core/presets';
 import { FewBodyPanel } from './few-body-panel';
 import { EvolutionTimeline } from './evolution-timeline';
-import { SPECIAL_STARS, specialStarTimeline } from '../core/special-stars';
+import {
+  SPECIAL_STARS, SPECIAL_CATEGORIES, specialStarTimeline,
+  type SpecialStar,
+} from '../core/special-stars';
 import type {
   CollisionMode,
   Dimensions,
@@ -61,8 +64,8 @@ export interface PanelCallbacks {
   onPreset: (id: string) => void;
   /** 单体演化模式：按物理质量与金属丰度生成一颗恒星并应用。 */
   onSingleStar: (mass: number, metallicity: number, spectralType?: string) => void;
-  /** 特殊/假想天体预览（仅展示，不入 auto 演化）。 */
-  onSpecialStar?: (id: string) => void;
+  /** 特殊/假想天体：点击后用代理质量载入模拟并演化。 */
+  onSpecialStar?: (id: string, proxyMass: number) => void;
   /** 应用环绕轨道助手。 */
   onOrbitHelper: (radius: number, plane: 'xy' | 'xz' | 'yz') => void;
   /** 移除质心漂移。 */
@@ -905,29 +908,54 @@ export class ControlPanel {
     start.addEventListener('click', () => this.cb.onSingleStar(mass, metallicity, explicitType));
     actions.append(start);
 
-    // 特殊/假想天体一键预览
-    const specTitle = el('div', 'field-hint', '特殊 / 假想天体（点击预览，不入 auto 演化）：');
+    // 特殊/假想天体：分类筛选 + 点击直接演化（用代理质量进入物理状态机）
+    const specTitle = el('div', 'field-hint', '特殊 / 假想天体（点击即演化，含多相位生命线）：');
     specTitle.style.fontWeight = '600';
+    body.append(specTitle);
+
+    const catRow = el('div', 'chips');
+    catRow.id = 'evo-special-cats';
     const specChips = el('div', 'chips');
     specChips.id = 'evo-special-chips';
-    for (const s of SPECIAL_STARS) {
-      const chipBtn = el('button', 'chip', s.name);
-      chipBtn.type = 'button';
-      chipBtn.dataset.special = s.id;
-      chipBtn.title = `${s.subtitle} · ${s.note}`;
-      chipBtn.style.borderColor = s.color;
-      chipBtn.style.color = s.color;
-      chipBtn.addEventListener('click', () => {
-        this.timeline.setModel(specialStarTimeline(s));
-        this.cb.onSpecialStar?.(s.id);
-        for (const c of Array.from(specChips.children) as HTMLElement[]) c.classList.remove('is-current');
-        chipBtn.classList.add('is-current');
+    let activeSpecial: SpecialStar | null = null;
+    const renderSpecChips = (filter: string) => {
+      specChips.innerHTML = '';
+      for (const s of SPECIAL_STARS) {
+        if (filter !== 'all' && s.category !== filter) continue;
+        const chipBtn = el('button', 'chip', s.name);
+        chipBtn.type = 'button';
+        chipBtn.dataset.special = s.id;
+        chipBtn.title = `${s.subtitle} · ${s.totalMyr.toExponential(1)} Myr · ${s.phases.length} 相位\n${s.note}`;
+        chipBtn.style.borderColor = s.color;
+        chipBtn.style.color = s.color;
+        if (activeSpecial?.id === s.id) chipBtn.classList.add('is-current');
+        chipBtn.addEventListener('click', () => {
+          activeSpecial = s;
+          this.timeline.setModel(specialStarTimeline(s));
+          this.cb.onSpecialStar?.(s.id, s.proxyMass);
+          renderSpecChips(filter);
+        });
+        specChips.append(chipBtn);
+      }
+    };
+    const catDefs = [{ id: 'all', label: '全部' }, ...SPECIAL_CATEGORIES];
+    for (const c of catDefs) {
+      const btn = el('button', 'chip', c.label);
+      btn.type = 'button';
+      btn.dataset.cat = c.id;
+      btn.addEventListener('click', () => {
+        for (const b of Array.from(catRow.children) as HTMLElement[]) b.classList.remove('is-current');
+        btn.classList.add('is-current');
+        renderSpecChips(c.id);
       });
-      specChips.append(chipBtn);
+      catRow.append(btn);
     }
-    const hints = el('div', 'field-hint', '点质量滑块可回到真实恒星演化；下方芯片展示特殊天体的代表参数（含假想的紫矮星）。');
+    (catRow.firstElementChild as HTMLElement)?.classList.add('is-current');
+    renderSpecChips('all');
+
+    const hints = el('div', 'field-hint', '假想星按各自相位序列演化（代理质量进入物理内核）；点质量滑块或光谱色带回到真实恒星。');
     hints.style.fontSize = '10px';
-    body.append(actions, specTitle, specChips, hints);
+    body.append(actions, catRow, specChips, hints);
     this.root.append(root);
   }
 

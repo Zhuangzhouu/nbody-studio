@@ -79,19 +79,35 @@ check('点 M 型跳到 M 型红矮星', /出生 M 型/.test(capM || ''), capM ||
 const massM = await page.locator('#evo-mass-slider').inputValue();
 check('M 型代表质量 0.3', Math.abs(Number(massM) - 0.3) < 0.02, `滑块=${massM}`);
 
-// 特殊/假想天体：紫矮星
+// 特殊/假想天体：分类筛选 + 紫矮星多相位演化
+const catBtns = await page.locator('#evo-special-cats .chip').allTextContents();
+check('假想星分类芯片（矮星/简并/致密/奇异）', catBtns.length >= 5, catBtns.join('/'));
+await page.locator('[data-cat="exotic"]').click();
+const exoticCount = await page.locator('#evo-special-chips .chip').count();
+check('奇异星分类筛选生效', exoticCount >= 2 && exoticCount < 6, `${exoticCount} 颗`);
+await page.locator('[data-cat="all"]').click();
+
 const violetBtn = page.locator('[data-special="violetDwarf"]');
 check('紫矮星芯片存在', await violetBtn.count() === 1);
 await violetBtn.click();
-await page.waitForTimeout(100);
+await page.waitForTimeout(150);
 const violetCap = await page.locator('.evo-caption').textContent();
-check('紫矮星展示模型已切换', /紫|假想|特殊/.test(violetCap || ''), violetCap || '');
+check('假想星切换为多相位演化（非永驻）', /特殊/.test(violetCap || '') && !/永驻/.test(violetCap || ''), violetCap || '');
+const violetSegs = await page.locator('.evo-seg').count();
+check('紫矮星有 4 个演化相位', violetSegs === 4, `${violetSegs} 段`);
+const simN = await page.locator('#hud-n').textContent();
+check('假想星用代理质量载入模拟', simN?.trim() === '1', `天体数=${simN}`);
 
 // 2. 预设下拉含新增场景
 const options = await page.locator('#preset-select option').allTextContents();
 check('毕达哥拉斯三体预设', options.some((o) => o.includes('毕达哥拉斯')), `${options.length} 个预设`);
 check('层级三体预设', options.some((o) => o.includes('层级三体')));
 check('单体演化预设', options.some((o) => o.includes('单体演化')));
+check('双星圆轨道预设', options.some((o) => o.includes('双星（圆轨道）')), `${options.length} 个预设`);
+check('双星椭圆预设', options.some((o) => o.includes('椭圆')));
+check('欧拉共线三体预设', options.some((o) => o.includes('欧拉共线')));
+check('Butterfly 三体预设', options.some((o) => o.includes('蝴蝶')));
+check('3D 拉格朗日三体预设', options.some((o) => o.includes('3D 倾斜拉格朗日')));
 
 // 3. 滑块改变质量后时间轴 caption 随之变化
 const slider = page.locator('#evo-mass-slider');

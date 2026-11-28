@@ -115,9 +115,14 @@ class App {
       },
       onPreset: (id) => this.applyPreset(id),
       onSingleStar: (mass, z, spectralType) => this.applySingleStar(mass, z, spectralType),
-      onSpecialStar: (id) => {
+      onSpecialStar: (id, proxyMass) => {
         const s = SPECIAL_STARS.find((x) => x.id === id);
-        if (s) this.toast(`${s.name}：${s.subtitle}（仅展示，不入演化）`, 'ok');
+        if (!s) return;
+        // 用代理质量进入 auto 演化状态机，让假想星真正跑起来
+        const cfg = singleStarConfig(proxyMass, undefined);
+        cfg.stellar = { ...cfg.stellar!, metallicity: 0.014 };
+        this.applyExternalConfig(cfg, `假想星 ${s.name}（代理 ${proxyMass} M☉）`);
+        this.toast(`${s.name}：${s.subtitle} · ${s.phases.length} 相位 · ${s.totalMyr.toExponential(1)} Myr（代理质量 ${proxyMass} M☉ 演化）`, 'ok');
       },
       onOrbitHelper: (radius, plane) => {
         const bodies = this.bodiesOverride ?? this.lastConfig?.bodies ?? [];

@@ -14,7 +14,10 @@ import { DEFAULT_STELLAR } from '../src/core/params';
 import { singleStarConfig } from '../src/core/presets';
 import { starLabel } from '../src/core/stellar';
 import { validateConfig } from '../src/core/config/validate';
-import { SPECIAL_STARS, specialStarById, specialStarTimeline } from '../src/core/special-stars';
+import {
+  SPECIAL_STARS, SPECIAL_CATEGORIES, specialStarById, specialStarTimeline,
+  specialStarEventAt, specialStarConfig,
+} from '../src/core/special-stars';
 
 describe('光谱型 bug 修复：遗骸与出生光谱', () => {
   it('60 M☉ 出生光谱是 O 型 30000 K，不是 M 型', () => {
@@ -99,14 +102,39 @@ describe('特殊与假想天体', () => {
     );
   });
 
-  it('特殊天体时间轴为单段永驻、颜色即天体色', () => {
+  it('假想星现在有多相位演化（紫矮星 4 段），首段即天体代表色', () => {
     const v = specialStarById('violetDwarf')!;
     const m = specialStarTimeline(v);
-    expect(m.phases).toHaveLength(1);
+    expect(m.phases).toHaveLength(4);
     expect(m.phases[0].color).toBe(v.color);
-    expect(m.phases[0].label).toBe(v.name);
-    expect(m.stable).toBe(true);
-    expect(m.totalMyr).toBe(Infinity);
+    expect(m.stable).toBe(false);
+    expect(m.totalMyr).toBe(v.totalMyr);
+    expect(m.phases.some((p) => p.endMyr === Infinity)).toBe(false);
+    // 相位首尾相接
+    for (let i = 1; i < m.phases.length; i++) {
+      expect(m.phases[i].startMyr).toBeCloseTo(m.phases[i - 1].endMyr, 6);
+    }
+    expect(m.hrPoints).toHaveLength(4);
+  });
+
+  it('每颗假想星都有事件、代理质量与分类', () => {
+    for (const s of SPECIAL_STARS) {
+      expect(s.phases.length).toBeGreaterThanOrEqual(3);
+      expect(s.totalMyr).toBeGreaterThan(0);
+      expect(s.proxyMass).toBeGreaterThan(0);
+      expect(SPECIAL_CATEGORIES.some((c) => c.id === s.category)).toBe(true);
+      expect(specialStarEventAt(s, 0)).toBe(s.phases[0].event);
+      const cfg = specialStarConfig(s);
+      expect(cfg).toHaveLength(1);
+      expect(cfg[0].mass).toBe(s.proxyMass);
+      expect(cfg[0].star?.type).toBe('auto');
+    }
+  });
+
+  it('分类覆盖矮星/简并/致密/奇异四类', () => {
+    expect(SPECIAL_CATEGORIES).toHaveLength(4);
+    const cats = new Set(SPECIAL_STARS.map((s) => s.category));
+    for (const c of SPECIAL_CATEGORIES) expect(cats.has(c.id)).toBe(true);
   });
 });
 

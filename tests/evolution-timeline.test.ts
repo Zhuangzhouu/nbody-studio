@@ -147,6 +147,41 @@ describe('新增预设与单体演化模式', () => {
     }
   });
 
+  it('新增二体/三体预设：6 个新场景均可构建且体数正确', () => {
+    const cases: Array<[string, number, 2 | 3]> = [
+      ['binary-circular', 2, 2],
+      ['binary-elliptic', 2, 2],
+      ['binary-collision', 2, 2],
+      ['euler-collinear', 3, 2],
+      ['butterfly', 3, 2],
+      ['lagrange-3d', 3, 3],
+    ];
+    for (const [id, count, dim] of cases) {
+      const p = presetById(id);
+      expect(p, `预设 ${id} 应存在`).toBeDefined();
+      const cfg = p!.build();
+      expect(cfg.bodies, id).toHaveLength(count);
+      expect(cfg.dimensions, id).toBe(dim);
+    }
+    expect(PRESETS.length).toBeGreaterThanOrEqual(18);
+  });
+
+  it('双星圆轨道：质心为零、速度满足 v=sqrt(Gm/2d)', () => {
+    const cfg = presetById('binary-circular')!.build();
+    const [a, b] = cfg.bodies!;
+    expect(a.x + b.x).toBe(0);
+    expect(a.vy + b.vy).toBe(0);
+    expect(Math.abs(a.vy)).toBeCloseTo(Math.sqrt(2 / 12), 9);
+  });
+
+  it('Butterfly I 三体：动量守恒（质心速度为零）', () => {
+    const cfg = presetById('butterfly')!.build();
+    const px = cfg.bodies!.reduce((s, b) => s + b.mass * b.vx, 0);
+    const py = cfg.bodies!.reduce((s, b) => s + b.mass * b.vy, 0);
+    expect(Math.abs(px)).toBeLessThan(1e-9);
+    expect(Math.abs(py)).toBeLessThan(1e-9);
+  });
+
   it('单体演化配置：一颗恒星、dt 使生命线约 400 步走完', () => {
     const cfg = singleStarConfig(10);
     expect(cfg.bodies).toHaveLength(1);
