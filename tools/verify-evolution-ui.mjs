@@ -59,6 +59,16 @@ await page.waitForTimeout(150);
 const capAfterZ = await page.locator('.evo-caption').textContent();
 check('低 Z 改变寿命显示', capBeforeZ !== capAfterZ, (capAfterZ || '').slice(0, 60));
 
+// F 型 bug 修复：点色带 F 格应跳到 F 型（旧版步长 0.5 完全选不中）
+const fCell = page.locator('[data-spectral="F"]');
+check('F 型色带格可点击', await fCell.isEnabled());
+await fCell.click();
+await page.waitForTimeout(150);
+const capF = await page.locator('.evo-caption').textContent();
+check('点 F 型跳到 F 型质量', /出生 F 型/.test(capF || ''), capF || '');
+const massVal = await page.locator('#evo-mass-slider').inputValue();
+check('滑块同步到 F 型代表质量 1.2', Number(massVal) >= 1.04 && Number(massVal) < 1.4, `滑块=${massVal}`);
+
 // 特殊/假想天体：紫矮星
 const violetBtn = page.locator('[data-special="violetDwarf"]');
 check('紫矮星芯片存在', await violetBtn.count() === 1);

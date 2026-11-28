@@ -11,7 +11,7 @@ import {
   phaseAt,
   type EvolutionTimelineModel,
 } from '../core/evolution-timeline';
-import { SPECTRAL_TABLE } from '../core/stellar';
+import { SPECTRAL_TABLE, representativeMassFor } from '../core/stellar';
 import type { StellarEvent } from '../core/types';
 import type { EvolutionTimelineModel as TimelineModel } from '../core/evolution-timeline';
 import { el } from './widgets';
@@ -41,7 +41,11 @@ export class EvolutionTimeline {
   private phaseBadge: HTMLElement;
   private spectralStrip: HTMLElement;
 
-  constructor(private mass: number) {
+  constructor(
+    private mass: number,
+    /** 点击光谱色带格子时回调，传入该型的代表质量。 */
+    private onPickSpectral?: (mass: number) => void,
+  ) {
     this.model = buildEvolutionTimeline(mass);
     this.root = el('div', 'evo-timeline');
     this.root.id = 'evo-timeline';
@@ -130,10 +134,18 @@ export class EvolutionTimeline {
         .map((b) => ({ type: b.type, color: b.color, tempK: b.tempK, label: b.label }));
     spectralCells.push({ type: 'M', color: '#ffcc6f', tempK: 3000, label: 'M 型红矮星' });
     for (const band of spectralCells) {
-      const cell = el('span', 'evo-spec-cell', band.type);
+      const cell = el('button', 'evo-spec-cell', band.type);
+      cell.type = 'button';
       cell.style.background = band.color;
       cell.dataset.spectral = band.type;
-      cell.title = `${band.type} 型 · ${band.tempK} K · ${band.label}`;
+      const rep = representativeMassFor(band.type);
+      cell.title = rep === undefined
+        ? `${band.type} 型 · ${band.tempK} K · ${band.label}（需显式指定，auto 不推导）`
+        : `${band.type} 型 · ${band.tempK} K · ${band.label}\n点击跳到代表质量 ${rep} M☉`;
+      cell.disabled = rep === undefined;
+      if (rep !== undefined) {
+        cell.addEventListener('click', () => this.onPickSpectral?.(rep));
+      }
       this.spectralStrip.append(cell);
     }
 

@@ -90,7 +90,14 @@ export function sliderField(opts: SliderOptions): { root: HTMLElement; set: (v: 
   });
   root.append(label, input);
   if (opts.hint) root.append(el('span', 'field-hint', opts.hint));
-  return { root, set: (v) => (input.value = String(v)) };
+  /** 程序化设值：同步 input 与标签显示（点击光谱型快捷跳转时用）。 */
+  return {
+    root,
+    set: (v) => {
+      input.value = String(v);
+      value.textContent = (opts.format ?? String)(v);
+    },
+  };
 }
 
 export interface SelectOption<T extends string> {

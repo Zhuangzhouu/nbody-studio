@@ -855,21 +855,29 @@ export class ControlPanel {
   /** 恒星演化时间轴 + 单体演化 + 元素比例 + 特殊/假想天体：默认展开，打开即可见。 */
   private buildEvolutionSection(): void {
     const { root, body } = section('恒星演化时间轴 · 单体模式', false);
-    this.timeline = new EvolutionTimeline(1);
-    body.append(this.timeline.root);
-
     let mass = 1;
     let metallicity = 0.014;
+    // 点击光谱色带 O/B/A/F/G/K 直接跳到代表质量；滑块 set 引用在下方创建后回填
+    let setMassSlider: ((v: number) => void) | null = null;
+    this.timeline = new EvolutionTimeline(1, (rep) => {
+      mass = rep;
+      setMassSlider?.(rep);
+      this.timeline.setMass(rep, metallicity);
+    });
+    body.append(this.timeline.root);
+
     const massSlider = sliderField({
       label: '恒星质量（M☉）',
       value: mass,
       min: 0.5,
       max: 60,
-      step: 0.5,
-      format: (v) => `${v.toFixed(1)} M☉`,
-      hint: '<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞；滑动即时预览生命线。',
+      // 步长 0.5 会跳过 F 型整个区间（1.04–1.4），故改 0.01 保证每个光谱型可选
+      step: 0.01,
+      format: (v) => `${v.toFixed(2)} M☉`,
+      hint: '点上方光谱色带 O/B/A/F/G/K 可一键跳到该型；滑动即时预览生命线。<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞。',
       onInput: (v) => { mass = v; this.timeline.setMass(v, metallicity); },
     });
+    setMassSlider = massSlider.set;
     massSlider.root.querySelector('input')!.id = 'evo-mass-slider';
     body.append(massSlider.root);
 

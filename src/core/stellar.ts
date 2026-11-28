@@ -82,6 +82,16 @@ export const SPECTRAL_TABLE: readonly SpectralBand[] = [
   { type: 'planet', min: 0, max: 0.013, label: '行星 / 未分类', tempK: 0, color: '#8a8f98' },
 ];
 
+/** 各光谱型的代表质量（M☉，取区间中点/典型值），供「按光谱型选星」反查用。 */
+export const SPECTRAL_REPRESENTATIVE_MASS: Record<string, number> = {
+  O: 20, B: 6, A: 1.75, F: 1.2, G: 0.9, K: 0.6,
+};
+
+/** 光谱型 → 代表质量；未知/行星/褐矮星返回 undefined。 */
+export function representativeMassFor(type: string): number | undefined {
+  return SPECTRAL_REPRESENTATIVE_MASS[type];
+}
+
 /**
  * 按物理质量（M☉）查光谱型。边界归属严格按表：0.45→K，0.013→褐矮星，0.8→G，16→O。
  * H1：auto 推导不再产生 M 型（0.013–0.45 归褐矮星；<0.013 归行星）；M 仍可显式指定。

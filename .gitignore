@@ -53,6 +53,7 @@ release-win-final/
 release-win-ui/
 release-win-hr/
 release-win-elements/
+release-win-spectral/
 
 ios/App/Pods/
 

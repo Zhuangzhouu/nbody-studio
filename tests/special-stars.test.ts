@@ -4,7 +4,12 @@ import {
   metallicityFactors,
   SOLAR_METALLICITY,
 } from '../src/core/evolution-timeline';
-import { SOLAR_METALLICITY as Z_SOLAR, windMetallicityFactor } from '../src/core/stellar';
+import {
+  SOLAR_METALLICITY as Z_SOLAR,
+  representativeMassFor,
+  spectralClass,
+  windMetallicityFactor,
+} from '../src/core/stellar';
 import { DEFAULT_STELLAR } from '../src/core/params';
 import { validateConfig } from '../src/core/config/validate';
 import { SPECIAL_STARS, specialStarById, specialStarTimeline } from '../src/core/special-stars';
@@ -100,5 +105,25 @@ describe('特殊与假想天体', () => {
     expect(m.phases[0].label).toBe(v.name);
     expect(m.stable).toBe(true);
     expect(m.totalMyr).toBe(Infinity);
+  });
+});
+
+describe('光谱型可选择性（F 型 bug 修复）', () => {
+  it('代表质量反查覆盖 O/B/A/F/G/K，且都落在该型区间内', () => {
+    for (const [type, mass] of Object.entries({ O: 20, B: 6, A: 1.75, F: 1.2, G: 0.9, K: 0.6 })) {
+      expect(representativeMassFor(type)).toBe(mass);
+      expect(spectralClass(mass)).toBe(type);
+    }
+    expect(representativeMassFor('M')).toBeUndefined();
+    expect(representativeMassFor('planet')).toBeUndefined();
+  });
+
+  it('滑块步长 0.01 时每个光谱型都有可选值（旧版 0.5 漏掉 F）', () => {
+    const vals: number[] = [];
+    for (let i = 50; i <= 6000; i++) vals.push(i / 100);
+    const reachable = new Set<string>(vals.map(spectralClass));
+    for (const t of ['O', 'B', 'A', 'F', 'G', 'K']) {
+      expect(reachable.has(t)).toBe(true);
+    }
   });
 });
