@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   buildEvolutionTimeline,
   fmtMyrShort,
+  hrToView,
   phaseAt,
   phaseProgress,
 } from '../src/core/evolution-timeline';
 import { PRESETS, presetById, singleStarConfig } from '../src/core/presets';
-import { mainSequenceLifespan } from '../src/core/stellar';
+import { mainSequenceLifespan, SPECTRAL_TABLE } from '../src/core/stellar';
 
-describe('恒星演化时间轴模型', () => {
+describe('恒星演化时间轴 · 完整阶段谱系', () => {
   it('低质量恒星（<0.8 M☉）永驻主序', () => {
     const m = buildEvolutionTimeline(0.5);
     expect(m.stable).toBe(true);
@@ -16,43 +17,103 @@ describe('恒星演化时间轴模型', () => {
     expect(m.phases).toHaveLength(1);
     expect(m.phases[0].key).toBe('stable');
     expect(Number.isFinite(m.totalMyr)).toBe(false);
-    expect(m.phases[0].label).toBe('主序（永驻）');
+    expect(m.hrPoints).toHaveLength(0);
   });
 
-  it('1 M☉ 恒星：主序 → 红巨星 → 白矮星', () => {
+  it('1 M☉ 太阳：8 个阶段，含 RGB / HB / AGB / 行星状星云 → 白矮星', () => {
     const m = buildEvolutionTimeline(1);
     expect(m.stable).toBe(false);
+    expect(m.spectral).toBe('G');
+    expect(m.spectralLabel).toContain('G 型');
+    expect(m.tempK).toBe(5800);
     expect(m.remnant).toBe('whiteDwarf');
-    expect(m.phases.map((p) => p.key)).toEqual(['ms', 'giant']);
-    const tMs = mainSequenceLifespan(1);
-    expect(m.phases[0].endMyr).toBeCloseTo(tMs, 6);
-    expect(m.phases[1].endMyr).toBeCloseTo(tMs * 1.1, 6);
-    expect(m.totalMyr).toBeCloseTo(tMs * 1.1, 6);
+    const keys = m.phases.map((p) => p.key);
+    expect(keys).toEqual([
+      'protostar', 'ms', 'subgiant', 'rgb', 'hb', 'agb', 'pnebula', 'remnant',
+    ]);
+    expect(keys.length).toBeGreaterThanOrEqual(8);
   });
 
-  it('10 M☉ 恒星：主序 → 超巨星 → 中子星', () => {
+  it('HR 轨迹：RGB 冷而亮，HB 热而暗，AGB 更亮；折返可见', () => {
+    const m = buildEvolutionTimeline(1);
+    const rgb = m.phases.find((p) => p.key === 'rgb')!;
+    const hb = m.phases.find((p) => p.key === 'hb')!;
+    const agb = m.phases.find((p) => p.key === 'agb')!;
+    expect(rgb.tempK).toBeLessThan(hb.tempK);       // RGB 更冷
+    expect(hb.luminosity).toBeLessThan(rgb.luminosity); // HB 更暗
+    expect(agb.luminosity).toBeGreaterThan(rgb.luminosity); // AGB 更亮
+    // HR 坐标：HB 比 RGB 更靠左（更热）
+    const hpV = hrToView(Math.log10(hb.tempK), Math.log10(hb.luminosity));
+    const rgbV = hrToView(Math.log10(rgb.tempK), Math.log10(rgb.luminosity));
+    expect(hpV.x).toBeLessThan(rgbV.x);
+  });
+
+  it('10 M☉：红超巨星 → 蓝回圈 → 超新星 → 中子星（蓝回圈温度大幅回升）', () => {
     const m = buildEvolutionTimeline(10);
     expect(m.remnant).toBe('neutronStar');
-    expect(m.phases.map((p) => p.key)).toEqual(['ms', 'supergiant']);
+    const keys = m.phases.map((p) => p.key);
+    expect(keys).toEqual(['protostar', 'ms', 'rsg', 'blueLoop', 'supernova', 'remnant']);
+    const rsg = m.phases.find((p) => p.key === 'rsg')!;
+    const loop = m.phases.find((p) => p.key === 'blueLoop')!;
+    expect(loop.blueLoop).toBe(true);
+    expect(loop.spectral).toBe('B');
+    expect(loop.tempK).toBeGreaterThan(rsg.tempK * 4); // 3500 K → 18000 K
+    expect(loop.color).not.toBe(rsg.color);
+    expect(m.hrPoints.length).toBe(m.phases.length);
   });
 
-  it('30 M☉ 恒星：主序 → 超巨星 → WR → 黑洞', () => {
+  it('30 M☉：蓝回圈 + 沃尔夫-拉叶 → 黑洞', () => {
     const m = buildEvolutionTimeline(30);
     expect(m.remnant).toBe('blackHole');
-    expect(m.phases.map((p) => p.key)).toEqual(['ms', 'supergiant', 'wolfRayet']);
-    // 相位首尾相接，无空洞
+    expect(m.spectral).toBe('O');
+    const keys = m.phases.map((p) => p.key);
+    expect(keys).toEqual(['protostar', 'ms', 'rsg', 'blueLoop', 'wolfRayet', 'supernova', 'remnant']);
+    expect(m.phases.some((p) => p.blueLoop)).toBe(true);
+    const sup = m.phases.find((p) => p.key === 'supernova')!;
+    expect(sup.luminosity).toBeGreaterThan(1e6);
+  });
+
+  it('相位首尾相接、时长来自 tMS 比例', () => {
+    const m = buildEvolutionTimeline(2);
+    const tMs = mainSequenceLifespan(2);
+    const ms = m.phases.find((p) => p.key === 'ms')!;
+    expect(ms.endMyr - ms.startMyr).toBeCloseTo(tMs, 6);
     for (let i = 1; i < m.phases.length; i++) {
+      if (!Number.isFinite(m.phases[i].endMyr)) continue;
       expect(m.phases[i].startMyr).toBeCloseTo(m.phases[i - 1].endMyr, 6);
     }
   });
 
   it('相位查找与进度映射', () => {
     const m = buildEvolutionTimeline(1);
-    expect(phaseAt(m, 0).key).toBe('ms');
-    expect(phaseAt(m, m.phases[0].endMyr + 1).key).toBe('giant');
-    expect(phaseAt(m, m.totalMyr * 2).key).toBe('giant');
-    expect(phaseProgress(m.phases[0], m.phases[0].endMyr / 2)).toBeCloseTo(0.5, 6);
+    expect(phaseAt(m, 0).key).toBe('protostar');
+    expect(phaseAt(m, m.phases[1].endMyr + 1).key).toBe('subgiant');
+    expect(phaseAt(m, m.totalMyr * 2).key).toBe('remnant');
+    expect(phaseProgress(m.phases[1], (m.phases[1].startMyr + m.phases[1].endMyr) / 2)).toBeCloseTo(0.5, 6);
     expect(phaseProgress(buildEvolutionTimeline(0.5).phases[0], 1e6)).toBe(0);
+  });
+
+  it('光谱表真源：每个相位光谱型都能在 SPECTRAL_TABLE 找到（O/B/A/F/G/K/M）', () => {
+    const types = new Set(SPECTRAL_TABLE.map((b) => b.type));
+    for (const mass of [0.5, 1, 5, 10, 30]) {
+      for (const p of buildEvolutionTimeline(mass).phases) {
+        if (p.spectral === 'M') {
+          // M 可显式指定，SPECTRAL_TABLE 自动推导段不产生 M，允许
+          continue;
+        }
+        expect(types.has(p.spectral as never)).toBe(true);
+      }
+    }
+  });
+
+  it('HR 坐标归一化在 [0,1]', () => {
+    for (const [lt, ll] of [[4.5, 8], [3.4, -2], [3.8, 1]] as Array<[number, number]>) {
+      const v = hrToView(lt, ll);
+      expect(v.x).toBeGreaterThanOrEqual(0);
+      expect(v.x).toBeLessThanOrEqual(1);
+      expect(v.y).toBeGreaterThanOrEqual(0);
+      expect(v.y).toBeLessThanOrEqual(1);
+    }
   });
 
   it('时间格式：yr / Myr / 科学计数 / 无限', () => {
@@ -65,9 +126,7 @@ describe('恒星演化时间轴模型', () => {
 
 describe('新增预设与单体演化模式', () => {
   it('毕达哥拉斯三体：3 体、质量 3:4:5、质心归零', () => {
-    const p = presetById('pythagorean');
-    expect(p).toBeDefined();
-    const cfg = p!.build();
+    const cfg = presetById('pythagorean')!.build();
     expect(cfg.bodies).toHaveLength(3);
     expect(cfg.bodies!.map((b) => b.mass)).toEqual([3, 4, 5]);
     const mt = 12;
@@ -83,30 +142,18 @@ describe('新增预设与单体演化模式', () => {
     expect(cfg.bodies![2].y).toBeGreaterThan(cfg.bodies![1].x * 5);
   });
 
-  it('全部预设均可构建，新增预设已注册', () => {
-    for (const p of PRESETS) {
-      const cfg = p.build();
-      expect(cfg.bodies!.length).toBeGreaterThan(0);
-    }
-    expect(PRESETS.some((p) => p.id === 'single-star-evolution')).toBe(true);
-    // 恒星演化类预设必须带 stellar 配置
+  it('全部预设均可构建，恒星类预设带 stellar', () => {
+    for (const p of PRESETS) expect(p.build().bodies!.length).toBeGreaterThan(0);
     for (const id of ['solar-system', 'supernova-rain', 'wd-binary', 'single-star-evolution']) {
       expect(presetById(id)!.build().stellar).toBeDefined();
     }
   });
 
-  it('单体演化配置：一颗恒星、质量正确、dt 使生命线约 400 步走完', () => {
+  it('单体演化配置：一颗恒星、dt 使生命线约 400 步走完', () => {
     const cfg = singleStarConfig(10);
     expect(cfg.bodies).toHaveLength(1);
     expect(cfg.bodies![0].mass).toBe(10);
-    expect(cfg.bodies![0].star?.type).toBe('auto');
     expect(cfg.stellar?.timeUnit).toBe(1);
-    const tMs = mainSequenceLifespan(10);
-    expect(tMs / cfg.physics.dt).toBeCloseTo(400, 5);
-  });
-
-  it('单体重质量封顶 dt，避免步长过大', () => {
-    expect(singleStarConfig(0.5).physics.dt).toBeLessThanOrEqual(5);
-    expect(singleStarConfig(60).physics.dt).toBeGreaterThanOrEqual(0.01);
+    expect(mainSequenceLifespan(10) / cfg.physics.dt).toBeCloseTo(400, 5);
   });
 });

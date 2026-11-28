@@ -1,101 +1,180 @@
 /**
- * 恒星演化时间轴：把「质量 → 相位寿命」的公式变成一条可见的生命线。
- * 纯函数模块，不依赖 DOM，便于单测；UI 层只负责把节点画成条与时间指针。
+ * 恒星演化时间轴：完整的阶段谱系 + 赫罗图（HR）轨迹。
+ *
+ * 阶段（按质量分岔）：
+ *   低质量 <0.8       : 原恒星 → 主序（永驻）
+ *   0.8–8  M☉        : 原恒星 → 主序 → 次巨星 → 红巨星(RGB) → 水平分支(HB) →
+ *                      渐近巨星分支(AGB) → 行星状星云 → 白矮星
+ *   8–20  M☉         : 原恒星 → 主序 → 红超巨星 → [蓝回圈] → 超新星 → 中子星
+ *   ≥20   M☉         : 原恒星 → 主序 → 红超巨星 → [蓝回圈] → 沃尔夫-拉叶 → 超新星 → 黑洞
+ *
+ * 每个相位带「光谱型 / 表面温度 K / 光度 L☉」，可在 HR 图上画出真实轨迹：
+ * 蓝回圈即 RSG（冷、亮）→ 回摆到蓝（热、亮）→ 再爆炸的折返段。
+ *
+ * 纯函数，不依赖 DOM，便于单测。
  */
 
 import {
-  GIANT_LIFETIME_FRACTION,
-  SUPERGIANT_LIFETIME_FRACTION,
-  WOLF_RAYET_LIFETIME_FRACTION,
+  SPECTRAL_TABLE,
   mainSequenceLifespan,
   neverEvolves,
   spectralClass,
 } from './stellar';
 
-export type PhaseKey = 'ms' | 'giant' | 'supergiant' | 'wolfRayet' | 'remnant' | 'stable';
+export type PhaseKey =
+  | 'protostar' | 'ms' | 'subgiant' | 'rgb' | 'hb' | 'agb' | 'pnebula'
+  | 'rsg' | 'blueLoop' | 'wolfRayet' | 'supernova' | 'remnant' | 'stable';
 
 export interface TimelinePhase {
   key: PhaseKey;
   label: string;
+  /** 天文通名（如 RGB / HB / AGB）。 */
+  code: string;
   startMyr: number;
   endMyr: number;
-  /** 相位颜色（CSS 十六进制），与 STELLAR_COLORS 风格一致。 */
+  /** 相位颜色（CSS 十六进制）。 */
   color: string;
+  /** 光谱型 O/B/A/F/G/K/M（HR 图横轴）。 */
+  spectral: string;
+  /** 表面温度（K，HR 图横轴用 log）。 */
+  tempK: number;
+  /** 光度（L☉，HR 图纵轴用 log）。 */
+  luminosity: number;
+  /** 是否为蓝回圈折返段。 */
+  blueLoop?: boolean;
 }
 
 export interface EvolutionTimelineModel {
-  /** 恒星物理质量（M☉）。 */
   mass: number;
-  /** 光谱型（auto 已解析）。 */
   spectral: string;
-  /** 是否永不演化（<0.8 M☉）。 */
+  /** 主序光谱型中文标签。 */
+  spectralLabel: string;
+  /** 主序表面温度 K。 */
+  tempK: number;
   stable: boolean;
-  /** 整条生命线长度（遗骸相位为 Infinity，取有限段之和）。 */
   totalMyr: number;
-  /** 遗骸类型（whiteDwarf / neutronStar / blackHole），永驻星为 null。 */
   remnant: string | null;
   phases: TimelinePhase[];
+  /** HR 图轨迹点（与 phases 一一对应，取相位中点）。 */
+  hrPoints: Array<{ key: PhaseKey; logT: number; logL: number; tempK: number; luminosity: number }>;
 }
 
-const PHASE_INFO: Record<PhaseKey, { label: string; color: string }> = {
-  ms: { label: '主序', color: '#7dd3fc' },
-  giant: { label: '红巨星', color: '#fb923c' },
-  supergiant: { label: '超巨星', color: '#f97316' },
-  wolfRayet: { label: '沃尔夫-拉叶', color: '#c084fc' },
-  remnant: { label: '遗骸', color: '#fbbf24' },
-  stable: { label: '主序（永驻）', color: '#7dd3fc' },
+interface PhaseSpec {
+  key: PhaseKey;
+  label: string;
+  code: string;
+  color: string;
+  spectral: string;
+  tempK: number;
+  luminosity: number;
+  /** 相位时长 = tMS × frac（主序段 frac=1）。 */
+  frac: number;
+  blueLoop?: boolean;
+}
+
+/** 从 SPECTRAL_TABLE 取温度与颜色（唯一真源），缺省用近似值。 */
+function specOf(spectral: string, fallbackTemp: number, fallbackColor: string) {
+  const band = SPECTRAL_TABLE.find((b) => b.type === spectral);
+  // M 型在 SPECTRAL_TABLE 中被褐矮星段替代，但显式指定与 RGB/AGB 用得到，取 STELLAR_COLORS 真源
+  if (spectral === 'M') return { tempK: 3000, color: '#ffcc6f' };
+  return { tempK: band?.tempK ?? fallbackTemp, color: band?.color ?? fallbackColor };
+}
+
+/** 温度越高越蓝；光度越高越亮。用于 HR 图与相位配色。 */
+const S = {
+  protostar: (): PhaseSpec => ({ key: 'protostar', label: '原恒星', code: 'Protostar', color: '#ffb27a', spectral: 'K', tempK: 3500, luminosity: 2, frac: 0.01 }),
+  ms: (spectral: string): PhaseSpec => {
+    const s = specOf(spectral, 5800, '#fff4ea');
+    return { key: 'ms', label: '主序', code: 'MS', color: s.color, spectral, tempK: s.tempK, luminosity: 1, frac: 1 };
+  },
+  subgiant: (): PhaseSpec => ({ key: 'subgiant', label: '次巨星', code: 'Subgiant', color: '#ffc98a', spectral: 'G', tempK: 5200, luminosity: 8, frac: 0.04 }),
+  rgb: (): PhaseSpec => ({ key: 'rgb', label: '红巨星分支', code: 'RGB', color: '#ff9a6f', spectral: 'M', tempK: 3200, luminosity: 120, frac: 0.1 }),
+  hb: (): PhaseSpec => ({ key: 'hb', label: '水平分支', code: 'HB', color: '#ffd9a0', spectral: 'A', tempK: 8000, luminosity: 60, frac: 0.02 }),
+  agb: (): PhaseSpec => ({ key: 'agb', label: '渐近巨星分支', code: 'AGB', color: '#ff8f5f', spectral: 'M', tempK: 2800, luminosity: 800, frac: 0.04 }),
+  pnebula: (): PhaseSpec => ({ key: 'pnebula', label: '行星状星云', code: 'PNe', color: '#7dd3fc', spectral: 'O', tempK: 25000, luminosity: 30, frac: 0.005 }),
+  rsg: (): PhaseSpec => ({ key: 'rsg', label: '红超巨星', code: 'RSG', color: '#ff8f5f', spectral: 'M', tempK: 3500, luminosity: 50000, frac: 0.04 }),
+  blueLoop: (): PhaseSpec => ({ key: 'blueLoop', label: '蓝回圈', code: 'Blue Loop', color: '#7a9cff', spectral: 'B', tempK: 18000, luminosity: 30000, frac: 0.02, blueLoop: true }),
+  wolfRayet: (): PhaseSpec => ({ key: 'wolfRayet', label: '沃尔夫-拉叶', code: 'WR', color: '#9bb0ff', spectral: 'O', tempK: 30000, luminosity: 100000, frac: 0.03 }),
+  supernova: (): PhaseSpec => ({ key: 'supernova', label: '超新星', code: 'SN II', color: '#fff1a8', spectral: 'O', tempK: 10000, luminosity: 1e8, frac: 0.001 }),
+  remnant: (remnant: string): PhaseSpec => ({ key: 'remnant', label: '遗骸', code: remnant, color: '#fbbf24', spectral: 'M', tempK: 6000, luminosity: 0.01, frac: Infinity }),
+  stable: (spectral: string): PhaseSpec => {
+    const s = specOf(spectral, 5800, '#fff4ea');
+    return { key: 'stable', label: '主序（永驻）', code: 'MS', color: s.color, spectral, tempK: s.tempK, luminosity: 1, frac: Infinity };
+  },
 };
 
-/**
- * 按恒星演化公式构造时间轴。
- *  - <0.8 M☉：单段永驻主序；
- *  - 0.8–8 M☉：MS → 红巨星 → 白矮星；
- *  - 8–20 M☉：MS → 超巨星 → II 型超新星 → 中子星；
- *  - ≥20 M☉：MS → 超巨星 → WR → 超新星 → 黑洞。
- */
+/** 按物理质量选阶段序列。 */
+function phaseSequence(mass: number, spectral: string): { specs: PhaseSpec[]; remnant: string } {
+  const seq: PhaseSpec[] = [S.protostar(), S.ms(spectral)];
+  if (mass < 0.8) {
+    seq[1].frac = Infinity;
+    return { specs: [S.stable(spectral)], remnant: '' };
+  }
+  if (mass < 8) {
+    seq.push(S.subgiant(), S.rgb(), S.hb(), S.agb(), S.pnebula());
+    return { specs: seq, remnant: 'whiteDwarf' };
+  }
+  if (mass < 20) {
+    seq.push(S.rsg(), S.blueLoop(), S.supernova());
+    return { specs: seq, remnant: 'neutronStar' };
+  }
+  seq.push(S.rsg(), S.blueLoop(), S.wolfRayet(), S.supernova());
+  return { specs: seq, remnant: 'blackHole' };
+}
+
 export function buildEvolutionTimeline(mass: number): EvolutionTimelineModel {
   const spectral = spectralClass(mass);
-  if (!(mass > 0) || neverEvolves(mass)) {
+  const band = SPECTRAL_TABLE.find((b) => b.type === spectral);
+  const { specs, remnant } = phaseSequence(mass, spectral);
+
+  if (specs.length === 1 && !Number.isFinite(specs[0].frac)) {
     return {
-      mass,
-      spectral,
-      stable: true,
-      totalMyr: Infinity,
-      remnant: null,
-      phases: [{ key: 'stable', ...PHASE_INFO.stable, startMyr: 0, endMyr: Infinity }],
+      mass, spectral, spectralLabel: band?.label ?? spectral, tempK: specs[0].tempK,
+      stable: true, totalMyr: Infinity, remnant: null,
+      phases: [{ key: 'stable', label: specs[0].label, code: specs[0].code, startMyr: 0, endMyr: Infinity, color: specs[0].color, spectral, tempK: specs[0].tempK, luminosity: specs[0].luminosity }],
+      hrPoints: [],
     };
   }
 
   const tMs = mainSequenceLifespan(mass);
   const phases: TimelinePhase[] = [];
   let cursor = 0;
-  const add = (key: PhaseKey, endMyr: number) => {
-    phases.push({ key, ...PHASE_INFO[key], startMyr: cursor, endMyr });
-    cursor = endMyr;
-  };
-
-  add('ms', tMs);
-  let remnant: string;
-  if (mass < 8) {
-    add('giant', cursor + tMs * GIANT_LIFETIME_FRACTION);
-    remnant = 'whiteDwarf';
-  } else if (mass < 20) {
-    add('supergiant', cursor + tMs * SUPERGIANT_LIFETIME_FRACTION);
-    remnant = 'neutronStar';
-  } else {
-    add('supergiant', cursor + tMs * SUPERGIANT_LIFETIME_FRACTION);
-    add('wolfRayet', cursor + tMs * WOLF_RAYET_LIFETIME_FRACTION);
-    remnant = 'blackHole';
+  for (const sp of specs) {
+    const isLast = sp.key === 'remnant';
+    const end = isLast ? Infinity : cursor + tMs * sp.frac;
+    phases.push({
+      key: sp.key, label: sp.label, code: sp.code, startMyr: cursor, endMyr: end,
+      color: sp.color, spectral: sp.spectral, tempK: sp.tempK, luminosity: sp.luminosity,
+      ...(sp.blueLoop ? { blueLoop: true } : {}),
+    });
+    if (!isLast) cursor = end;
+  }
+  // 遗骸段（无限延伸）
+  if (remnant) {
+    const r = S.remnant(remnant);
+    phases.push({
+      key: 'remnant', label: r.label, code: remnant, startMyr: cursor, endMyr: Infinity,
+      color: r.color, spectral: r.spectral, tempK: r.tempK, luminosity: r.luminosity,
+    });
   }
 
-  return { mass, spectral, stable: false, totalMyr: cursor, remnant, phases };
+  const hrPoints = phases.map((p) => ({
+    key: p.key,
+    logT: Math.log10(Math.max(2000, p.tempK)),
+    logL: Math.log10(Math.max(1e-4, p.luminosity)),
+    tempK: p.tempK,
+    luminosity: p.luminosity,
+  }));
+
+  return {
+    mass, spectral, spectralLabel: band?.label ?? spectral, tempK: band?.tempK ?? 5800,
+    stable: false, totalMyr: cursor, remnant: remnant || null, phases, hrPoints,
+  };
 }
 
-/** 时间轴上某一物理时刻落在哪个相位（遗骸段无限延伸）。 */
+/** 某一物理时刻落在哪个相位（遗骸段无限延伸）。 */
 export function phaseAt(model: EvolutionTimelineModel, myr: number): TimelinePhase {
-  for (const p of model.phases) {
-    if (myr < p.endMyr) return p;
-  }
+  for (const p of model.phases) if (myr < p.endMyr) return p;
   return model.phases[model.phases.length - 1];
 }
 
@@ -113,4 +192,13 @@ export function fmtMyrShort(v: number): string {
   if (v < 1e-3) return `${(v * 1e6).toFixed(0)} yr`;
   if (v < 1e4) return `${v.toFixed(2)} Myr`;
   return `${v.toExponential(1)} Myr`;
+}
+
+/** HR 图坐标：把 logT/logL 映射到 [0,1] 归一化坐标（供 UI 画 SVG）。 */
+export function hrToView(logT: number, logL: number): { x: number; y: number } {
+  // 横轴：温度高（logT≈4.5）在左，温度低（logT≈3.3）在右
+  const x = Math.min(1, Math.max(0, (4.6 - logT) / 1.4));
+  // 纵轴：光度高（logL≈6）在上，低（logL≈-2）在下
+  const y = Math.min(1, Math.max(0, (6 - logL) / 8));
+  return { x, y };
 }

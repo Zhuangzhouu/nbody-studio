@@ -24,7 +24,23 @@ check('恒星演化时间轴可见', await timeline.isVisible());
 const segCount = await page.locator('.evo-seg').count();
 check('时间轴含相位分段', segCount >= 2, `${segCount} 段`);
 const caption = await page.locator('.evo-caption').textContent();
-check('时间轴显示质量与寿命', /M☉/.test(caption || ''), caption || '');
+check('时间轴显示质量/光谱/温度/寿命', /M☉/.test(caption || '') && /K/.test(caption || ''), caption || '');
+
+// 光谱色带与 HR 图
+const specCells = await page.locator('.evo-spec-cell').count();
+check('光谱色带 OBAFGKM', specCells >= 7, `${specCells} 格`);
+const hrPaths = await page.locator('#evo-hr line').count();
+check('HR 图轨迹已绘制', hrPaths > 4, `${hrPaths} 条线`);
+const phaseBadge = await page.locator('#evo-phase-badge').textContent();
+check('相位徽标显示光谱型', /MS|型/.test(phaseBadge || ''), phaseBadge || '');
+
+// 10 M☉ 恒星应出现蓝回圈：切质量后 HR 图有蓝色虚线
+await page.locator('#evo-mass-slider').fill('10');
+await page.waitForTimeout(150);
+const loopSeg = await page.locator('.evo-label--loop').count();
+check('10 M☉ 出现蓝回圈阶段', loopSeg >= 1, `${loopSeg} 个回圈标签`);
+const dashed = await page.locator('#evo-hr line[stroke-dasharray]').count();
+check('HR 图蓝回圈折返线', dashed >= 1, `${dashed} 条`);
 
 // 2. 预设下拉含新增场景
 const options = await page.locator('#preset-select option').allTextContents();

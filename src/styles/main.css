@@ -1501,10 +1501,28 @@ input[type='range']::-moz-range-thumb {
   border-top: 5px solid #fff;
 }
 .evo-labels {
-  display: flex; flex-wrap: wrap; gap: 8px;
-  margin-top: 5px; font-size: 9.5px; font-family: var(--mono);
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-top: 5px; font-size: 9px; font-family: var(--mono);
 }
 .evo-label::before { content: '● '; }
+.evo-label--loop { font-weight: 700; text-shadow: 0 0 6px currentColor; }
+/* 光谱色带 O B A F G K M */
+.evo-spectral { display: flex; gap: 2px; margin: 1px 0 6px; }
+.evo-spec-cell {
+  flex: 1; min-width: 0; text-align: center; font-size: 9px; font-weight: 700;
+  font-family: var(--mono); color: #0b101c; border-radius: 3px;
+  padding: 1px 0; opacity: 0.62; transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.evo-spec-cell.is-current { opacity: 1; transform: scaleY(1.35); outline: 1px solid #fff; }
+/* HR 图 */
+.evo-hr-title { font-size: 9px; color: var(--text-faint); margin: 6px 0 2px; }
+.evo-hr { width: 100%; height: 78px; display: block; background: rgba(6,11,20,0.55); border-radius: 5px; }
+.evo-hr-foot { margin-top: 3px; }
+.evo-phase-badge {
+  font-size: 9.5px; font-family: var(--mono); font-weight: 600;
+  display: inline-block; padding: 1px 5px; border-radius: 4px;
+  background: rgba(120,160,220,0.1);
+}
 .chip--apply {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent);

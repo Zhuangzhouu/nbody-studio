@@ -1,24 +1,30 @@
 /**
- * 恒星演化时间轴 UI：把质量对应的相位分段画成横向生命条，
- * 并用一个随时间推进的指针标出「现在」，事件在条上打点。
- * 默认展开，用户打开面板就能看到——解决"改了没感觉"的问题。
+ * 恒星演化时间轴 UI：彩色生命条 + 赫罗图（HR）轨迹 + 光谱徽标。
+ * 蓝回圈在 HR 图上是从红超巨星（右下）折返到蓝色（左上）再回落的环。
+ * 默认展开、面板顶部，打开即可见。
  */
 
 import {
   buildEvolutionTimeline,
   fmtMyrShort,
+  hrToView,
   phaseAt,
   type EvolutionTimelineModel,
-  type TimelinePhase,
 } from '../core/evolution-timeline';
+import { SPECTRAL_TABLE } from '../core/stellar';
 import type { StellarEvent } from '../core/types';
 import { el } from './widgets';
 
 export interface TimelineRenderState {
-  /** 当前物理时间（Myr）。 */
   myr: number;
-  /** 本轮演化事件（用于打点）。 */
   events: StellarEvent[];
+}
+
+/** SVG 命名空间元素工厂。 */
+function svg(tag: string, attrs: Record<string, string> = {}): SVGElement {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
 }
 
 export class EvolutionTimeline {
@@ -29,6 +35,10 @@ export class EvolutionTimeline {
   private cursor: HTMLElement;
   private caption: HTMLElement;
   private eventLayer: HTMLElement;
+  private hrSvg: SVGSVGElement;
+  private hrCursor: SVGCircleElement;
+  private phaseBadge: HTMLElement;
+  private spectralStrip: HTMLElement;
 
   constructor(private mass: number) {
     this.model = buildEvolutionTimeline(mass);
@@ -41,21 +51,35 @@ export class EvolutionTimeline {
     head.append(this.caption);
     this.root.append(head);
 
+    // 光谱徽标（O B A F G K M 色带，当前光谱型高亮）
+    this.spectralStrip = el('div', 'evo-spectral');
+    this.spectralStrip.id = 'evo-spectral';
+    this.root.append(this.spectralStrip);
+
     const track = el('div', 'evo-track');
     this.bar = el('div', 'evo-bar');
     this.eventLayer = el('div', 'evo-events');
     this.cursor = el('div', 'evo-cursor');
     track.append(this.bar, this.eventLayer, this.cursor);
     this.root.append(track);
-
     this.labels = el('div', 'evo-labels');
     this.root.append(this.labels);
+
+    // HR 图（温度-光度轨迹，蓝回圈在此可见）
+    const hrTitle = el('div', 'evo-hr-title', '赫罗图轨迹 · 蓝（热）← → 红（冷），越往上越亮');
+    this.hrSvg = svg('svg', { viewBox: '0 0 160 90', class: 'evo-hr' }) as SVGSVGElement;
+    this.hrSvg.id = 'evo-hr';
+    this.hrCursor = svg('circle', { r: '3', fill: '#fff', stroke: '#0b101c', 'stroke-width': '1' }) as SVGCircleElement;
+    this.phaseBadge = el('span', 'evo-phase-badge', '');
+    this.phaseBadge.id = 'evo-phase-badge';
+    const hrFoot = el('div', 'evo-hr-foot');
+    hrFoot.append(this.phaseBadge);
+    this.root.append(hrTitle, this.hrSvg, hrFoot);
 
     this.renderStatic();
     this.render({ myr: 0, events: [] });
   }
 
-  /** 换一个质量（单体演化模式切换恒星时调用）。 */
   setMass(mass: number): void {
     this.mass = mass;
     this.model = buildEvolutionTimeline(mass);
@@ -66,41 +90,114 @@ export class EvolutionTimeline {
   renderStatic(): void {
     this.bar.innerHTML = '';
     this.labels.innerHTML = '';
+    this.spectralStrip.innerHTML = '';
     const total = this.model.totalMyr;
+
     for (const p of this.model.phases) {
       const seg = el('div', 'evo-seg');
       seg.style.background = p.color;
       const span = p.endMyr - p.startMyr;
-      seg.style.flex = Number.isFinite(span) ? String(Math.max(span, 0.001)) : '0';
+      seg.style.flex = Number.isFinite(span) ? String(Math.max(span, 0.00001)) : '0';
       if (!Number.isFinite(span)) seg.style.display = 'none';
-      seg.title = `${p.label} · ${fmtMyrShort(p.startMyr)} → ${fmtMyrShort(p.endMyr)}`;
+      seg.title = `${p.label}（${p.code}）· ${fmtMyrShort(p.startMyr)} → ${fmtMyrShort(p.endMyr)}\n光谱 ${p.spectral} · ${p.tempK} K · ${p.luminosity} L☉${p.blueLoop ? '\n★ 蓝回圈：表面温度回升' : ''}`;
       this.bar.append(seg);
 
-      const lab = el('span', 'evo-label', p.label);
+      const lab = el('span', `evo-label${p.blueLoop ? ' evo-label--loop' : ''}`, p.label);
       lab.style.color = p.color;
       this.labels.append(lab);
     }
-    this.caption.textContent = `${this.model.mass.toFixed(2)} M☉ · ${this.model.spectral} · ${
+
+    // 光谱色带：完整 O B A F G K M 七格。
+    // O/B/A/F/G/K 用 SPECTRAL_TABLE 真源；M 型不参与 auto 推导（表内归褐矮星），
+    // 但显式指定与 RGB/AGB 相位会用 M，故用 STELLAR_COLORS 的 M 色补齐。
+    const spectralCells: Array<{ type: string; color: string; tempK: number; label: string }> =
+      SPECTRAL_TABLE.filter((b) => ['O', 'B', 'A', 'F', 'G', 'K'].includes(b.type))
+        .map((b) => ({ type: b.type, color: b.color, tempK: b.tempK, label: b.label }));
+    spectralCells.push({ type: 'M', color: '#ffcc6f', tempK: 3000, label: 'M 型红矮星' });
+    for (const band of spectralCells) {
+      const cell = el('span', 'evo-spec-cell', band.type);
+      cell.style.background = band.color;
+      cell.dataset.spectral = band.type;
+      cell.title = `${band.type} 型 · ${band.tempK} K · ${band.label}`;
+      this.spectralStrip.append(cell);
+    }
+
+    this.caption.textContent = `${this.model.mass.toFixed(2)} M☉ · ${this.model.spectral} · ${this.model.tempK} K · ${
       this.model.stable ? '永驻主序' : `寿命 ${fmtMyrShort(this.model.totalMyr)} → ${this.model.remnant}`
     }`;
+
+    this.renderHr();
+  }
+
+  /** 画 HR 轨迹折线；蓝回圈段用醒目蓝色加粗。 */
+  private renderHr(): void {
+    while (this.hrSvg.firstChild) this.hrSvg.removeChild(this.hrSvg.firstChild);
+    // 背景网格
+    for (let i = 0; i <= 4; i++) {
+      const x = 6 + (i / 4) * 148;
+      this.hrSvg.append(svg('line', { x1: String(x), y1: '6', x2: String(x), y2: '84', stroke: 'rgba(120,160,220,0.12)', 'stroke-width': '0.5' }));
+      const y = 6 + (i / 4) * 78;
+      this.hrSvg.append(svg('line', { x1: '6', y1: String(y), x2: '154', y2: String(y), stroke: 'rgba(120,160,220,0.12)', 'stroke-width': '0.5' }));
+    }
+    // 轴标
+    const t1 = svg('text', { x: '6', y: '89', fill: '#8ea0be', 'font-size': '6' });
+    t1.textContent = '热 O/B';
+    const t2 = svg('text', { x: '154', y: '89', fill: '#8ea0be', 'font-size': '6', 'text-anchor': 'end' });
+    t2.textContent = '冷 K/M';
+    const t3 = svg('text', { x: '8', y: '10', fill: '#8ea0be', 'font-size': '6' });
+    t3.textContent = '亮';
+    this.hrSvg.append(t1, t2, t3);
+
+    const pts = this.model.hrPoints.map((p) => {
+      const v = hrToView(p.logT, p.logL);
+      return { x: 6 + v.x * 148, y: 6 + v.y * 78, key: p.key };
+    });
+    for (let i = 1; i < pts.length; i++) {
+      const loop = this.model.phases[i]?.blueLoop;
+      this.hrSvg.append(svg('line', {
+        x1: String(pts[i - 1].x), y1: String(pts[i - 1].y),
+        x2: String(pts[i].x), y2: String(pts[i].y),
+        stroke: loop ? '#60a5fa' : 'rgba(200,215,240,0.7)',
+        'stroke-width': loop ? '2.4' : '1.2',
+        'stroke-dasharray': loop ? '3 1' : '',
+      }));
+    }
+    for (const p of pts) {
+      this.hrSvg.append(svg('circle', { cx: String(p.x), cy: String(p.y), r: '1.8', fill: '#e8eefb' }));
+    }
+    this.hrSvg.append(this.hrCursor);
   }
 
   render(state: TimelineRenderState): void {
     const total = this.model.totalMyr;
     const frac = Number.isFinite(total) && total > 0
-      ? Math.min(1, Math.max(0, state.myr / total))
-      : 0;
+      ? Math.min(1, Math.max(0, state.myr / total)) : 0;
     this.cursor.style.left = `${(frac * 100).toFixed(2)}%`;
 
     const phase = phaseAt(this.model, state.myr);
     this.root.dataset.phase = phase.key;
 
-    // 事件打点：同一相位内的事件按时间映射到条上，最多 40 个点避免刷屏
+    // HR 游标：沿当前相位插值移动
+    const idx = this.model.phases.indexOf(phase);
+    const next = this.model.hrPoints[idx];
+    if (next) {
+      const v = hrToView(next.logT, next.logL);
+      this.hrCursor.setAttribute('cx', String(6 + v.x * 148));
+      this.hrCursor.setAttribute('cy', String(6 + v.y * 78));
+    }
+    this.phaseBadge.textContent = `${phase.code} · ${phase.spectral} 型 · ${phase.tempK} K · ${
+      phase.blueLoop ? '★ 蓝回圈（温度回升）' : fmtMyrShort(state.myr)
+    }`;
+    this.phaseBadge.style.color = phase.color;
+
+    // 当前光谱高亮
+    for (const cell of Array.from(this.spectralStrip.children) as HTMLElement[]) {
+      cell.classList.toggle('is-current', cell.dataset.spectral === phase.spectral);
+    }
+
     this.eventLayer.innerHTML = '';
-    const events = state.events.slice(-40);
-    for (const e of events) {
-      if (!Number.isFinite(e.t) || !Number.isFinite(total) || total <= 0) continue;
-      if (e.t > total) continue;
+    for (const e of state.events.slice(-40)) {
+      if (!Number.isFinite(e.t) || !Number.isFinite(total) || total <= 0 || e.t > total) continue;
       const dot = el('i', 'evo-event');
       dot.style.left = `${((e.t / total) * 100).toFixed(2)}%`;
       dot.style.background = e.remnant ? '#fbbf24' : '#f472b6';
@@ -110,4 +207,6 @@ export class EvolutionTimeline {
   }
 
   get currentMass(): number { return this.mass; }
+  get phaseCount(): number { return this.model.phases.length; }
+  get hasBlueLoop(): boolean { return this.model.phases.some((p) => p.blueLoop); }
 }
