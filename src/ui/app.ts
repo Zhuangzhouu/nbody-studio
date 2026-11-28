@@ -122,6 +122,10 @@ class App {
         const cfg = singleStarConfig(proxyMass, undefined);
         cfg.stellar = { ...cfg.stellar!, metallicity: 0.014 };
         this.applyExternalConfig(cfg, `假想星 ${s.name}（代理 ${proxyMass} M☉）`);
+        // 同样强制恒星光谱配色，让代理质量的演化颜色/大小可见
+        this.panel.state.view.colorMode = 'stellar';
+        this.panel.syncColorMode();
+        this.client.setView(this.panel.state.view);
         this.toast(`${s.name}：${s.subtitle} · ${s.phases.length} 相位 · ${s.totalMyr.toExponential(1)} Myr（代理质量 ${proxyMass} M☉ 演化）`, 'ok');
       },
       onOrbitHelper: (radius, plane) => {
@@ -849,6 +853,10 @@ class App {
     const cfg = singleStarConfig(m, spectralType);
     cfg.stellar = { ...cfg.stellar!, metallicity: z };
     this.applyExternalConfig(cfg, `单体演化 ${m.toFixed(2)} M☉ ${spectralType ?? 'auto'} Z=${z.toFixed(4)}`);
+    // 强制切到恒星光谱配色：演化时颜色/大小才会随 starTypes 变化
+    this.panel.state.view.colorMode = 'stellar';
+    this.panel.syncColorMode();
+    this.client.setView(this.panel.state.view);
     this.panel.timeline.setMass(m, z, spectralType);
     this.toast(`单体演化：${m.toFixed(2)} M☉ ${spectralType ? `(${spectralType} 型)` : ''} · Z=${z.toFixed(4)} 已载入`, 'ok');
   }

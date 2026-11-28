@@ -1293,6 +1293,14 @@ export class ControlPanel {
     // 维度等下拉框由重建面板触发的刷新保证一致：这里更新可访问到的关键项
     const selects = this.root.querySelectorAll('select');
     if (selects[0]) selects[0].value = String(this.state.physics.dimensions);
+    // 颜色模式下拉框存的是 value（speed/mass/radius/stellar），按选项值匹配
+    const colorSelect = this.colorSelect;
+    if (colorSelect) colorSelect.value = this.state.view.colorMode;
+  }
+
+  /** 供 app 强制切换恒星光谱配色后同步下拉框。 */
+  syncColorMode(): void {
+    if (this.colorSelect) this.colorSelect.value = this.state.view.colorMode;
   }
 
   // ------------------------------------------------------------ 通用

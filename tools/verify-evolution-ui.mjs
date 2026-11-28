@@ -121,6 +121,14 @@ check('欧拉共线三体预设', options.some((o) => o.includes('欧拉共线')
 check('Butterfly 三体预设', options.some((o) => o.includes('蝴蝶')));
 check('3D 拉格朗日三体预设', options.some((o) => o.includes('3D 倾斜拉格朗日')));
 
+// 颜色/大小 bug：单体演化必须自动切到恒星光谱配色，否则渲染层忽略 starTypes
+await page.locator('#evo-mass-slider').fill('15');
+await page.locator('#btn-single-star').click();
+await page.waitForTimeout(400);
+const modes = await page.evaluate(() => Array.from(document.querySelectorAll('select'))
+  .map((x) => x.value).filter((v) => ['speed', 'mass', 'radius', 'stellar'].includes(v)));
+check('单体演化自动切换恒星光谱配色', modes.includes('stellar'), `模式=${modes.join(',')}`);
+
 // 3. 滑块改变质量后时间轴 caption 随之变化
 const slider = page.locator('#evo-mass-slider');
 const before = await page.locator('.evo-caption').textContent();

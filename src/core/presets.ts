@@ -283,7 +283,8 @@ export function singleStarConfig(mass: number, spectralType?: string): Simulatio
   return config(bodies, 2, {
     physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt, softening: 1, collision: 'none' },
     stellar: { ...DEFAULT_STELLAR, massUnit: 1, timeUnit: 1 },
-    view: { ...DEFAULT_VIEW, trails: false, pointSize: 8 },
+    // 单体演化必须用恒星光谱配色：否则渲染层忽略 starTypes，演化时颜色/大小纹丝不动
+    view: { ...DEFAULT_VIEW, colorMode: 'stellar', trails: false, pointSize: 8 },
   });
 }
 

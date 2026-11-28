@@ -202,5 +202,20 @@ describe('新增预设与单体演化模式', () => {
     expect(cfg.bodies![0].mass).toBe(10);
     expect(cfg.stellar?.timeUnit).toBe(1);
     expect(mainSequenceLifespan(10) / cfg.physics.dt).toBeCloseTo(400, 5);
+    // 颜色/大小变化的根因：必须启用恒星光谱配色，渲染层才会读取 starTypes
+    expect(cfg.view.colorMode).toBe('stellar');
+  });
+
+  it('演化时 starType 真正变化（颜色/大小随之改变的前提）', () => {
+    const cfg = singleStarConfig(15);
+    const w = new World(cfg);
+    const seen = new Set<string>([w.bodies.starAt(0)]);
+    for (let i = 0; i < 600; i++) {
+      w.step();
+      seen.add(w.bodies.starAt(0));
+    }
+    expect(seen.has('supergiant')).toBe(true);
+    expect(seen.has('neutronStar')).toBe(true);
+    expect(w.stellarEvents.length).toBeGreaterThan(0);
   });
 });
