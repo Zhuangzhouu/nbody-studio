@@ -229,9 +229,67 @@ function whiteDwarfBinary(): SimulationConfig {
   });
 }
 
+/** 毕达哥拉斯三体（Burrau 问题）：质量 3:4:5 静止释放的经典混沌三体。 */
+function pythagorean(): SimulationConfig {
+  const bodies: BodyConfig[] = [
+    { id: 1, x: 1, y: 3, z: 0, vx: 0, vy: 0, vz: 0, mass: 3 },
+    { id: 2, x: -2, y: -1, z: 0, vx: 0, vy: 0, vz: 0, mass: 4 },
+    { id: 3, x: 1, y: -1, z: 0, vx: 0, vy: 0, vz: 0, mass: 5 },
+  ];
+  // 质心归零：静止释放前消掉整体漂移，避免图形整体飞出视野
+  const mt = 12;
+  const cx = (3 * 1 + 4 * -2 + 5 * 1) / mt;
+  const cy = (3 * 3 + 4 * -1 + 5 * -1) / mt;
+  for (const b of bodies) { b.x -= cx; b.y -= cy; }
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt: 0.001, softening: 0.02, collision: 'none', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 3, trailLength: 600, trails: true },
+  });
+}
+
+/** 层级三体：内侧紧密双星 + 远处第三星绕共同质心，长期稳定。 */
+function hierarchicalTriple(): SimulationConfig {
+  const G = 1;
+  const m = 2;
+  const a = 1; // 内双星间距
+  const vIn = Math.sqrt((G * m) / (2 * a));
+  const outerM = 1;
+  const R = 12; // 第三星轨道半径
+  const vOut = Math.sqrt((G * (2 * m + outerM)) / R);
+  const bodies: BodyConfig[] = [
+    { id: 1, x: -a / 2, y: 0, z: 0, vx: 0, vy: -vIn, vz: 0, mass: m },
+    { id: 2, x: a / 2, y: 0, z: 0, vx: 0, vy: vIn, vz: 0, mass: m },
+    { id: 3, x: 0, y: R, z: 0, vx: -vOut, vy: 0, vz: 0, mass: outerM },
+  ];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G, dt: 0.002, softening: 0.02, collision: 'none', integrator: 'yoshida4' },
+    view: { ...DEFAULT_VIEW, trailBodies: 3, trailLength: 900, trails: true },
+  });
+}
+
+/**
+ * 单体演化模式：只放一颗恒星，静止于原点。
+ * 质量以 M☉ 给出；时间单位设 1（1 模拟时间 = 1 Myr），dt 取主序寿命的 1/400，
+ * 让整条生命线在约 400 步内走完，肉眼可见。
+ */
+export function singleStarConfig(mass: number): SimulationConfig {
+  const tMs = 10000 * Math.pow(Math.max(0.8, mass), -2.5);
+  const dt = Math.max(0.01, Math.min(5, tMs / 400));
+  const bodies: BodyConfig[] = [{
+    id: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, mass, star: { type: 'auto', age: 0 },
+  }];
+  return config(bodies, 2, {
+    physics: { ...DEFAULT_PHYSICS, dimensions: 2, G: 1, dt, softening: 1, collision: 'none' },
+    stellar: { ...DEFAULT_STELLAR, massUnit: 1, timeUnit: 1 },
+    view: { ...DEFAULT_VIEW, trails: false, pointSize: 8 },
+  });
+}
+
 export const PRESETS: PresetDef[] = [
   { id: 'figure8', name: 'figure-8 三体', description: '经典蝴蝶 orbit，周期约 6.33', dimensions: 2, build: figure8 },
   { id: 'lagrange', name: '拉格朗日等边三角', description: '三体等边三角旋转解', dimensions: 2, build: lagrange },
+  { id: 'pythagorean', name: '毕达哥拉斯三体', description: '质量 3:4:5 静止释放，经典混沌三体（Burrau）', dimensions: 2, build: pythagorean },
+  { id: 'hierarchical-triple', name: '层级三体', description: '内侧紧密双星 + 远处第三星，长期稳定', dimensions: 2, build: hierarchicalTriple },
   { id: 'star-planets', name: '恒星与行星', description: '5 颗圆轨道行星 + 1 颗偏心彗星', dimensions: 3, build: starPlanets },
   { id: 'binary-ring', name: '双星与环星', description: '两颗互绕恒星 + 外围小天体', dimensions: 2, build: binaryRing },
   { id: 'galaxy-collision', name: '星系对撞', description: '两份 2000 体盘相向并合', dimensions: 3, build: galaxyCollision },
@@ -239,6 +297,7 @@ export const PRESETS: PresetDef[] = [
   { id: 'solar-system', name: '太阳系（光谱标定）', description: 'G 型太阳 + 5 行星 + 彗星', dimensions: 3, build: solarSystem },
   { id: 'supernova-rain', name: '大质量星团（超新星雨）', description: '40 颗 8–40 M☉ 星依次爆发', dimensions: 3, build: supernovaRain },
   { id: 'wd-binary', name: '白矮星双星', description: '0.8 M☉ 双星到期变 WD 继续绕转', dimensions: 2, build: whiteDwarfBinary },
+  { id: 'single-star-evolution', name: '单体演化（1 M☉）', description: '一颗恒星走完主序→巨星→白矮星，约 400 步', dimensions: 2, build: () => singleStarConfig(1) },
 ];
 
 export function presetById(id: string): PresetDef | undefined {

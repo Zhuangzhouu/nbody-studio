@@ -34,7 +34,7 @@ import {
   TouchGestures,
   type Selection,
 } from './app-enhanced';
-import { presetById } from '../core/presets';
+import { presetById, singleStarConfig } from '../core/presets';
 import { DEFAULT_PHYSICS } from '../core/params';
 import { FieldOverlay } from './field-overlay';
 import { guardConfigText, guardImportFile, RateLimiter, WorkerWatchdog } from './guard';
@@ -113,6 +113,7 @@ class App {
         void this.rebuild(true);
       },
       onPreset: (id) => this.applyPreset(id),
+      onSingleStar: (mass) => this.applySingleStar(mass),
       onOrbitHelper: (radius, plane) => {
         const bodies = this.bodiesOverride ?? this.lastConfig?.bodies ?? [];
         if (!bodies.length) { this.panel.setEditorStatus('请先载入至少一个中心天体。', 'warn'); return; }
@@ -831,6 +832,15 @@ class App {
     this.toast(`已载入预设「${preset.name}」`, 'ok');
   }
 
+  /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
+  private applySingleStar(mass: number): void {
+    const m = Number.isFinite(mass) ? Math.min(60, Math.max(0.5, mass)) : 1;
+    const cfg = singleStarConfig(m);
+    this.applyExternalConfig(cfg, `单体演化 ${m.toFixed(1)} M☉`);
+    this.panel.timeline.setMass(m);
+    this.toast(`单体演化：${m.toFixed(1)} M☉ 恒星已载入，观察生命线推进`, 'ok');
+  }
+
   private undo(): void {
     const item = this.history.undo(this.currentConfig());
     if (!item) { this.notify('没有可撤销的操作'); return; }
@@ -1126,6 +1136,10 @@ class App {
         }
         if (this.diagnostics) {
           this.hud.update(this.diagnostics, this.snapshot, this.diagnostics.stepMs, this.currentConfig().stellar, this.playing);
+          const stellarCfg = this.currentConfig().stellar;
+          if (stellarCfg) {
+            this.panel.updateStellarClock(this.diagnostics.physTimeMyr);
+          }
         }
         if (this.snapshot.simulated <= 10) this.panel.fewBodyPanel.update(this.snapshot, this.diagnostics);
       } else {

@@ -1444,6 +1444,73 @@ input[type='range']::-moz-range-thumb {
   transition: width 0.3s ease;
 }
 
+/* ---- 恒星演化时间轴 + 单体模式（默认展开，用户可见） ---- */
+.evo-timeline {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 9px 7px;
+  margin: 2px 0 8px;
+  background: rgba(8, 13, 24, 0.7);
+}
+.evo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.evo-title { font-size: 11.5px; font-weight: 650; color: var(--text); }
+.evo-caption {
+  font-size: 10px; color: var(--text-dim); font-family: var(--mono);
+  text-align: right; overflow-wrap: anywhere;
+}
+.evo-track {
+  position: relative;
+  height: 18px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: visible;
+}
+.evo-bar {
+  position: absolute;
+  inset: 3px 0;
+  display: flex;
+  gap: 1px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.evo-seg { height: 100%; opacity: 0.82; transition: opacity 0.2s ease; }
+.evo-seg:hover { opacity: 1; }
+.evo-events { position: absolute; inset: 0; pointer-events: none; }
+.evo-event {
+  position: absolute; top: 0; bottom: 0; width: 2px;
+  border-radius: 1px; opacity: 0.95;
+  box-shadow: 0 0 4px currentColor;
+  pointer-events: auto;
+}
+.evo-cursor {
+  position: absolute; top: -3px; bottom: -3px; width: 2px;
+  background: #fff; box-shadow: 0 0 7px rgba(255, 255, 255, 0.85);
+  border-radius: 1px; transition: left 0.12s linear;
+}
+.evo-cursor::after {
+  content: '';
+  position: absolute; top: -3px; left: -3px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #fff;
+}
+.evo-labels {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-top: 5px; font-size: 9.5px; font-family: var(--mono);
+}
+.evo-label::before { content: '● '; }
+.chip--apply {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.chip--apply:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+
 /* ---------------- 多人协作面板 ---------------- */
 
 #collab-section .section-head { color: #a78bfa; font-weight: 650; }

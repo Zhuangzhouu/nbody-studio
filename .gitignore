@@ -50,6 +50,7 @@ release-linux/
 
 release-linux2/
 release-win-final/
+release-win-ui/
 
 ios/App/Pods/
 

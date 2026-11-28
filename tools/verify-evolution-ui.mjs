@@ -1,0 +1,63 @@
+/** 真实浏览器验收：三体预设 / 恒星时间轴 / 单体演化模式可见可用。 */
+import { chromium } from 'playwright';
+
+const URL = process.env.URL || 'http://localhost:5174/';
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+
+const results = [];
+const check = (name, ok, detail = '') => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` · ${detail}` : ''}`);
+};
+
+await page.goto(URL, { waitUntil: 'networkidle' });
+await page.waitForSelector('#panel-body', { timeout: 15000 });
+await page.waitForTimeout(1200);
+
+// 1. 时间轴默认可见
+const timeline = page.locator('#evo-timeline');
+check('恒星演化时间轴可见', await timeline.isVisible());
+const segCount = await page.locator('.evo-seg').count();
+check('时间轴含相位分段', segCount >= 2, `${segCount} 段`);
+const caption = await page.locator('.evo-caption').textContent();
+check('时间轴显示质量与寿命', /M☉/.test(caption || ''), caption || '');
+
+// 2. 预设下拉含新增场景
+const options = await page.locator('#preset-select option').allTextContents();
+check('毕达哥拉斯三体预设', options.some((o) => o.includes('毕达哥拉斯')), `${options.length} 个预设`);
+check('层级三体预设', options.some((o) => o.includes('层级三体')));
+check('单体演化预设', options.some((o) => o.includes('单体演化')));
+
+// 3. 滑块改变质量后时间轴 caption 随之变化
+const slider = page.locator('#evo-mass-slider');
+const before = await page.locator('.evo-caption').textContent();
+await slider.fill('30');
+await page.waitForTimeout(150);
+const after = await page.locator('.evo-caption').textContent();
+check('质量滑块即时更新生命线', before !== after && /(blackHole|黑洞)/.test(after || ''), after || '');
+
+// 4. 单体演化按钮可点击并载入
+await page.locator('#btn-single-star').click();
+await page.waitForTimeout(1000);
+const hudN = await page.locator('#hud-n').textContent();
+check('单体演化载入 1 体', hudN?.trim() === '1', `天体数=${hudN}`);
+const toast = await page.locator('#toast-host').textContent();
+check('单体演化提示出现', /单体演化/.test(toast || ''), (toast || '').slice(0, 60));
+
+// 5. 载入毕达哥拉斯三体预设
+await page.locator('#preset-select').selectOption('pythagorean');
+await page.locator('#preset-apply').click();
+await page.waitForTimeout(800);
+const n3 = await page.locator('#hud-n').textContent();
+check('毕达哥拉斯三体载入 3 体', n3?.trim() === '3', `天体数=${n3}`);
+
+check('控制台零报错', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} 通过`);
+process.exit(failed.length ? 1 : 0);

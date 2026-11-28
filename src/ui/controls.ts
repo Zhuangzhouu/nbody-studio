@@ -22,6 +22,7 @@ import { MetricsPanel } from './metrics-panel';
 import { PerformancePanel } from './perf-panel';
 import { PRESETS } from '../core/presets';
 import { FewBodyPanel } from './few-body-panel';
+import { EvolutionTimeline } from './evolution-timeline';
 import type {
   CollisionMode,
   Dimensions,
@@ -57,6 +58,8 @@ export interface PanelCallbacks {
   onBodiesLoad: () => void;
   /** 应用预设场景。 */
   onPreset: (id: string) => void;
+  /** 单体演化模式：按物理质量生成一颗恒星并应用。 */
+  onSingleStar: (mass: number) => void;
   /** 应用环绕轨道助手。 */
   onOrbitHelper: (radius: number, plane: 'xy' | 'xz' | 'yz') => void;
   /** 移除质心漂移。 */
@@ -163,6 +166,8 @@ export class ControlPanel {
   get currentStrategy(): Strategy { return this.strategy; }
 
   private build(): void {
+    // 演化时间轴放在最顶部：打开面板第一眼就能看到，用户能立刻感知到新增功能
+    this.buildEvolutionSection();
     this.buildFewBodySection();
     this.buildScaleSection();
     this.buildInitSection();
@@ -755,6 +760,7 @@ export class ControlPanel {
 
   metricsPanel!: MetricsPanel;
   perfPanel!: PerformancePanel;
+  timeline!: EvolutionTimeline;
   private eventsEl!: HTMLElement;
   private starCardEl!: HTMLElement;
   private events: StellarEvent[] = [];
@@ -769,15 +775,28 @@ export class ControlPanel {
     this.events.push(...items);
     if (this.events.length > 200) this.events.splice(0, this.events.length - 200);
     this.renderEvents();
+    this.timeline.render({ myr: this.lastMyr, events: this.events });
     const last = this.events[this.events.length - 1];
     if (last?.star) this.renderStarCard(last);
+  }
+
+  /** 最近一次物理时间（Myr），供时间轴指针使用。 */
+  private lastMyr = 0;
+
+  /** 每帧推进时间轴指针（由 app 主循环调用）。 */
+  updateStellarClock(myr: number): void {
+    if (!Number.isFinite(myr) || myr < 0) return;
+    this.lastMyr = myr;
+    this.timeline?.render({ myr, events: this.events });
   }
 
   /** I2：清空日志（世界重建时调用）。 */
   clearEvents(): void {
     this.events.length = 0;
+    this.lastMyr = 0;
     this.eventsEl.innerHTML = '';
     this.starCardEl.innerHTML = '';
+    this.timeline?.render({ myr: 0, events: [] });
   }
 
   private renderEvents(): void {
@@ -828,6 +847,38 @@ export class ControlPanel {
       : '相位时长不限（遗骸/永驻）';
     cap.style.opacity = '0.75';
     this.starCardEl.append(cap);
+  }
+
+  /** 恒星演化时间轴 + 单体演化模式：默认展开，打开即可见。 */
+  private buildEvolutionSection(): void {
+    const { root, body } = section('恒星演化时间轴 · 单体模式', false);
+    this.timeline = new EvolutionTimeline(1);
+    body.append(this.timeline.root);
+
+    let mass = 1;
+    const massSlider = sliderField({
+      label: '恒星质量（M☉）',
+      value: mass,
+      min: 0.5,
+      max: 60,
+      step: 0.5,
+      format: (v) => `${v.toFixed(1)} M☉`,
+      hint: '<0.8 永驻 · 0.8–8 → 白矮星 · 8–20 → 中子星 · ≥20 → 黑洞；滑动即时预览生命线。',
+      onInput: (v) => { mass = v; this.timeline.setMass(v); },
+    });
+    massSlider.root.querySelector('input')!.id = 'evo-mass-slider';
+    body.append(massSlider.root);
+
+    const actions = el('div', 'chips');
+    const start = el('button', 'chip chip--apply', '▶ 开始单体演化');
+    start.type = 'button';
+    start.id = 'btn-single-star';
+    start.addEventListener('click', () => this.cb.onSingleStar(mass));
+    actions.append(start);
+    const hints = el('div', 'field-hint', '点击后载入一颗该质量的恒星，时间轴指针随物理时间推进，演化事件在生命线上打点。');
+    hints.style.fontSize = '10px';
+    body.append(actions, hints);
+    this.root.append(root);
   }
 
   private buildAnalysisSection(): void {
