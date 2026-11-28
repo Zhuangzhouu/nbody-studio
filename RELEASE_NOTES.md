@@ -1,26 +1,58 @@
-# N-Body Studio v2.8.0
+# N-Body Studio v3.3.0
 
-浏览器内的 2D/3D N 体引力模拟器。TypeScript + Vite + WebGL2 + Web Worker，**零运行时依赖**。
+浏览器内的 2D/3D N 体引力模拟器。**TypeScript + Vite + WebGL2 + Web Worker，零运行时依赖**。
+物理计算在 Worker 中完成，主线程只负责渲染与交互。
+
+> 当前版本 v3.3.0（2026-11-28）。本文件与 `package.json`、`README.md` 保持同步。
+> v2.8.0 的 Windows 安装包仍是最新桌面构建；v3.x 为功能与工程增强，桌面打包沿用同一份 `dist/`。
 
 ## 下载
 
-| 文件 | 说明 |
-|---|---|
-| `NBodyStudio-2.8.0-x64.exe` | Windows 安装版（NSIS），可选目录、创建桌面快捷方式 |
-| `NBodyStudio-2.8.0-portable.exe` | Windows 便携版，双击即用 |
-| `nbody-studio-promo.mp4` | 70 秒宣传片（约 11 MB） |
+| 文件 | 位置 | 说明 |
+|---|---|---|
+| `NBodyStudio-2.8.0-setup.exe`（73 MB） | Releases / `dist-packages/` | Windows NSIS 安装版，可选安装目录、创建桌面与开始菜单快捷方式 |
+| `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | Releases / `dist-packages/` | Windows 便携绿色版，解压即用、无需安装 |
+| `NBodyStudio-3.3.0-linux-x64.tar.gz` | `dist-packages/` | Linux x64 绿色版，解压运行 |
+| `nbody-studio-promo.mp4`（约 11 MB） | `showcase/` | 70 秒宣传片（H.264），可直接发群 |
+| `使用说明.txt` | `dist-packages/` | 便携版启动与常见问题 |
 
-Android 版请使用 `android/` 目录的 Capacitor 工程构建，详见 `docs/APK-BUILD.md`。
+公开仓库：`https://github.com/Zhuangzhouu/nbody-studio`（Public，可直接下载）。
+
+> **首次运行提示**：安装包未做代码签名，Windows SmartScreen 可能显示「未知发布者」，
+> 点「更多信息」→「仍要运行」即可；绿色版同理。
+
+## 多平台
+
+| 平台 | 工程 | 交付形态 | 构建环境 |
+|---|---|---|---|
+| Windows | `electron/` | setup.exe + 便携 ZIP（已交付） | Windows |
+| Android | `android/` | Capacitor 5 原生工程 | Android Studio / JDK |
+| iOS / iPadOS | `ios/App/` | Capacitor 5 原生工程，Info.plist 已配 iPad 横竖屏与多场景分屏 | macOS + Xcode |
+| HarmonyOS | `harmony/` | ArkTS WebView 壳工程（phone / tablet / 2in1） | DevEco Studio API 11+ |
+| Linux | Electron | 绿色 tar.gz（已交付）；AppImage / deb 配置齐全 | Linux 主机 |
+
+本环境为 Windows，无 macOS/Xcode、HarmonyOS SDK 与 Linux 打包工具链，
+因此 iOS/iPadOS/鸿蒙/AppImage/deb 只交付**完整可构建工程**，不提供伪造的 IPA/HAP/AppImage 二进制。
+按 [`docs/PLATFORM-BUILD.md`](docs/PLATFORM-BUILD.md) 在对应环境构建即可。
+同步资源：`npm run build` → `npx cap sync` / `node tools/sync-harmony.mjs`。
 
 ## 核心能力
 
 - **规模**：1 → 2,147,483,647（INT_MAX）。四档引擎自动切换：
   直接求和 ≤2,048 / Barnes-Hut ≤20,000 / 粒子网格 PM ≤2,000,000 / TreePM ≥20,000。
+  内置 **512 MB 内存硬闸**（按每体约 123 B 反推上限并自动收敛采样规模），
+  避免超大配置触发 `Array buffer allocation failed`。
 - **维度**：完整 2D / 3D，每体 `x/y/z`、`vx/vy/vz`、`mass`、`grav`（μ/G）、`radius` 可独立配置。
-- **物理**：Verlet / RK4 / Yoshida4 积分器、自适应步长、Plummer 软化、负引力、球形碰撞（并合/弹性）。
-- **恒星演化**：O/B/A/F/G/K/M 光谱分类、主序寿命、超新星冲击波、WD/NS/BH 遗骸、事件流。
-- **交互**：拖放创建、点击拾取、跟随镜头、57 项快捷键、1–10 体专用工作台。
-- **工程**：JSON 完整配置（gzip/流式）、URL 分享、WEBM 录制、撤销重做、性能面板、103→125 项测试。
+- **物理**：Verlet / RK4 / Yoshida4 积分器、自适应步长、Plummer 软化、负引力（按 `grav/mass` 口径）、球形碰撞（并合/弹性）。
+- **近似引擎**：2D 四叉树 / 3D 八叉树 Barnes-Hut、四极多极展开、3D FFT 粒子网格 PM、TreePM 混合。
+- **恒星演化**：O/B/A/F/G/K/M 光谱分类、主序寿命、超新星冲击波冲量、WD/NS/BH 遗骸、事件流。
+- **交互**：拖放创建、点击拾取、跟随镜头、**63 项快捷键**、1–10 体专用工作台、触屏手势。
+- **多人协作**：WebSocket 房间内共享同一星系，主控抢占、配置/播放/相机中继、
+  40 条/秒限流、心跳与指数退避重连；服务端不计算物理。
+- **安全防护**：分享 hash 长度闸（16K）、配置文本 12 MB / 导入 24 MB 上限、
+  gzip 解压体积与 JSON 深度 64 层防护、250 ms 限流器、30 s Worker 看门狗、单消息 1 MB 上限。
+- **工程**：JSON 完整配置（gzip / 流式分块）、URL 分享、MP4 / WebM 录制、
+  撤销重做、性能面板、诊断 CSV 导出、**255 项测试（30 个测试文件）**。
 
 ## 性能参考
 
@@ -33,17 +65,32 @@ Android 版请使用 `android/` 目录的 Capacitor 工程构建，详见 `docs/
 
 ## 源码与仓库
 
-公开仓库：`https://github.com/Zhuangzhouu/nbody-studio`（可直接下载）
-
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 125 项测试
-npm run build      # 生产构建
+npm test           # 255 项测试（30 个文件）
+npm run build      # 类型检查 + 生产构建
+npm run collab     # 可选：多人协作中继服务
 ```
+
+浏览器直接访问请用 `http://localhost:4173/`（`npm run preview`）或开发服务器，
+不要用 `file://` 打开 `dist/index.html`——ESM 与 Worker 会被浏览器拦截。
 
 ## 已知限制
 
-- PM 对少数点质量不可靠（频谱混叠），平滑分布下精度良好。
+- PM 对少数点质量不可靠（频谱混叠），平滑分布下精度良好；多极树码为近似，不严格动量守恒。
 - WebM 由 MediaRecorder 生成，duration 元数据为占位值，播放不受影响；MP4 版本元数据完整。
 - 超新星抛射包层不生成粒子，冲量为对称近似。
+- 协作服务端只中继配置与相机，物理仍在各客户端本地积分；不同机器浮点运算可能有细微差异。
+- 需浏览器支持 WebGL2、Web Worker 与 `DecompressionStream`（gzip 解压）。
+- iOS/iPadOS/鸿蒙及 Linux AppImage/deb 需对应平台 SDK，仓库只提供工程与构建脚本。
+
+## 版本轨迹
+
+| 版本 | 内容 |
+|---|---|
+| v2.8.0 | Windows 安装包、便携 ZIP、宣传片、Release 发行 |
+| v3.0 | 首批 50 轮自主增强（数值/物理/校验/UI/防护） |
+| v3.1 | 第二批（统计、几何、诊断、信息卡） |
+| v3.2 | 第三批（数值工具、物理公式、完整性、CSV/事件过滤） |
+| v3.3.0 | 第四批（字符串/数组/配置/UI）、多平台适配、发布说明与文档同步 |

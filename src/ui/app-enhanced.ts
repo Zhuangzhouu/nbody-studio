@@ -7,7 +7,7 @@ import type { BodyConfig, SimulationConfig, StarType } from '../core/types';
 import { physMass, starLabel, type ResolvedStarType } from '../core/stellar';
 import { guardShareHash, MAX_HASH_LENGTH } from './guard';
 import { DEFAULT_STELLAR } from '../core/params';
-import { configToJSON, downloadBlob, gzip } from '../core/config/serialize';
+import { configToJSON, downloadBlob, gzip, gunzip } from '../core/config/serialize';
 import type { Camera } from '../render/camera';
 
 export type Selection = { index: number; body: BodyConfig; screenX: number; screenY: number } | null;
@@ -439,7 +439,6 @@ export async function readShareHash(): Promise<string | null> {
   const base = m[1].replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(base + '='.repeat((4 - (base.length % 4)) % 4));
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  const { gunzip } = await import('../core/config/serialize');
   const raw = await gunzip(bytes);
   return new TextDecoder().decode(raw);
 }
@@ -454,7 +453,7 @@ export class TouchGestures {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private camera: import('../render/camera').Camera,
+    private camera: Camera,
     private onLongPressCreate: (x: number, y: number) => void,
   ) {
     canvas.addEventListener('pointerdown', (e) => this.down(e));

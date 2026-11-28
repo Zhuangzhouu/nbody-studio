@@ -41,10 +41,11 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 | 文件 | 说明 |
 |---|---|
 | `NBodyStudio-2.8.0-setup.exe`（73 MB） | NSIS 安装版，可选安装目录、创建桌面/开始菜单快捷方式 |
+| `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | 便携绿色版，解压即用、无需安装 |
+| `NBodyStudio-3.3.0-linux-x64.tar.gz` | Linux x64 绿色版，解压运行 |
 
 > **首次运行提示**：安装包未做代码签名，Windows SmartScreen 可能显示「未知发布者」。
 > 在提示框点「更多信息」→「仍要运行」即可。绿色版同理。
-| `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | 便携绿色版，解压即用、无需安装 |
 
 本地重建：
 
@@ -86,7 +87,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 251 项单元测试（含恒星演化 H/I/J 全路径、3D 物理、JSON、快捷键解析） |
+| `npm test` | 255 项单元测试（30 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -482,7 +483,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  125 项测试
+tests/                  255 项测试（30 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -490,7 +491,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **251 项单元测试全部通过**（H 组 +11、I 组 +2、J 组 +9）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **255 项单元测试全部通过**（30 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
