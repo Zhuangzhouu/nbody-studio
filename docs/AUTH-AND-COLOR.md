@@ -4,6 +4,11 @@
 两者都在 v3.3 引入，代码位置集中在 `server/auth.mjs`、`src/net/auth.ts`、`src/ui/login-panel.ts`
 与 `src/render/palette.ts`、`src/ui/evolution-timeline.ts`、`src/ui/app.ts`。
 
+> **GitHub Pages 在线版**：认证服务绑定 `127.0.0.1:3101`，协作服务绑定 `127.0.0.1:3001`；
+> HTTPS 页面访问本地 HTTP 会被浏览器按 Mixed Content 拦截。因此在线版由
+> `src/ui/static-notice.ts` 禁用登录与协作入口并显示说明；要验证本文的流程，请用
+> `npm run dev` 在本地打开（或运行桌面版）并先启动 `npm run auth`。
+
 ---
 
 ## 一、为什么是本地认证，而不是云端

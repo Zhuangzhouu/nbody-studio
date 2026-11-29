@@ -44,6 +44,7 @@ import { CollabClient, defaultRelayUrl, type Member } from '../net/collab';
 import { CollabPanel } from './collab-panel';
 import { AuthClient } from '../net/auth';
 import { LoginPanel } from './login-panel';
+import { applyStaticHostNotice } from './static-notice';
 import { el } from './widgets';
 import { SoundEngine } from '../core/audio';
 import { Tutorial } from './tutorial';
@@ -267,6 +268,7 @@ class App {
       tutorialBtn.id = 'btn-tutorial';
       tutorialBtn.addEventListener('click', () => this.tutorial.start());
       topMeta.append(soundBtn, tutorialBtn);
+      applyStaticHostNotice(location.hostname);
     }
 
     // 新手教程：首次打开自动出现

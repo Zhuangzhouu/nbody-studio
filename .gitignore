@@ -68,3 +68,5 @@ ios/App/App/public/
 harmony/entry/src/main/resources/rawfile/assets/
 
 dist-packages/*.tar.gz
+
+.pages-test/

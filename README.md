@@ -13,6 +13,19 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 
 ---
 
+## 在线体验（GitHub Pages）
+
+**https://zhuangzhouu.github.io/nbody-studio/** —— 打开浏览器即可用，无需安装。
+
+- 宣传片（含使用方法与音效）：`https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html`
+- 自动部署：推送到 `main` 后由 `.github/workflows/pages.yml` 构建并发布；也可在 Actions 手动触发
+- **在线版限制**：开发者登录与多人协作依赖本机服务（`127.0.0.1:3101` / `:3001`）。
+  HTTPS 页面无法访问本地 HTTP（Mixed Content），因此这两个入口在线上被禁用并给出提示；
+  模拟、演化、预设、教程、音效、宣传片全部可用。需要完整功能请下载桌面版或本地运行
+  `npm run dev` + `npm run auth` + `npm run collab`。
+
+---
+
 ## 新增功能（v3.3 · 可见改动）
 
 ![恒星演化时间轴](shots4/06-full-with-timeline.png)
@@ -142,7 +155,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 333 项单元测试（37 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 335 项单元测试（37 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -552,7 +565,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  333 项测试（37 个文件）
+tests/                  335 项测试（37 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -560,7 +573,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **333 项单元测试全部通过**（37 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **335 项单元测试全部通过**（37 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
