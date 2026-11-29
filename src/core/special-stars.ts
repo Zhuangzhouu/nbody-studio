@@ -161,7 +161,7 @@ export function specialStarTimeline(star: SpecialStar): EvolutionTimelineModel {
     tempK: p.tempK, luminosity: p.luminosity,
   }));
   return {
-    mass: star.mass, spectral: '特殊', spectralLabel: star.subtitle,
+    mass: star.mass, name: star.name, spectral: '特殊', spectralLabel: star.subtitle,
     tempK: star.tempK, stable: false, totalMyr: cursor,
     remnant: star.phases[star.phases.length - 1].code, phases, hrPoints,
   };

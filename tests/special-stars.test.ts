@@ -109,6 +109,7 @@ describe('特殊与假想天体', () => {
     expect(m.phases[0].color).toBe(v.color);
     expect(m.stable).toBe(false);
     expect(m.totalMyr).toBe(v.totalMyr);
+    expect(m.name).toBe('紫矮星');
     expect(m.phases.some((p) => p.endMyr === Infinity)).toBe(false);
     // 相位首尾相接
     for (let i = 1; i < m.phases.length; i++) {

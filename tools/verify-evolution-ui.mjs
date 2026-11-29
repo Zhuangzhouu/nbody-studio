@@ -94,7 +94,7 @@ check('紫矮星芯片存在', await violetBtn.count() === 1);
 await violetBtn.click();
 await page.waitForTimeout(150);
 const violetCap = await page.locator('.evo-caption').textContent();
-check('假想星切换为多相位演化（非永驻）', /特殊/.test(violetCap || '') && !/永驻/.test(violetCap || ''), violetCap || '');
+check('假想星显示名称且多相位演化（非永驻）', /紫矮星/.test(violetCap || '') && !/永驻/.test(violetCap || ''), violetCap || '');
 const violetSegs = await page.locator('.evo-seg').count();
 check('紫矮星有 4 个演化相位', violetSegs === 4, `${violetSegs} 段`);
 const simN = await page.locator('#hud-n').textContent();

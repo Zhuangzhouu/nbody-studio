@@ -172,7 +172,10 @@ export class EvolutionTimeline {
       this.spectralStrip.append(cell);
     }
 
-    this.caption.textContent = `${this.model.mass.toFixed(2)} M☉ · 出生 ${this.model.spectral} 型 · ${
+    const head = this.model.name
+      ? `${this.model.name} · ${this.model.mass.toFixed(2)} M☉`
+      : `${this.model.mass.toFixed(2)} M☉ · 出生 ${this.model.spectral} 型`;
+    this.caption.textContent = `${head} · ${
       this.model.tempK >= 1e5 ? this.model.tempK.toExponential(1) : Math.round(this.model.tempK)
     } K · ${this.model.stable ? '永驻' : `寿命 ${fmtMyrShort(this.model.totalMyr)} → ${this.model.remnant}`}`;
 
@@ -240,7 +243,7 @@ export class EvolutionTimeline {
     }
     const phaseSpectral = phase.spectral.length === 1 && 'OBAFGKM'.includes(phase.spectral)
       ? `${phase.spectral} 型(相位)` : phase.spectral;
-    this.phaseBadge.textContent = `${phase.code} · ${phaseSpectral} · ${phase.tempK >= 1e5 ? phase.tempK.toExponential(1) : Math.round(phase.tempK)} K · ${
+    this.phaseBadge.textContent = `${this.model.name ? `${this.model.name} · ` : ''}${phase.code} · ${phaseSpectral} · ${phase.tempK >= 1e5 ? phase.tempK.toExponential(1) : Math.round(phase.tempK)} K · ${
       phase.blueLoop ? '★ 蓝回圈（温度回升）' : fmtMyrShort(myr)
     }`;
     this.phaseBadge.style.color = phase.color;

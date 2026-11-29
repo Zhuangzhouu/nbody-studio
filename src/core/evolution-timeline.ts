@@ -52,6 +52,8 @@ export interface EvolutionTimelineModel {
   spectral: string;
   /** 主序光谱型中文标签。 */
   spectralLabel: string;
+  /** 特殊/假想天体的名称；普通恒星省略。 */
+  name?: string;
   /** 主序表面温度 K。 */
   tempK: number;
   stable: boolean;
