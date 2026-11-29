@@ -8,6 +8,7 @@
 
 import { MAX_BODY_INPUT } from '../core/constants';
 import { formatBytes, formatCount, formatInt } from '../core/mathx';
+import { preferredVideoFormat } from '../core/video-format';
 import { STELLAR_COLORS, starLabel } from '../core/stellar';
 import {
   DEFAULT_INIT,
@@ -1048,7 +1049,7 @@ export class ControlPanel {
     png.type = 'button';
     png.id = 'btn-export-png';
     png.addEventListener('click', () => this.cb.onExportPng());
-    const rec = el('button', 'chip', '录制 WEBM');
+    const rec = el('button', 'chip', preferredVideoFormat().label);
     rec.type = 'button';
     rec.id = 'btn-record';
     rec.addEventListener('click', () => this.cb.onRecord());

@@ -432,8 +432,8 @@
     eyebrow('ENGINEERING', 150);
     gradientTitle('不只是模拟器', W / 2, 225, 66);
     const feats = [
-      ['▤', 'JSON 完整配置导入导出'], ['↗', 'URL 一键分享场景'], ['●', 'WEBM 画面录制'],
-      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '329 项自动化测试'],
+      ['▤', 'JSON 完整配置导入导出'], ['↗', 'URL 一键分享场景'], ['●', 'MP4 画面录制'],
+      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '338 项自动化测试'],
     ];
     feats.forEach(([ico, label], i) => {
       const appear = ease((p - .1 - i * .08) / .28);
@@ -562,8 +562,8 @@
       for (const track of audioTracks) stream.addTrack(track);
       recorder = new MediaRecorder(stream, {
         mimeType: mime,
-        videoBitsPerSecond: 6_000_000,
-        ...(audioTracks.length ? { audioBitsPerSecond: 192_000 } : {}),
+        videoBitsPerSecond: 4_000_000,
+        ...(audioTracks.length ? { audioBitsPerSecond: 128_000 } : {}),
       });
       recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       recorder.onstop = () => {

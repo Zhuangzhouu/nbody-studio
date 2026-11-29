@@ -8,6 +8,7 @@ import { physMass, starLabel, type ResolvedStarType } from '../core/stellar';
 import { guardShareHash, MAX_HASH_LENGTH } from './guard';
 import { DEFAULT_STELLAR } from '../core/params';
 import { configToJSON, downloadBlob, gzip, gunzip } from '../core/config/serialize';
+import { preferredVideoFormat } from '../core/video-format';
 import type { Camera } from '../render/camera';
 
 export type Selection = { index: number; body: BodyConfig; screenX: number; screenY: number } | null;
@@ -370,7 +371,7 @@ export class CanvasInteractions {
   }
 }
 
-/** E2：WEBM 录制。 */
+/** E2：录制（优先原生 MP4，不转码）。 */
 export class Recorder {
   private recorder: MediaRecorder | null = null;
   private chunks: Blob[] = [];
@@ -386,16 +387,16 @@ export class Recorder {
   toggle(toast: (m: string) => void): void {
     if (this.active) { this.stop(); return; }
     try {
-      const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-      const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
+      const fmt = preferredVideoFormat();
       const stream = this.canvas.captureStream(60);
-      this.recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      this.recorder = new MediaRecorder(stream, fmt.mime ? { mimeType: fmt.mime } : undefined);
       this.chunks = [];
       this.recorder.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); };
       this.recorder.onstop = async () => {
-        const blob = new Blob(this.chunks, { type: this.recorder?.mimeType || 'video/webm' });
-        downloadBlob(`nbody-${Date.now()}.webm`, new Uint8Array(await blob.arrayBuffer()), 'video/webm');
-        toast(`已录制 ${(blob.size / 1024 / 1024).toFixed(2)} MB`);
+        const mime = fmt.mime || (fmt.ext === 'mp4' ? 'video/mp4' : 'video/webm');
+        const blob = new Blob(this.chunks, { type: mime });
+        downloadBlob(`nbody-${Date.now()}.${fmt.ext}`, new Uint8Array(await blob.arrayBuffer()), mime);
+        toast(`已录制 ${fmt.ext.toUpperCase()} · ${(blob.size / 1024 / 1024).toFixed(2)} MB`);
       };
       this.recorder.start(100);
       this.startT = performance.now();

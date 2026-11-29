@@ -828,6 +828,11 @@ input[type='range']::-moz-range-thumb {
 }
 
 @media (max-width: 860px) {
+  /* 顶栏在窄屏换行，避免音效/教程按钮被挤出视口 */
+  .topbar { flex-wrap: wrap; gap: 6px; }
+  .topbar-meta { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .badge { font-size: 10px; padding: 5px 8px; }
+  .badge--engine, .badge--fps { display: none; }
   .panel {
     left: 10px;
     right: 10px;
@@ -1630,6 +1635,18 @@ input[type='range']::-moz-range-thumb {
   border: 0; background: transparent; color: var(--text-faint);
   font-size: 15px; line-height: 1; cursor: pointer; padding: 0 2px;
 }
+@media (max-width: 860px) {
+  /* 提示条移到抽屉上方，避免盖住参数面板 */
+  .static-notice {
+    flex-wrap: wrap; font-size: 10px;
+    bottom: calc(50vh + 20px); max-width: calc(100vw - 24px);
+  }
+}
+@media (max-width: 860px) and (max-height: 620px) {
+  .static-notice { top: 72px; bottom: auto; }
+}
 @media (max-width: 720px) {
-  .static-notice { flex-wrap: wrap; font-size: 10px; bottom: 8px; }
+  .static-notice { font-size: 10px; }
+  .tutorial-card { width: min(320px, calc(100vw - 24px)); }
+  .tutorial-skip { min-height: 34px; padding: 0 8px; }
 }

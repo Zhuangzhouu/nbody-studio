@@ -1,12 +1,12 @@
 # N-Body Studio 宣传片
 
-交互页面与视频成片，内容一致（约 70 秒，9 个分镜）：
+交互页面与视频成片，内容一致（约 77 秒，10 个分镜，含使用方法与音效）：
 
 | 文件 | 说明 | 打开方式 |
 |---|---|---|
 | `index.html` | **交互版**：CSS 动画分镜，可播放/暂停/跳转章节 | 浏览器直接打开，或经 dev server 访问 `http://localhost:5173/showcase/` |
-| `canvas.html` | **录制源**：Canvas 渲染版，与交互版画面一致 | 供 `tools/record-canvas.mjs` 录制使用 |
-| `nbody-studio-v4-promo.mp4` | **v4 推荐成片**：H.264 + 音轨，1440×810，约 80 秒，含使用方法与音效 | 微信/QQ/任意播放器，**发群首选** |
+| `canvas.html` | **录制源**：Canvas 渲染版，与交互版画面一致 | 供 `tools/record-v4-mp4.mjs` 录制使用 |
+| `nbody-studio-v4-promo.mp4` | **v4 推荐成片**：H.264 + 音轨，1440×810，约 77 秒，含使用方法与音效；4 Mbps 码率便于手机加载 | 微信/QQ/任意播放器，**发群首选** |
 | `nbody-studio-promo.mp4` | v3 旧版成片（无音轨、无教程镜） | 归档保留 |
 | `nbody-studio-promo.webm` | 备用成片：VP9，1440×810，约 70 秒，39 MB | 支持 WebM 的浏览器 |
 
@@ -34,6 +34,7 @@ node tools/record-canvas.mjs       # 备用：录制 WebM（VP9）
 
 MP4 由 Edge 原生 `MediaRecorder`（`video/mp4;codecs=avc1.42E01E`）直接编码生成，
 **不是**由 WebM 转码而来，因此无需 ffmpeg，画质无损、体积仅约 WebM 的四分之一。
+应用内「录制 MP4」按钮也走同一条路径：`MediaRecorder` 直接写 `.mp4`；只有浏览器完全不支持 MP4 时才回退 WebM。
 
 录制使用浏览器原生 `MediaRecorder`（VP9，6 Mbps），不依赖 ffmpeg 或任何运行时包。
 生成的 WebM 由 MediaRecorder 写入，duration 字段为占位值（`Infinity`），浏览器可正常播放与拖动；

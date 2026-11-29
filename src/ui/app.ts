@@ -35,6 +35,7 @@ import {
   type Selection,
 } from './app-enhanced';
 import { presetById, singleStarConfig } from '../core/presets';
+import { preferredVideoFormat } from '../core/video-format';
 import { SPECIAL_STARS } from '../core/special-stars';
 import { setColorOverride, clearAllColorOverrides } from '../render/palette';
 import { DEFAULT_PHYSICS } from '../core/params';
@@ -317,7 +318,7 @@ class App {
     this.recorder = new Recorder(canvas);
     this.recorder.setOnState((active) => {
       const btn = document.getElementById('btn-record');
-      if (btn) btn.textContent = active ? '停止录制' : '录制 WEBM';
+      if (btn) btn.textContent = active ? '停止录制' : preferredVideoFormat().label;
     });
     this.bindUi(canvas);
     this.registerShortcuts();
@@ -726,7 +727,7 @@ class App {
         this.notify('已重置物理参数');
       }, { allowInInput: true }),
       this.def('export-trail', 'KeyP', '导出轨迹 CSV', '配置与编辑', () => this.exportTrailCsv()),
-      this.def('toggle-record', 'Shift+P', '切换 WEBM 录制', '配置与编辑', () => this.recorder.toggle((m) => this.toast(m))),
+      this.def('toggle-record', 'Shift+P', '切换 MP4 录制', '配置与编辑', () => this.recorder.toggle((m) => this.toast(m))),
       this.def('share-link-alias', 'Ctrl+D', '复制分享链接（别名）', '配置与编辑', () => void this.shareLink(), { allowInInput: true }),
 
       this.def('help', '?', '打开 / 关闭快捷键帮助', '帮助', () => this.help.toggle()),

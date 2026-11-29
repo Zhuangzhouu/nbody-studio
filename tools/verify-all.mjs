@@ -83,7 +83,7 @@ await wait(1200);
 log('toasts', await page.locator('.toast').allTextContents());
 
 // 录制
-log('\n== WEBM 录制 ==');
+log('\n== MP4 录制 ==');
 await page.locator('#btn-record').click();
 await wait(1500);
 log('record label', await page.locator('#btn-record').textContent());
