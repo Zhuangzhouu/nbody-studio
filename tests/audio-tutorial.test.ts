@@ -120,3 +120,17 @@ describe('宣传片音轨（防“有音轨但听不见”回归）', () => {
     expect(script).toContain('__recordReady');
   });
 });
+
+describe('宣传片播放器（防“打开只有一张静态图”回归）', () => {
+  it('录制版默认自动播放并提供可见控制条', () => {
+    const src = readFileSync(new URL('../showcase/canvas.html', import.meta.url), 'utf8');
+    expect(src).toContain('let playing = true');
+    expect(src).toContain('id="pc-play"');
+    expect(src).toContain('id="pc-seek"');
+    expect(src).toContain('id="pc-chapter-list"');
+    expect(src).toContain('name="viewport"');
+    expect(src).toContain('requestAnimationFrame(loop)');
+    // 控制条必须是 DOM 覆盖层，不能画进 canvas 录制流
+    expect(src).toContain('<div class="pc-controls"');
+  });
+});
