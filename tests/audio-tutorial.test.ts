@@ -99,3 +99,24 @@ describe('宣传片静态约束（防图片被盖住回归）', () => {
     expect(src).not.toContain('57 项快捷键');
   });
 });
+
+describe('宣传片音轨（防“有音轨但听不见”回归）', () => {
+  it('使用 OfflineAudioContext 预渲染整段音轨，不用实时触发', () => {
+    const src = readFileSync(new URL('../showcase/canvas.html', import.meta.url), 'utf8');
+    expect(src).toContain('new OfflineAudioContext');
+    expect(src).toContain('buildAudioTrack');
+    expect(src).toContain('scheduleScene');
+    // 旧的实时触发逻辑必须移除（它会导致 headless 下 suspended 音效丢失）
+    expect(src).not.toContain('playSceneSound');
+    expect(src).not.toContain('SCENE_SOUNDS');
+  });
+
+  it('录制前等待音轨就绪，音频轨混入录制流', () => {
+    const src = readFileSync(new URL('../showcase/canvas.html', import.meta.url), 'utf8');
+    expect(src).toContain('window.__recordReady = true');
+    expect(src).toContain('stream.addTrack(track)');
+    const script = readFileSync(new URL('../tools/record-v4-mp4.mjs', import.meta.url), 'utf8');
+    expect(script).toContain('waitForFunction');
+    expect(script).toContain('__recordReady');
+  });
+});

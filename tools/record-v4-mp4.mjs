@@ -18,7 +18,11 @@ const mime = await page.evaluate(() => {
 });
 console.log('录制格式', mime, '时长', total, '秒');
 
-await page.evaluate(() => { window.__recordDone = window.__canvasPromo.startRecording('mp4'); });
+await page.evaluate(() => {
+  window.__recordReady = false;
+  window.__recordDone = window.__canvasPromo.startRecording('mp4');
+});
+await page.waitForFunction(() => window.__recordReady === true, null, { timeout: 30000 });
 await page.waitForTimeout((total + 1.2) * 1000);
 await page.evaluate(() => window.__canvasPromo.stopRecording());
 const b64 = await page.evaluate(() => window.__recordDone);

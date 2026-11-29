@@ -57,83 +57,87 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function ease(p) { return 1 - Math.pow(1 - clamp(p, 0, 1), 3); }
 
-  // ---- 程序化音效（与 src/core/audio.ts 同思路，内联供录制用）----
-  // 音频随录制时间轴触发（不是墙钟），保证音画同步；音频轨混入 MediaStream。
-  let audioCtx = null, audioDest = null, audioMaster = null;
-  function initAudio() {
-    if (audioCtx) return;
-    try {
-      audioCtx = new AudioContext();
-      audioMaster = audioCtx.createGain();
-      audioMaster.gain.value = 0.5;
-      audioDest = audioCtx.createMediaStreamDestination();
-      audioMaster.connect(audioDest);
-      audioMaster.connect(audioCtx.destination);
-    } catch { audioCtx = null; }
-  }
-  function tone(freq, dur, type, amp, delay) {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const at = audioCtx.currentTime + (delay || 0);
-    const osc = audioCtx.createOscillator(), env = audioCtx.createGain();
+  // ---- 程序化音效：OfflineAudioContext 离线渲染整段音轨 ----
+  // 关键：不能用实时 AudioContext（headless 下常处于 suspended，音效会被跳过导致音轨缺失/静音）。
+  // 改为录制前用 OfflineAudioContext 按时间轴合成完整 PCM，转成 MediaStream 音频轨混入 MP4。
+  let offlineBuffer = null;
+  let audioStream = null;
+
+  /** 在 OfflineAudioContext 上排一个音符（绝对时间 at 秒）。 */
+  function offTone(ctx, out, freq, dur, type, amp, at) {
+    const osc = ctx.createOscillator(), env = ctx.createGain();
     osc.type = type || 'sine'; osc.frequency.value = freq;
     env.gain.setValueAtTime(0.0001, at);
-    env.gain.exponentialRampToValueAtTime(amp || 0.3, at + 0.015);
+    env.gain.exponentialRampToValueAtTime(amp || 0.3, at + 0.012);
     env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    osc.connect(env); env.connect(audioMaster);
+    osc.connect(env); env.connect(out);
     osc.start(at); osc.stop(at + dur + 0.02);
   }
-  function sweep(from, to, dur, type, amp) {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const at = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator(), env = audioCtx.createGain();
+  function offSweep(ctx, out, from, to, dur, type, amp, at) {
+    const osc = ctx.createOscillator(), env = ctx.createGain();
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(from, at);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + dur);
     env.gain.setValueAtTime(0.0001, at);
     env.gain.exponentialRampToValueAtTime(amp || 0.35, at + 0.02);
     env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    osc.connect(env); env.connect(audioMaster);
+    osc.connect(env); env.connect(out);
     osc.start(at); osc.stop(at + dur + 0.02);
   }
-  function noise(dur, amp) {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    const at = audioCtx.currentTime;
-    const len = Math.floor(audioCtx.sampleRate * dur);
-    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  function offNoise(ctx, out, dur, amp, at) {
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = audioCtx.createBufferSource(), env = audioCtx.createGain();
+    let seed = 12345;
+    const r = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let i = 0; i < len; i++) d[i] = (r() * 2 - 1) * (1 - i / len);
+    const src = ctx.createBufferSource(), env = ctx.createGain();
     src.buffer = buf;
     env.gain.setValueAtTime(amp || 0.25, at);
     env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    src.connect(env); env.connect(audioMaster);
+    src.connect(env); env.connect(out);
     src.start(at); src.stop(at + dur);
   }
-  // 9 个分镜的开场音效：开场/规模/引擎/界面/演示/少体/演化/工程/片尾
-  const SCENE_SOUNDS = [
-    () => { tone(523, .18, 'sine', .3); tone(659, .2, 'sine', .28, .12); tone(784, .26, 'sine', .26, .24); },
-    () => sweep(300, 1200, .5, 'triangle', .3),
-    () => { tone(440, .12, 'square', .18); tone(554, .12, 'square', .18, .16); tone(659, .16, 'square', .18, .32); },
-    () => tone(720, .1, 'sine', .22),
-    () => { sweep(400, 900, .35, 'sine', .3); noise(.15, .12); },
-    () => { tone(880, .1, 'sine', .25); tone(1174, .14, 'sine', .2, .1); },
-    () => { sweep(1400, 70, .55, 'sawtooth', .4); noise(.5, .28); },
-    () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .15, 'triangle', .24, i * .08)); },
-    // 9: onboard 教程音
-    () => { [440, 554, 659, 880].forEach((f, i) => tone(f, .14, 'triangle', .26, i * .09)); },
-    // 10: 片尾
-    () => { [784, 659, 523].forEach((f, i) => tone(f, .2, 'sine', .28, i * .16)); },
-  ];
-  let lastSoundScene = -1;
-  function playSceneSound(idx, t) {
-    if (!audioCtx || audioCtx.state !== 'running') return;
-    // 每个分镜开场后 0.25 秒触发；seek/回放时按 idx 变化去重
-    if (idx !== lastSoundScene && t - starts[idx] >= 0.25 && t - starts[idx] < 0.6) {
-      lastSoundScene = idx;
-      SCENE_SOUNDS[idx]?.();
+
+  /** 每个分镜开场的音符序列（at = 分镜起点 + 0.3s）。 */
+  function scheduleScene(ctx, out, i, at) {
+    switch (i) {
+      case 0: offTone(ctx,out,523,.18,'sine',.35,at); offTone(ctx,out,659,.2,'sine',.32,at+.12); offTone(ctx,out,784,.26,'sine',.3,at+.24); break;
+      case 1: offSweep(ctx,out,300,1200,.5,'triangle',.35,at); break;
+      case 2: offTone(ctx,out,440,.12,'square',.22,at); offTone(ctx,out,554,.12,'square',.22,at+.16); offTone(ctx,out,659,.16,'square',.22,at+.32); break;
+      case 3: offTone(ctx,out,720,.1,'sine',.28,at); break;
+      case 4: offSweep(ctx,out,400,900,.35,'sine',.35,at); offNoise(ctx,out,.15,.16,at+.1); break;
+      case 5: offTone(ctx,out,880,.1,'sine',.3,at); offTone(ctx,out,1174,.14,'sine',.26,at+.1); break;
+      case 6: offSweep(ctx,out,1400,70,.55,'sawtooth',.45,at); offNoise(ctx,out,.5,.32,at); break;
+      case 7: [523,659,784,1047].forEach((f,j)=>offTone(ctx,out,f,.15,'triangle',.3,at+j*.08)); break;
+      case 8: [440,554,659,880].forEach((f,j)=>offTone(ctx,out,f,.14,'triangle',.3,at+j*.09)); break;
+      case 9: [784,659,523].forEach((f,j)=>offTone(ctx,out,f,.22,'sine',.32,at+j*.18)); break;
     }
   }
 
+  /** 离线渲染整段音轨：77 秒双声道，10 个分镜各一音 + 片尾和弦。 */
+  async function buildAudioTrack() {
+    const SR = 44100;
+    const ctx = new OfflineAudioContext(2, Math.ceil(TOTAL * SR), SR);
+    const master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+    for (let i = 0; i < starts.length; i++) scheduleScene(ctx, master, i, starts[i] + 0.3);
+    // 片尾最后 1 秒补一个延长和弦
+    [523.25, 659.25, 783.99].forEach(f => offTone(ctx, master, f, 1.2, 'sine', .22, TOTAL - 1.3));
+    offlineBuffer = await ctx.startRendering();
+    // 从离线 AudioBuffer 生成实时 MediaStream 音频轨：实时 AudioContext 只做播放转发，
+    // 所有 PCM 已离线生成完毕，不受 suspended 状态影响（source.start 会自然跟随录制时长）。
+    const srcCtx = new AudioContext();
+    if (srcCtx.state === 'suspended') await srcCtx.resume();
+    const src = srcCtx.createBufferSource();
+    src.buffer = offlineBuffer;
+    const md = srcCtx.createMediaStreamDestination();
+    src.connect(md);
+    src.start();
+    audioStream = md.stream;
+    return audioStream;
+  }
   function sceneAlpha(t, i) {
     const s = starts[i], d = durations[i];
     if (t < s || t > s + d) return 0;
@@ -529,11 +533,6 @@
     }
     last = now;
     render(current);
-    if (recorder?.state === 'recording') {
-      let idx = 0;
-      for (let i = 0; i < starts.length; i++) if (current >= starts[i]) idx = i;
-      playSceneSound(idx, current);
-    }
     requestAnimationFrame(loop);
   }
 
@@ -542,7 +541,7 @@
     get ready() { return loaded >= totalImgs; },
     get current() { return current; },
     seek(t) { current = clamp(t, 0, TOTAL - .01); render(current); },
-    startRecording(format) {
+    async startRecording(format) {
       chunks = [];
       let mime;
       if (format === 'mp4') {
@@ -552,16 +551,18 @@
         mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
       }
       this.mime = mime;
-      // 初始化程序化音频并把音频轨混入录制流（MP4 含音轨）
-      initAudio();
-      if (audioCtx?.state === 'suspended') void audioCtx.resume();
+      // 离线渲染完整音轨（含全部 10 个分镜音效），混入录制流
+      let audioTracks = [];
+      try {
+        const astream = await buildAudioTrack();
+        audioTracks = astream.getAudioTracks();
+      } catch (e) { console.warn('音频轨生成失败，录制无音:', e); }
       const stream = canvas.captureStream(30);
-      if (audioDest) for (const track of audioDest.stream.getAudioTracks()) stream.addTrack(track);
-      lastSoundScene = -1;
+      for (const track of audioTracks) stream.addTrack(track);
       recorder = new MediaRecorder(stream, {
         mimeType: mime,
         videoBitsPerSecond: 6_000_000,
-        ...(audioDest ? { audioBitsPerSecond: 128_000 } : {}),
+        ...(audioTracks.length ? { audioBitsPerSecond: 192_000 } : {}),
       });
       recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       recorder.onstop = () => {
@@ -572,6 +573,7 @@
       };
       current = 0; playing = true; last = performance.now();
       recorder.start(100);
+      window.__recordReady = true; // 脚本据此判断音轨已就绪、录制已开始
       return new Promise(res => { doneResolve = res; });
     },
     stopRecording() { playing = false; recorder?.stop(); },
