@@ -19,7 +19,13 @@ check('子路径首页可加载', (await page.title()).includes('N-Body Studio')
 check('Worker 已启动', !/初始化中/.test(await page.locator('#engine-badge').textContent() || ''), await page.locator('#engine-badge').textContent() || '');
 const n = await page.locator('#hud-n').textContent().catch(() => '?');
 check('天体数 HUD 有值', /\d/.test(n || ''), `n=${n}`);
-check('本地域名不显示在线提示', await page.locator('#static-notice').count() === 0);
+const isGithub = (await page.evaluate(() => location.hostname)).endsWith('.github.io');
+if (isGithub) {
+  check('线上显示静态版提示', await page.locator('#static-notice').count() === 1);
+  check('线上禁用登录按钮', await page.locator('#btn-login').isDisabled());
+} else {
+  check('本地域名不显示在线提示', await page.locator('#static-notice').count() === 0);
+}
 
 // 2. 交互：时间轴与单体演化都可用
 await page.locator('#btn-single-star').click();
