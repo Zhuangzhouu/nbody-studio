@@ -17,7 +17,16 @@
 v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引力参数（μ/G）、碰撞半径完整可配**、
 **完整模拟设置的 JSON 导入导出（含 gzip 与流式解析）**。
 
-![3D 默认场景](shots2/01-3d-default.png)
+![N-Body Studio 功能演示](shots2/nbody-demo.gif)
+
+<details>
+<summary>更多截图（3D 场景 / 二体轨道 / 自定义三体 / 2D 模式）</summary>
+
+| 3D 默认 | 二体轨道 | 自定义三体 | 2D 模式 |
+|---|---|---|---|
+| ![3D](shots2/01-3d-default.png) | ![二体](shots2/03-two-body.png) | ![三体](shots2/04-custom-3body.png) | ![2D](shots2/05-2d.png) |
+
+</details>
 
 ---
 
@@ -96,6 +105,11 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 > 认证（开发者登录）与恒星/假想星着色方案的完整说明见
 > [`docs/AUTH-AND-COLOR.md`](docs/AUTH-AND-COLOR.md)；故障排查见
 > [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)。
+
+> 推广素材：中文文案 [`docs/PROMO-COPY.md`](docs/PROMO-COPY.md)、
+> 英文投稿 [`docs/OUTREACH-EN.md`](docs/OUTREACH-EN.md)、
+> Awesome 列表 PR 模板 [`docs/AWESOME-PR.md`](docs/AWESOME-PR.md)、
+> 视频投稿信息 [`docs/VIDEO-POST.md`](docs/VIDEO-POST.md)。GIF 生成脚本：`tools/make-gif.mjs`。
 
 ---
 
