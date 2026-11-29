@@ -318,7 +318,7 @@
       '质量、初始位置与速度、引力常数、时间步长',
       '精度、积分器、碰撞处理、轨迹显示',
       '暂停 / 单步 / 重置 / 0.05–16× 倍速',
-      '57 项快捷键，覆盖模拟、相机、配置全流程',
+      '63 项快捷键，覆盖模拟、相机、配置全流程',
     ];
     bullets.forEach((b, i) => {
       const y = 445 + i * 55;
@@ -337,7 +337,7 @@
     const steps = [
       ['SETUP', '选一个构型', '在「预设场景」或「1–10 体工作台」选择经典构型，或逐条录入天体数据。', 'figure-8 / 双星 / 恒星 + 行星'],
       ['TUNE', '调物理参数', '设置质量、初速、引力常数 G、时间步长 dt、精度 θ 与碰撞处理。', '3D 八叉树 / 零软化 / Verlet'],
-      ['RUN', '运行与观察', '播放、暂停、单步、倍速；查看能量漂移、轨道要素与演化事件流。', 'Space / → / F / 57 项快捷键'],
+      ['RUN', '运行与观察', '播放、暂停、单步、倍速；查看能量漂移、轨道要素与演化事件流。', 'Space / → / F / 63 项快捷键'],
     ];
     steps.forEach(([k, title, desc, hint], i) => {
       const appear = ease((p - .1 - i * .14) / .3);
@@ -428,7 +428,7 @@
     gradientTitle('不只是模拟器', W / 2, 225, 66);
     const feats = [
       ['▤', 'JSON 完整配置导入导出'], ['↗', 'URL 一键分享场景'], ['●', 'WEBM 画面录制'],
-      ['⌘', '57 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '103 项自动化单元测试'],
+      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '329 项自动化测试'],
     ];
     feats.forEach(([ico, label], i) => {
       const appear = ease((p - .1 - i * .08) / .28);
@@ -482,7 +482,7 @@
       ctx.fillStyle = 'rgba(94,234,212,.1)';
       ctx.strokeStyle = 'rgba(94,234,212,.35)';
       ctx.lineWidth = 1;
-      roundRect(x, y - 24, 700, 72, 10); ctx.fill(); ctx.stroke();
+      roundRect(ctx, x, y - 24, 700, 72, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = CYAN; ctx.beginPath(); ctx.arc(x + 34, y + 12, 18, 0, 6.28); ctx.fill();
       text(n, x + 34, y + 12, 18, '#062018', 'center', 700, MONO);
       text(k, x + 68, y - 2, 21, INK, 'left', 650);
@@ -494,7 +494,7 @@
     ctx.save(); ctx.globalAlpha = ease((p - 1.2) / 0.8);
     const bx = 860, by = 300, bw = 480, bh = 300;
     ctx.fillStyle = 'rgba(13,20,34,.92)'; ctx.strokeStyle = 'rgba(125,211,252,.4)';
-    roundRect(bx, by, bw, bh, 14); ctx.fill(); ctx.stroke();
+    roundRect(ctx, bx, by, bw, bh, 14); ctx.fill(); ctx.stroke();
     text('★ 新手教程', bx + 24, by + 36, 19, CYAN, 'left', 650);
     text('① 画布与相机', bx + 28, by + 84, 16, INK, 'left');
     text('② 一键载入场景', bx + 28, by + 130, 16, INK, 'left');
@@ -503,16 +503,6 @@
     text('⑤ 开始探索', bx + 28, by + 268, 16, BLUE, 'left');
     ctx.restore();
     ctx.restore();
-  }
-
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
   }
 
   const draws = [s1, s2, s3, s4, sDemo, s5, s6, s7, sOnboard, s8];

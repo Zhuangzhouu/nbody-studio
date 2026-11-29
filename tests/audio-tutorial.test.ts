@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { SoundEngine, type SoundName } from '../src/core/audio';
 
 /** 用假 AudioContext 验证 SoundEngine 不崩、开关与音量持久化、各音效都能合成。 */
@@ -74,5 +75,27 @@ describe('程序化音效引擎', () => {
     vi.stubGlobal('webkitAudioContext', undefined);
     const s = new SoundEngine();
     expect(() => { s.unlock(); s.play('supernova'); }).not.toThrow();
+  });
+});
+
+describe('宣传片静态约束（防图片被盖住回归）', () => {
+  it('canvas.html 只定义一个 roundRect，且 drawImageCover 使用带 ctx 的签名', () => {
+    const src = readFileSync(new URL('../showcase/canvas.html', import.meta.url), 'utf8');
+    const defs = src.match(/function roundRect\s*\(/g) || [];
+    expect(defs).toHaveLength(1);
+    expect(src).toContain('function roundRect(c, x, y, w, h, r)');
+    // 所有调用都应传 ctx 作为第一参数
+    const calls = src.match(/roundRect\(ctx,/g) || [];
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+    // 不应存在不带 ctx 的调用（排除函数定义）
+    const bad = src.match(/roundRect\((?!ctx,|c,)/g) || [];
+    expect(bad).toHaveLength(0);
+  });
+
+  it('宣传片使用真实截图资源，且已修正快捷键数', () => {
+    const src = readFileSync(new URL('../showcase/canvas.html', import.meta.url), 'utf8');
+    expect(src).toContain("demo: 'assets/demo-2.png'");
+    expect(src).toContain('windowFrame(images.demo');
+    expect(src).not.toContain('57 项快捷键');
   });
 });
