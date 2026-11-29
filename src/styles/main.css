@@ -1112,6 +1112,34 @@ input[type='range']::-moz-range-thumb {
   border-color: rgba(52, 211, 153, 0.45);
 }
 
+/* 新手教程 */
+.tutorial-overlay {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(2, 5, 12, 0.35);
+}
+.tutorial-card {
+  position: absolute; width: 320px;
+  padding: 16px;
+  background: linear-gradient(160deg, rgba(14, 22, 38, 0.99), rgba(8, 12, 22, 0.99));
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(94, 234, 212, 0.15);
+}
+.tutorial-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.tutorial-step { font-size: 10px; font-family: var(--mono); color: var(--accent); }
+.tutorial-skip { background: none; border: 0; color: var(--text-dim); cursor: pointer; font-size: 11px; }
+.tutorial-skip:hover { color: var(--text); }
+.tutorial-title { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
+.tutorial-text { font-size: 12px; line-height: 1.7; color: var(--text-dim); margin-bottom: 14px; }
+.tutorial-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.tutorial-highlight {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 3px;
+  border-radius: 6px;
+  position: relative; z-index: 91;
+  box-shadow: 0 0 24px rgba(94, 234, 212, 0.35) !important;
+}
+
 /* 开发者登录面板 */
 .login-panel {
   width: min(360px, 94vw);

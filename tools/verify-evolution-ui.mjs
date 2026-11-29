@@ -17,6 +17,8 @@ const check = (name, ok, detail = '') => {
 await page.goto(URL, { waitUntil: 'networkidle' });
 await page.waitForSelector('#panel-body', { timeout: 15000 });
 await page.waitForTimeout(1200);
+// v4：首次教程会遮挡点击，验收时先跳过（教程本身由 verify-onboarding.mjs 覆盖）
+if (await page.locator('#tutorial-overlay').isVisible()) await page.locator('#tutorial-skip').click();
 
 // 1. 时间轴默认可见
 const timeline = page.locator('#evo-timeline');

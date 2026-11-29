@@ -8,6 +8,9 @@ const ck=(n,ok,d='')=>console.log(`${ok?'PASS':'FAIL'} ${n}${d?' · '+d:''}`);
 
 await p.goto(URL+'?t='+Date.now(),{waitUntil:'networkidle'});
 await p.waitForSelector('#evo-timeline');
+// 首次教程会遮挡按钮，先跳过（这是预期行为）
+await p.waitForTimeout(1100);
+if (await p.locator('#tutorial-overlay').isVisible()) await p.locator('#tutorial-skip').click();
 
 // 登录按钮
 ck('顶栏有开发者登录按钮', await p.locator('#btn-login').count()===1);

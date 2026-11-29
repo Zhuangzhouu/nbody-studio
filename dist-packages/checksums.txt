@@ -1,8 +1,10 @@
 # N-Body Studio deliverables SHA-256
-# Generated: 2026-11-28 19:46:23 +0800
+# Generated: 2026-11-29 08:31 +0800 (v4.0.0)
 # Verify with: sha256sum -c checksums.txt (from dist-packages/)
 8747cca6b3aaf28fcdcb3f383d57fa958415f8525831bd64a46b701b6565eac2  NBodyStudio-3.3.0-setup.exe
 531dfe3df8697498cd3b38a1bd2fb3a3610916e1678efe74e65a6615ff499d31  NBodyStudio-2.8.0-setup.exe
 1910944b44677c35b0dd86b21a3ab122312c80b1f8cf0d9567033fedbabdb53c  NBodyStudio-2.8.0-win-x64-portable.zip
 a022a475d3b70aadb0926b9ebc307728bf1d828d5a4db214889516a9781b0aeb  NBodyStudio-3.3.0-linux-x64.tar.gz
 05af3907c7f6f95b9400bb998aefd37923ffb603d9f9160a7ce3e1a12c25449f  ../showcase/nbody-studio-promo.mp4
+dad8fc9e5db02a2e119557a2addb13577192aecbc6d958c8e94c0318ee7299f2  NBodyStudio-4.0.0-setup.exe
+92da63c83a98149d5e5ddbc81688326563d32840f64baf5c7eebc4cce6c28934  ../showcase/nbody-studio-v4-promo.mp4

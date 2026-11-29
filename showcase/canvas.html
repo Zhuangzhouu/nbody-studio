@@ -21,7 +21,8 @@
   const MONO = "'Cascadia Code','Consolas',monospace";
   const CYAN = '#5eead4', BLUE = '#7dd3fc', VIOLET = '#a78bfa', GOLD = '#fbbf24', DIM = '#94a3b8', INK = '#e8f0fa';
 
-  const durations = [6.5, 7, 7.5, 8, 9, 8, 9, 7, 7];
+  // 10 镜：第 10 镜展示新手教程 + 音效（使用方法）
+  const durations = [6.5, 7, 7.5, 8, 9, 8, 9, 7, 6, 8];
   const starts = [];
   durations.reduce((a, d, i) => { starts[i] = a; return a + d; }, 0);
   const TOTAL = durations.reduce((a, b) => a + b, 0);
@@ -55,6 +56,83 @@
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function ease(p) { return 1 - Math.pow(1 - clamp(p, 0, 1), 3); }
+
+  // ---- 程序化音效（与 src/core/audio.ts 同思路，内联供录制用）----
+  // 音频随录制时间轴触发（不是墙钟），保证音画同步；音频轨混入 MediaStream。
+  let audioCtx = null, audioDest = null, audioMaster = null;
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      audioCtx = new AudioContext();
+      audioMaster = audioCtx.createGain();
+      audioMaster.gain.value = 0.5;
+      audioDest = audioCtx.createMediaStreamDestination();
+      audioMaster.connect(audioDest);
+      audioMaster.connect(audioCtx.destination);
+    } catch { audioCtx = null; }
+  }
+  function tone(freq, dur, type, amp, delay) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const at = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator(), env = audioCtx.createGain();
+    osc.type = type || 'sine'; osc.frequency.value = freq;
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(amp || 0.3, at + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(env); env.connect(audioMaster);
+    osc.start(at); osc.stop(at + dur + 0.02);
+  }
+  function sweep(from, to, dur, type, amp) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const at = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), env = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + dur);
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(amp || 0.35, at + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(env); env.connect(audioMaster);
+    osc.start(at); osc.stop(at + dur + 0.02);
+  }
+  function noise(dur, amp) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const at = audioCtx.currentTime;
+    const len = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = audioCtx.createBufferSource(), env = audioCtx.createGain();
+    src.buffer = buf;
+    env.gain.setValueAtTime(amp || 0.25, at);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(env); env.connect(audioMaster);
+    src.start(at); src.stop(at + dur);
+  }
+  // 9 个分镜的开场音效：开场/规模/引擎/界面/演示/少体/演化/工程/片尾
+  const SCENE_SOUNDS = [
+    () => { tone(523, .18, 'sine', .3); tone(659, .2, 'sine', .28, .12); tone(784, .26, 'sine', .26, .24); },
+    () => sweep(300, 1200, .5, 'triangle', .3),
+    () => { tone(440, .12, 'square', .18); tone(554, .12, 'square', .18, .16); tone(659, .16, 'square', .18, .32); },
+    () => tone(720, .1, 'sine', .22),
+    () => { sweep(400, 900, .35, 'sine', .3); noise(.15, .12); },
+    () => { tone(880, .1, 'sine', .25); tone(1174, .14, 'sine', .2, .1); },
+    () => { sweep(1400, 70, .55, 'sawtooth', .4); noise(.5, .28); },
+    () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .15, 'triangle', .24, i * .08)); },
+    // 9: onboard 教程音
+    () => { [440, 554, 659, 880].forEach((f, i) => tone(f, .14, 'triangle', .26, i * .09)); },
+    // 10: 片尾
+    () => { [784, 659, 523].forEach((f, i) => tone(f, .2, 'sine', .28, i * .16)); },
+  ];
+  let lastSoundScene = -1;
+  function playSceneSound(idx, t) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    // 每个分镜开场后 0.25 秒触发；seek/回放时按 idx 变化去重
+    if (idx !== lastSoundScene && t - starts[idx] >= 0.25 && t - starts[idx] < 0.6) {
+      lastSoundScene = idx;
+      SCENE_SOUNDS[idx]?.();
+    }
+  }
 
   function sceneAlpha(t, i) {
     const s = starts[i], d = durations[i];
@@ -384,7 +462,60 @@
     ctx.restore();
   }
 
-  const draws = [s1, s2, s3, s4, sDemo, s5, s6, s7, s8];
+  /** 第 10 镜：新手教程 + 音效 + 登录 —— 怎么上手。 */
+  function sOnboard(t, p) {
+    ctx.save(); ctx.globalAlpha = sceneAlpha(t, 9);
+    const x = 100;
+    eyebrow('GET STARTED IN 3 STEPS', 235);
+    text('三步上手', x, 300, 52, INK, 'left', 680);
+    text('还有声音与开发者模式', x, 362, 20, BLUE, 'left');
+
+    const steps = [
+      ['1', '跟随新手教程', '首次打开自动弹出 7 步引导，点色带选恒星、载入预设'],
+      ['2', '听声音看演化', '开启 🔊 音效：超新星爆发、并合、相位推进都有声音'],
+      ['3', '登录开发者', 'admin / adminpassword 解锁采样上限等控制权'],
+    ];
+    steps.forEach(([n, k, v], i) => {
+      const y = 430 + i * 96;
+      const a = ease((p - 0.3 - i * 0.55) / 0.7);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(94,234,212,.1)';
+      ctx.strokeStyle = 'rgba(94,234,212,.35)';
+      ctx.lineWidth = 1;
+      roundRect(x, y - 24, 700, 72, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = CYAN; ctx.beginPath(); ctx.arc(x + 34, y + 12, 18, 0, 6.28); ctx.fill();
+      text(n, x + 34, y + 12, 18, '#062018', 'center', 700, MONO);
+      text(k, x + 68, y - 2, 21, INK, 'left', 650);
+      text(v, x + 68, y + 26, 13, DIM, 'left', 400, FONT);
+      ctx.restore();
+    });
+
+    // 右侧小卡片：教程截图意象
+    ctx.save(); ctx.globalAlpha = ease((p - 1.2) / 0.8);
+    const bx = 860, by = 300, bw = 480, bh = 300;
+    ctx.fillStyle = 'rgba(13,20,34,.92)'; ctx.strokeStyle = 'rgba(125,211,252,.4)';
+    roundRect(bx, by, bw, bh, 14); ctx.fill(); ctx.stroke();
+    text('★ 新手教程', bx + 24, by + 36, 19, CYAN, 'left', 650);
+    text('① 画布与相机', bx + 28, by + 84, 16, INK, 'left');
+    text('② 一键载入场景', bx + 28, by + 130, 16, INK, 'left');
+    text('③ 恒星演化时间轴', bx + 28, by + 176, 16, INK, 'left');
+    text('④ 快捷键与 HUD', bx + 28, by + 222, 16, INK, 'left');
+    text('⑤ 开始探索', bx + 28, by + 268, 16, BLUE, 'left');
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const draws = [s1, s2, s3, s4, sDemo, s5, s6, s7, sOnboard, s8];
 
   function render(t) {
     background(t);
@@ -408,6 +539,11 @@
     }
     last = now;
     render(current);
+    if (recorder?.state === 'recording') {
+      let idx = 0;
+      for (let i = 0; i < starts.length; i++) if (current >= starts[i]) idx = i;
+      playSceneSound(idx, current);
+    }
     requestAnimationFrame(loop);
   }
 
@@ -426,10 +562,16 @@
         mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
       }
       this.mime = mime;
+      // 初始化程序化音频并把音频轨混入录制流（MP4 含音轨）
+      initAudio();
+      if (audioCtx?.state === 'suspended') void audioCtx.resume();
       const stream = canvas.captureStream(30);
+      if (audioDest) for (const track of audioDest.stream.getAudioTracks()) stream.addTrack(track);
+      lastSoundScene = -1;
       recorder = new MediaRecorder(stream, {
         mimeType: mime,
         videoBitsPerSecond: 6_000_000,
+        ...(audioDest ? { audioBitsPerSecond: 128_000 } : {}),
       });
       recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       recorder.onstop = () => {

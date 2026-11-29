@@ -45,6 +45,8 @@ import { CollabPanel } from './collab-panel';
 import { AuthClient } from '../net/auth';
 import { LoginPanel } from './login-panel';
 import { el } from './widgets';
+import { SoundEngine } from '../core/audio';
+import { Tutorial } from './tutorial';
 
 class App {
   private renderer: Renderer;
@@ -87,6 +89,9 @@ class App {
   private auth = new AuthClient();
   private loginPanel!: LoginPanel;
   private devBadge!: HTMLElement;
+  private sound = new SoundEngine();
+  private tutorial!: Tutorial;
+  private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
   private stepBtn = document.getElementById('btn-step') as HTMLButtonElement;
@@ -101,6 +106,14 @@ class App {
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
     this.client = new PhysicsClient();
+
+    // 音效：首次用户手势解锁 AudioContext；按钮类元素点按给轻提示音
+    const unlockAudio = () => this.sound.unlock();
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('button, .chip, .badge--help')) this.sound.play('click');
+    });
 
     this.panel = new ControlPanel(this.panelBody, {
       onApply: () => this.apply(),
@@ -186,7 +199,12 @@ class App {
         }
       }
     };
-    this.client.onEvents = (items) => this.panel.pushEvents(items);
+    this.client.onEvents = (items) => {
+      this.panel.pushEvents(items);
+      // 演化音效：超新星最响，其他相位推进用柔和提示；限流避免事件风暴刷音
+      if (items.some((e) => /超新星|Supernova/.test(e.text))) this.sound.play('supernova');
+      else if (items.length) this.sound.play('phase');
+    };
     this.client.onMetrics = (sample) => this.panel.metricsPanel.push(sample);
     this.client.onPerf = (sample) => this.panel.perfPanel.update(sample);
     this.client.onTrail = (t) => this.downloadTrailCsv(t);
@@ -235,6 +253,26 @@ class App {
     const topMeta = document.querySelector('.topbar-meta');
     if (topMeta) {
       this.loginPanel = new LoginPanel(topMeta as HTMLElement, this.auth, (auth) => this.onAuthChanged(auth));
+      // 音效开关（🔊/🔇）与教程重开（?）
+      const soundBtn = el('button', 'badge badge--help', this.sound.enabled ? '🔊 音效' : '🔇 静音');
+      soundBtn.type = 'button';
+      soundBtn.id = 'btn-sound';
+      soundBtn.addEventListener('click', () => {
+        this.sound.setEnabled(!this.sound.enabled);
+        soundBtn.textContent = this.sound.enabled ? '🔊 音效' : '🔇 静音';
+        if (this.sound.enabled) this.sound.play('click');
+      });
+      const tutorialBtn = el('button', 'badge badge--help', '? 教程');
+      tutorialBtn.type = 'button';
+      tutorialBtn.id = 'btn-tutorial';
+      tutorialBtn.addEventListener('click', () => this.tutorial.start());
+      topMeta.append(soundBtn, tutorialBtn);
+    }
+
+    // 新手教程：首次打开自动出现
+    this.tutorial = new Tutorial(() => this.sound.play('success'));
+    if (Tutorial.shouldAutoStart()) {
+      window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
     }
 
     const host: EnhancedHost = {
@@ -271,6 +309,7 @@ class App {
         x: w.x, y: w.y, z: cfg.dimensions === 3 ? w.z : 0,
         vx: 0, vy: 0, vz: 0, mass: cfg.init.massMax || 1,
       }]);
+      this.sound.play('create');
       this.toast('触屏：已在长按位置创建静止天体');
     });
     this.recorder = new Recorder(canvas);
@@ -1142,6 +1181,8 @@ class App {
   }
 
   private toast(message: string, level: 'info' | 'warn' | 'critical' | 'ok' = 'info', ttl = 4200): void {
+    if (level === 'ok') this.sound.play('success');
+    else if (level === 'critical') this.sound.play('error');
     const host = document.getElementById('toast-host');
     if (!host) return;
     const node = document.createElement('div');
@@ -1199,6 +1240,11 @@ class App {
               this.camera.cx = px; this.camera.cy = py;
             }
           }
+        }
+        // 并合音效：只在 merged 增长时触发一次
+        if (this.diagnostics && this.diagnostics.merged > this.lastMerged) {
+          this.lastMerged = this.diagnostics.merged;
+          this.sound.play('merge');
         }
         // C3：质心参考系（仅视图）
         if (this.camera.comReference && this.diagnostics) {

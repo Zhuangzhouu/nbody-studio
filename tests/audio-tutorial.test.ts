@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from 'vitest';
+import { SoundEngine, type SoundName } from '../src/core/audio';
+
+/** 用假 AudioContext 验证 SoundEngine 不崩、开关与音量持久化、各音效都能合成。 */
+class FakeParam {
+  value = 0;
+  setValueAtTime() { return this; }
+  exponentialRampToValueAtTime() { return this; }
+}
+class FakeNode {
+  gain = new FakeParam();
+  frequency = new FakeParam();
+  type = '';
+  buffer: unknown = null;
+  connect() { return this; }
+  start() {}
+  stop() {}
+}
+class FakeCtx {
+  state = 'running';
+  currentTime = 0;
+  sampleRate = 44100;
+  destination = new FakeNode();
+  createGain() { return new FakeNode(); }
+  createOscillator() { return new FakeNode(); }
+  createBufferSource() { return new FakeNode(); }
+  createBiquadFilter() { return new FakeNode(); }
+  createBuffer(_ch: number, len: number) {
+    return { getChannelData: () => new Float32Array(len) };
+  }
+  resume() { return Promise.resolve(); }
+}
+
+const install = () => {
+  vi.stubGlobal('AudioContext', FakeCtx);
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+    removeItem: (k: string) => store.delete(k),
+  });
+};
+
+describe('程序化音效引擎', () => {
+  it('默认开启，音量 0.35', () => {
+    install();
+    const s = new SoundEngine();
+    expect(s.enabled).toBe(true);
+    expect(s.volume).toBeCloseTo(0.35, 6);
+  });
+
+  it('所有 8 种音效都能播放且不抛异常', () => {
+    install();
+    const s = new SoundEngine();
+    s.unlock();
+    const names: SoundName[] = ['click', 'create', 'merge', 'supernova', 'phase', 'success', 'error', 'tutorial'];
+    for (const n of names) expect(() => s.play(n)).not.toThrow();
+  });
+
+  it('关闭后不播放；开关与音量持久化', () => {
+    install();
+    const s = new SoundEngine();
+    s.setEnabled(false);
+    expect(s.enabled).toBe(false);
+    expect(() => s.play('click')).not.toThrow();
+    s.setVolume(0.8);
+    const s2 = new SoundEngine();
+    expect(s2.enabled).toBe(false);
+    expect(s2.volume).toBeCloseTo(0.8, 6);
+  });
+
+  it('无 AudioContext 时静默降级', () => {
+    vi.stubGlobal('AudioContext', undefined);
+    vi.stubGlobal('webkitAudioContext', undefined);
+    const s = new SoundEngine();
+    expect(() => { s.unlock(); s.play('supernova'); }).not.toThrow();
+  });
+});

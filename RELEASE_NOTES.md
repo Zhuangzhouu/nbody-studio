@@ -1,20 +1,36 @@
-# N-Body Studio v3.3.0
+# N-Body Studio v4.0.0
 
 浏览器内的 2D/3D N 体引力模拟器。**TypeScript + Vite + WebGL2 + Web Worker，零运行时依赖**。
 物理计算在 Worker 中完成，主线程只负责渲染与交互。
 
-> 当前版本 v3.3.0（2026-11-28）。本文件与 `package.json`、`README.md` 保持同步。
-> v2.8.0 的 Windows 安装包仍是最新桌面构建；v3.x 为功能与工程增强，桌面打包沿用同一份 `dist/`。
+> 当前版本 **v4.0.0**（2026-11-29）。本文件与 `package.json`、`README.md` 保持同步。
+> v4 是大版本：新增音效、新手教程、开发者登录、完整恒星演化谱系与假想星演化。
+> Windows 安装包与源码版本一致，见下方下载表。
+
+## v4.0.0 大版本亮点
+
+| 功能 | 说明 |
+|---|---|
+| **程序化音效** | Web Audio 合成：按钮点击、创建天体、并合、超新星、相位推进、成功/错误；顶栏 🔊 开关，设置持久化 |
+| **新手教程** | 首次打开自动弹出的 7 步引导，高亮真实 UI 元素；可跳过、可从顶栏重开 |
+| **开发者登录** | `admin / adminpassword`，本地 scrypt+HMAC 服务（`npm run auth`），解锁控制台与采样上限 |
+| **恒星演化时间轴** | 完整阶段谱系（原恒星→MS→RGB/HB/AGB→遗骸 / RSG→蓝回圈→WR→SN），OBAFGKM 色带 + HR 轨迹 |
+| **假想星演化** | 6 颗特殊天体按自身相位着色演化（紫矮星显紫色）+ 四类筛选 |
+| **元素比例** | 金属丰度 Z 滑块，贯穿主序寿命/温度/星风物理 |
+| **二三体预设** | 从 10 个增至 18 个，含 Butterfly I、欧拉共线、双星椭圆等 |
+| **宣传片** | 含使用方法与音效的 MP4，可直接发群 |
 
 ## 下载
 
 | 文件 | 位置 | 说明 |
 |---|---|---|
-| `NBodyStudio-3.3.0-setup.exe`（74 MB，推荐） | `dist-packages/` | Windows NSIS 安装版，与源码 v3.3.0 对齐（含边界修复） |
+| `NBodyStudio-4.0.0-setup.exe`（74 MB，**推荐**） | Releases / `dist-packages/` | Windows NSIS 安装版，v4 大版本（音效/教程/登录/完整演化） |
+| `nbody-studio-v4-promo.mp4`（13 MB，**发群首选**） | `showcase/` / Releases | 77 秒 H.264 **含音轨**，含使用方法与音效演示 |
+| `NBodyStudio-3.3.0-setup.exe`（74 MB） | `dist-packages/` | v3.3 历史安装版 |
 | `NBodyStudio-2.8.0-setup.exe`（73 MB） | Releases / `dist-packages/` | 历史安装版，可选安装目录、创建桌面与开始菜单快捷方式 |
 | `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | Releases / `dist-packages/` | Windows 便携绿色版，解压即用、无需安装 |
 | `NBodyStudio-3.3.0-linux-x64.tar.gz` | `dist-packages/` | Linux x64 绿色版，解压运行 |
-| `nbody-studio-promo.mp4`（约 11 MB） | `showcase/` | 70 秒宣传片（H.264），可直接发群 |
+| `nbody-studio-promo.mp4`（约 11 MB） | `showcase/` | v3 旧版宣传片（无音轨），归档保留 |
 | `使用说明.txt` | `dist-packages/` | 便携版启动与常见问题 |
 
 公开仓库：`https://github.com/Zhuangzhouu/nbody-studio`（Public，可直接下载）。
@@ -58,7 +74,7 @@
 - **安全防护**：分享 hash 长度闸（16K）、配置文本 12 MB / 导入 24 MB 上限、
   gzip 解压体积与 JSON 深度 64 层防护、250 ms 限流器、30 s Worker 看门狗、单消息 1 MB 上限。
 - **工程**：JSON 完整配置（gzip / 流式分块）、URL 分享、MP4 / WebM 录制、
-  撤销重做、性能面板、诊断 CSV 导出、**325 项测试（39 个测试文件）**。
+  撤销重做、性能面板、诊断 CSV 导出、**329 项测试（36 个测试文件）**。
 
 ## 性能参考
 
@@ -74,7 +90,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 325 项测试（39 个文件）
+npm test           # 329 项测试（36 个文件）
 npm run build      # 类型检查 + 生产构建
 npm run collab     # 可选：多人协作中继服务
 ```
@@ -108,4 +124,4 @@ npm run collab     # 可选：多人协作中继服务
 | v3.3.0 · 假想星演化 | 6 颗特殊/假想星改为多相位演化 + 四类筛选（矮星/简并/致密/奇异），点击以代理质量真正载入模拟；新增 6 个二体/三体预设（共 18 个）；37 项浏览器验收全过 |
 | v3.3.0 · bug 修复 | Butterfly I 步长 0.002→0.0005（原会飞散）；假想星相位事件打点 + 物理时间映射；切回真实星清除高亮；Z 变化重算代理寿命；39 项浏览器验收全过 |
 | v3.3.0 · 演化可见 | 修复单体/假想星演化时颜色大小不变：自动切恒星光谱配色（渲染层只读 starTypes），同步下拉框并推送 view；40 项浏览器验收全过 |
-| v3.3.0 · 登录与假想色 | 开发者登录（admin/adminpassword，本地 scrypt+HMAC 服务）+ 解锁控制台；假想星按自身相位着色（紫矮星紫色）；9 项登录浏览器验收 + 3 项认证服务测试；325 项测试 |
+| v3.3.0 · 登录与假想色 | 开发者登录（admin/adminpassword，本地 scrypt+HMAC 服务）+ 解锁控制台；假想星按自身相位着色（紫矮星紫色）；9 项登录浏览器验收 + 3 项认证服务测试；329 项测试 |

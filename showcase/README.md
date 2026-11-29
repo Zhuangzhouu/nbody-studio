@@ -6,7 +6,8 @@
 |---|---|---|
 | `index.html` | **交互版**：CSS 动画分镜，可播放/暂停/跳转章节 | 浏览器直接打开，或经 dev server 访问 `http://localhost:5173/showcase/` |
 | `canvas.html` | **录制源**：Canvas 渲染版，与交互版画面一致 | 供 `tools/record-canvas.mjs` 录制使用 |
-| `nbody-studio-promo.mp4` | **推荐成片**：H.264，1440×810，约 70 秒，11 MB | 微信/QQ/任意播放器，**发群首选** |
+| `nbody-studio-v4-promo.mp4` | **v4 推荐成片**：H.264 + 音轨，1440×810，约 80 秒，含使用方法与音效 | 微信/QQ/任意播放器，**发群首选** |
+| `nbody-studio-promo.mp4` | v3 旧版成片（无音轨、无教程镜） | 归档保留 |
 | `nbody-studio-promo.webm` | 备用成片：VP9，1440×810，约 70 秒，39 MB | 支持 WebM 的浏览器 |
 
 ## 分镜

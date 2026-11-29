@@ -1,7 +1,10 @@
-# N-Body Studio v2 · 2D/3D 多星引力模拟 + 完整 JSON 配置
+# N-Body Studio v4 · 2D/3D 多星引力模拟 + 恒星演化 + 开发者模式
 
 浏览器内运行的 N 体引力模拟器。**TypeScript + Vite + WebGL2 + Web Worker**，零运行时依赖。
 物理计算在 Worker 中完成，主线程只负责渲染与交互。
+
+**v4.0.0 新增**：程序化音效、7 步新手教程、含使用方法和音效的宣传片、开发者登录与更多控制权、
+恒星完整阶段谱系（含蓝回圈）与假想星演化、OBAFGKM 光谱色带与 HR 轨迹、18 个二三体预设。
 
 v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引力参数（μ/G）、碰撞半径完整可配**、
 **完整模拟设置的 JSON 导入导出（含 gzip 与流式解析）**。
@@ -48,7 +51,8 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 - **单体演化模式**：选质量（0.5–60 M☉）→ 点「▶ 开始单体演化」，载入一颗恒星并用
   `dt ≈ t_MS/400` 让整条生命线约 400 步走完，肉眼可见超新星与遗骸。
 - **两个新三体预设**：毕达哥拉斯三体（3:4:5 静止释放的经典混沌解，质心已归零）、层级三体（内双星 + 远处第三星，长期稳定）。
-- 浏览器验收：`node tools/verify-evolution-ui.mjs`（11/11 通过，控制台零报错）。
+- 浏览器验收：`verify-evolution-ui.mjs`（40/40）、`verify-onboarding.mjs`（12/12）、
+  `verify-auth.mjs`（9/9），均控制台零报错。
 
 ---
 
@@ -86,7 +90,8 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 
 | 文件 | 说明 |
 |---|---|
-| `NBodyStudio-3.3.0-setup.exe`（74 MB，推荐） | NSIS 安装版，与源码版本对齐 |
+| `NBodyStudio-4.0.0-setup.exe`（74 MB，**推荐**） | NSIS 安装版，v4 大版本（音效/教程/登录/完整演化） |
+| `NBodyStudio-3.3.0-setup.exe`（74 MB） | v3.3 历史安装版 |
 | `NBodyStudio-2.8.0-setup.exe`（73 MB） | 历史安装版，可选安装目录、创建桌面/开始菜单快捷方式 |
 | `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | 便携绿色版，解压即用、无需安装 |
 | `NBodyStudio-3.3.0-linux-x64.tar.gz` | Linux x64 绿色版，解压运行 |
@@ -120,7 +125,8 @@ cd android && ./gradlew assembleDebug
 
 ### 宣传片
 
-`showcase/nbody-studio-promo.mp4`（H.264，约 70 秒，11 MB）可直接发群；
+`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，13 MB，含使用方法与音效演示）可直接发群；
+`showcase/nbody-studio-promo.mp4` 是 v3 旧版（无音轨）。
 `showcase/index.html` 为可交互版本。详见 [`showcase/README.md`](showcase/README.md)。
 
 ---
@@ -136,7 +142,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 325 项单元测试（39 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 329 项单元测试（36 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -546,7 +552,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  325 项测试（39 个文件）
+tests/                  329 项测试（36 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -554,7 +560,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **325 项单元测试全部通过**（39 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **329 项单元测试全部通过**（36 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
