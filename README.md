@@ -1,7 +1,15 @@
 # N-Body Studio v4 · 2D/3D 多星引力模拟 + 恒星演化 + 开发者模式
 
+[![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
+[![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
+[![Tests](https://img.shields.io/badge/tests-339%20passed-brightgreen.svg)](tests/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
+
 浏览器内运行的 N 体引力模拟器。**TypeScript + Vite + WebGL2 + Web Worker**，零运行时依赖。
 物理计算在 Worker 中完成，主线程只负责渲染与交互。
+一个数百万天体的重力沙盒：直接在浏览器里跑 2D/3D 引力模拟、看恒星从主序走到黑洞，零安装、零依赖。
 
 **v4.0.0 新增**：程序化音效、7 步新手教程、含使用方法和音效的宣传片、开发者登录与更多控制权、
 恒星完整阶段谱系（含蓝回圈）与假想星演化、OBAFGKM 光谱色带与 HR 轨迹、18 个二三体预设。
