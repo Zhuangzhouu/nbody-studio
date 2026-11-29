@@ -37,6 +37,8 @@ jobs:
           cp showcase/index.html showcase/canvas.html showcase/README.md dist/showcase/
           cp -r showcase/assets dist/showcase/assets
           cp showcase/nbody-studio-v4-promo.mp4 dist/showcase/
+          mkdir -p dist/shots2
+          cp shots2/nbody-demo.gif dist/shots2/
           touch dist/.nojekyll
           echo "site size: $(du -sh dist | cut -f1)"
 
