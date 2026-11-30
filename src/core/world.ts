@@ -661,9 +661,9 @@ export class World {
     const target = p.dtSafety * tau;
     const dtMin = p.dt / 64;
     const raw = Math.min(p.dt, Math.max(dtMin, target));
-    // 平滑：相邻步变化 < 4 倍
+    // 平滑：相邻步变化限制在 4 倍以内（原表达式两分支都返回 raw，是空操作）
     const prev = this.dtEff > 0 ? this.dtEff : p.dt;
-    return Math.min(raw, prev * 4) > prev / 4 ? Math.max(raw, prev / 4) : raw;
+    return Math.min(Math.max(raw, prev / 4), prev * 4);
   }
 
   /** A1：运行时增量插入天体，不重建世界。 */
@@ -711,19 +711,9 @@ export class World {
     // 快照索引 → 实际 SoA 索引：用 renderStride 映射
     const actual = Math.min(b.n - 1, index * this.strategy.renderStride);
     const last = b.n - 1;
-    if (actual !== last) {
-      b.mass[actual] = b.mass[last];
-      b.grav[actual] = b.grav[last];
-      b.x[actual] = b.x[last];
-      b.y[actual] = b.y[last];
-      b.z[actual] = b.z[last];
-      b.vx[actual] = b.vx[last];
-      b.vy[actual] = b.vy[last];
-      b.vz[actual] = b.vz[last];
-      b.radius[actual] = b.radius[last];
-      b.explicitRadius[actual] = b.explicitRadius[last];
-    }
-    b.n = last;
+    // 复用 BodySet.swapRemove：它还搬运 starType/birthMyr/lifespanMyr/evolvesFlag/
+    // phaseAppliedMyr/ax/ay/az，手写副本会漏掉恒星字段导致幸存体被错误演化
+    b.swapRemove(actual);
     b.requested = Math.max(1, b.requested - 1);
     this.strategy = resolveStrategy(b.requested, this.physics, this.view);
     this.accelReady = false;

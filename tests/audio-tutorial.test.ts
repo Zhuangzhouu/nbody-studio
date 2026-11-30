@@ -134,3 +134,42 @@ describe('宣传片播放器（防“打开只有一张静态图”回归）', (
     expect(src).toContain('<div class="pc-controls"');
   });
 });
+
+describe('移动端交互回归', () => {
+  it('录制脚本自动探测 dev server，不写死端口', () => {
+    const script = readFileSync(new URL('../tools/record-v4-mp4.mjs', import.meta.url), 'utf8');
+    expect(script).toContain('findDevServer');
+    expect(script).not.toContain("'http://localhost:5174/showcase/canvas.html'");
+  });
+
+  it('触屏长按取消逻辑在节流之前，避免滑动误创建', () => {
+    const src = readFileSync(new URL('../src/ui/app-enhanced.ts', import.meta.url), 'utf8');
+    const cancel = src.indexOf('位移超过 10px 视为相机手势');
+    const throttle = src.indexOf('抖动抑制');
+    expect(cancel).toBeGreaterThan(0);
+    expect(throttle).toBeGreaterThan(0);
+    expect(cancel).toBeLessThan(throttle);
+  });
+
+  it('窄屏 HUD 下移到顶栏下方，不与换行顶栏重叠', () => {
+    const css = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'utf8');
+    expect(css).toContain('top: 100px');
+    expect(css).toContain('顶栏在窄屏换行后高约 91px');
+  });
+});
+
+describe('HUD 与教程文案回归', () => {
+  it('HUD 倍速字段随 speed 参数更新', () => {
+    const hud = readFileSync(new URL('../src/ui/hud.ts', import.meta.url), 'utf8');
+    expect(hud).toContain('speed = 1,');
+    expect(hud).toContain('this.speed.textContent = `${speed.toFixed(2)}×`');
+    const app = readFileSync(new URL('../src/ui/app.ts', import.meta.url), 'utf8');
+    expect(app).toContain('this.currentConfig().stellar, this.playing, this.speed)');
+  });
+
+  it('教程步数文案与实际 7 步一致', () => {
+    const src = readFileSync(new URL('../src/ui/tutorial.ts', import.meta.url), 'utf8');
+    expect(src).toContain('这个教程用 7 步带你上手');
+    expect(src).not.toContain('这个教程用 6 步');
+  });
+});

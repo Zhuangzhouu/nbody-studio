@@ -118,8 +118,10 @@ export function resolveCollisions(
             b.lifespanMyr[i] = 0; // 简化：重算由演化模块负责
           }
         }
-        radius[i] = Math.cbrt(radius[i] ** 3 + radius[j] ** 3);
-        b.explicitRadius[i] = 1;
+        // G4：BH 吸积时幸存者可能是 j，半径必须写到 survivor 而非固定 i
+        radius[survivor] = Math.cbrt(radius[i] ** 3 + radius[j] ** 3);
+        b.explicitRadius[survivor] = 1;
+        radius[absorbed] = 0;
         merges++;
         break; // i 已被合并并移动，重新从下一对开始
       }

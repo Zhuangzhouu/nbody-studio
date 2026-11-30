@@ -114,6 +114,21 @@ export function windMetallicityFactor(z: number): number {
   return Math.pow(ratio, 0.7);
 }
 
+/**
+ * 金属丰度 Z → 恒星参数缩放（唯一真源，时间轴与物理内核共用）：
+ *  - 不透明度 ↑ → 主序寿命略缩短：t_MS ∝ (Z/Z☉)^-0.15
+ *  - 金属线冷却 ↑ → 表面温度略降：T ∝ (Z/Z☉)^-0.03
+ *  - 星风由金属线驱动：质量损失 ∝ (Z/Z☉)^0.7
+ */
+export function metallicityFactors(z: number): { life: number; temp: number; wind: number } {
+  const ratio = Math.max(1e-4, Math.min(10, z / SOLAR_METALLICITY));
+  return {
+    life: Math.pow(ratio, -0.15),
+    temp: Math.pow(ratio, -0.03),
+    wind: Math.pow(ratio, 0.7),
+  };
+}
+
 /** 主序寿命 t_MS = 10000 · M^(-2.5) Myr。 */
 export function mainSequenceLifespan(massPhys: number): number {
   if (!(massPhys > 0)) return Infinity;

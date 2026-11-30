@@ -25,12 +25,18 @@ export class MultipoleSolver implements ForceSolver {
   private k = 4;
   private nodeChild = new Int32Array(0);
   private nodeMass = new Float64Array(0);
+  /** Σ|gravMass|：有符号质量抵消时四极展开不再可靠，用于门控远场接受。 */
+  private nodeAbsMass = new Float64Array(0);
   private nodeCx = new Float64Array(0);
   private nodeCy = new Float64Array(0);
   private nodeCz = new Float64Array(0);
   private nodeSX = new Float64Array(0);
   private nodeSY = new Float64Array(0);
   private nodeSZ = new Float64Array(0);
+  /** 相对几何中心的有符号一阶质量矩，质心 = 几何中心 + 矩/总质量。 */
+  private nodeMX = new Float64Array(0);
+  private nodeMY = new Float64Array(0);
+  private nodeMZ = new Float64Array(0);
   private nodeHead = new Int32Array(0);
   private bodyNext = new Int32Array(0);
   private stack = new Int32Array(16384);
@@ -65,10 +71,10 @@ export class MultipoleSolver implements ForceSolver {
     this.lastTheta = p.theta;
     this.ensureCapacity(Math.max(b.n, 1));
     if (this.bodyLeaf.length < b.n) {
-      const cap = Math.ceil(b.n * 1.5) + 64;
-      this.bodyLeaf = new Int32Array(cap);
-      this.ancestorMark = new Uint8Array(cap);
+      this.bodyLeaf = new Int32Array(Math.ceil(b.n * 1.5) + 64);
     }
+    // 祖先标记按节点索引寻址，必须覆盖整个节点池
+    if (this.ancestorMark.length < this.cap) this.ancestorMark = new Uint8Array(this.cap);
     this.build(b);
     this.traverse(b, p);
   }
@@ -94,13 +100,20 @@ export class MultipoleSolver implements ForceSolver {
     if (old) child.set(this.nodeChild.subarray(0, old * this.k));
     this.nodeChild = child;
     this.nodeMass = f(this.nodeMass);
+    this.nodeAbsMass = f(this.nodeAbsMass);
     this.nodeCx = f(this.nodeCx); this.nodeCy = f(this.nodeCy); this.nodeCz = f(this.nodeCz);
     this.nodeSX = f(this.nodeSX); this.nodeSY = f(this.nodeSY); this.nodeSZ = f(this.nodeSZ);
+    this.nodeMX = f(this.nodeMX); this.nodeMY = f(this.nodeMY); this.nodeMZ = f(this.nodeMZ);
     this.qxx = f(this.qxx); this.qyy = f(this.qyy); this.qzz = f(this.qzz);
     this.qxy = f(this.qxy); this.qxz = f(this.qxz); this.qyz = f(this.qyz);
     this.nodeHead = u(this.nodeHead, -1);
     this.bodyNext = u(this.bodyNext, -1);
     this.nodeParent = u(this.nodeParent, -1);
+    if (this.ancestorMark.length < need) {
+      const mark = new Uint8Array(need);
+      mark.set(this.ancestorMark.subarray(0, old));
+      this.ancestorMark = mark;
+    }
   }
 
   private createNode(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, parent = -1): number {
@@ -109,41 +122,38 @@ export class MultipoleSolver implements ForceSolver {
     const base = idx * this.k;
     for (let q = 0; q < this.k; q++) this.nodeChild[base + q] = -1;
     this.nodeMass[idx] = 0;
+    this.nodeAbsMass[idx] = 0;
     this.nodeCx[idx] = cx; this.nodeCy[idx] = cy; this.nodeCz[idx] = cz;
     this.nodeSX[idx] = sx; this.nodeSY[idx] = sy; this.nodeSZ[idx] = sz;
+    this.nodeMX[idx] = 0; this.nodeMY[idx] = 0; this.nodeMZ[idx] = 0;
     this.nodeHead[idx] = -1;
+    this.nodeParent[idx] = parent;
     this.qxx[idx] = this.qyy[idx] = this.qzz[idx] = 0;
     this.qxy[idx] = this.qxz[idx] = this.qyz[idx] = 0;
     return idx;
   }
 
   /**
-   * 把质量 m 在位置 (px,py,pz) 累加到节点：质心增量更新，
-   * 二阶矩按平行轴定理 Q += M·m/(M+m)·d·dᵀ（d = 新粒子 - 旧质心）。
+   * 把有符号质量 m 累加到节点。nodeCx/Cy/Cz 始终是固定的几何中心；
+   * 一/二阶矩相对几何中心累加，遍历时再由平行轴定理换算出质心与四极矩，
+   * 避免有符号质量抵消时递推式奇异、质心漂出节点。
    */
   private accumulate(node: number, px: number, py: number, pz: number, m: number): void {
-    const M = this.nodeMass[node];
-    if (M <= 0) {
-      this.nodeMass[node] = m;
-      this.nodeCx[node] = px; this.nodeCy[node] = py; this.nodeCz[node] = pz;
-      return;
-    }
+    if (m === 0) return;
     const dx = px - this.nodeCx[node];
     const dy = py - this.nodeCy[node];
     const dz = pz - this.nodeCz[node];
-    const total = M + m;
-    const f = m / total;
-    this.nodeCx[node] += dx * f;
-    this.nodeCy[node] += dy * f;
-    this.nodeCz[node] += dz * f;
-    const w = (M * m) / total;
-    this.qxx[node] += w * dx * dx;
-    this.qyy[node] += w * dy * dy;
-    this.qzz[node] += w * dz * dz;
-    this.qxy[node] += w * dx * dy;
-    this.qxz[node] += w * dx * dz;
-    this.qyz[node] += w * dy * dz;
-    this.nodeMass[node] = total;
+    this.nodeMass[node] += m;
+    this.nodeAbsMass[node] += Math.abs(m);
+    this.nodeMX[node] += m * dx;
+    this.nodeMY[node] += m * dy;
+    this.nodeMZ[node] += m * dz;
+    this.qxx[node] += m * dx * dx;
+    this.qyy[node] += m * dy * dy;
+    this.qzz[node] += m * dz * dz;
+    this.qxy[node] += m * dx * dy;
+    this.qxz[node] += m * dx * dz;
+    this.qyz[node] += m * dy * dz;
   }
 
   private build(b: BodySet): void {
@@ -268,7 +278,8 @@ export class MultipoleSolver implements ForceSolver {
     const theta2 = (p.theta * 0.5) ** 2;
     const K = this.k;
     let stack = this.stack;
-    const child = this.nodeChild, nmass = this.nodeMass;
+    const child = this.nodeChild, nmass = this.nodeMass, nabsmass = this.nodeAbsMass;
+    const nmx = this.nodeMX, nmy = this.nodeMY, nmz = this.nodeMZ;
     const ncx = this.nodeCx, ncy = this.nodeCy, ncz = this.nodeCz;
     const nsizeX = this.nodeSX, nsizeY = this.nodeSY, nsizeZ = this.nodeSZ;
     const nhead = this.nodeHead, next = this.bodyNext;
@@ -278,6 +289,7 @@ export class MultipoleSolver implements ForceSolver {
     for (let i = 0; i < n; i++) {
       if (mass[i] <= 0) continue;
       const xi = x[i], yi = y[i], zi = useZ ? z[i] : 0;
+      const ratioI = b.gravRatio(i);
       let axi = 0, ayi = 0, azi = 0;
       // 标记 i 的祖先路径（含自身叶），遍历时 O(1) 排除自作用
       this.ancestorMark.fill(0, 0, this.nodeCount);
@@ -289,11 +301,17 @@ export class MultipoleSolver implements ForceSolver {
       while (sp > 0) {
         const node = stack[--sp];
         const m = nmass[node];
-        if (m <= 0) continue;
-
-        const dx = ncx[node] - xi;
-        const dy = ncy[node] - yi;
-        const dz = useZ ? ncz[node] - zi : 0;
+        // m 可为负或 0；不能据此跳过整棵子树，叶内天体仍需求近场力
+        let ux = 0, uy = 0, uz = 0;
+        if (m !== 0) {
+          const hx = nsizeX[node] * 0.5, hy = nsizeY[node] * 0.5, hz = nsizeZ[node] * 0.5;
+          ux = Math.max(-hx, Math.min(hx, nmx[node] / m));
+          uy = Math.max(-hy, Math.min(hy, nmy[node] / m));
+          uz = Math.max(-hz, Math.min(hz, nmz[node] / m));
+        }
+        const dx = ncx[node] + ux - xi;
+        const dy = ncy[node] + uy - yi;
+        const dz = useZ ? ncz[node] + uz - zi : 0;
         const d2 = dx * dx + dy * dy + dz * dz + eps2;
         const base = node * K;
 
@@ -302,7 +320,7 @@ export class MultipoleSolver implements ForceSolver {
           while (k !== -1) {
             if (k !== i) {
               const gmk = b.gravMass(k);
-              if (gmk > 0) {
+              if (gmk !== 0) {
                 const ddx = x[k] - xi, ddy = y[k] - yi, ddz = useZ ? z[k] - zi : 0;
                 const r2 = ddx * ddx + ddy * ddy + ddz * ddz;
                 const f = (G * gmk) / ((r2 + eps2) * Math.sqrt(r2 + eps2));
@@ -319,7 +337,9 @@ export class MultipoleSolver implements ForceSolver {
         const isAncestor = this.ancestorMark[node] !== 0;
 
         const s = Math.max(nsizeX[node], nsizeY[node], useZ ? nsizeZ[node] : 0);
-        if (!isAncestor && s * s < theta2 * d2) {
+        // 总质量为 0 或正负抵消严重时，净质量远小于绝对质量和，多极展开不可靠；
+        // 此时下钻退化为逐体精确求和，保证与 direct 同口径。
+        if (!isAncestor && m !== 0 && Math.abs(m) * 2 >= nabsmass[node] && s * s < theta2 * d2) {
           // 单极项（吸引，方向指向块质心）
           const invR = 1 / Math.sqrt(d2);
           const invR3 = invR / d2;
@@ -333,8 +353,13 @@ export class MultipoleSolver implements ForceSolver {
           if (u2 < 0.25) {
             // dx = 源质心 - 场点，与单极保持一致；四极张量 Q 关于质心
             const rx = dx, ry = dy, rz = useZ ? dz : 0;
-            const qx = this.qxx[node], qy = this.qyy[node], qz = this.qzz[node];
-            const qxy = this.qxy[node], qxz = this.qxz[node], qyz = this.qyz[node];
+            // 平行轴定理：关于质心的二阶矩 = 关于几何中心的二阶矩 − M·u·uᵀ
+            const qx = this.qxx[node] - m * ux * ux;
+            const qy = this.qyy[node] - m * uy * uy;
+            const qz = this.qzz[node] - m * uz * uz;
+            const qxy = this.qxy[node] - m * ux * uy;
+            const qxz = this.qxz[node] - m * ux * uz;
+            const qyz = this.qyz[node] - m * uy * uz;
             const tr = qx + qy + qz;
             const qrX = qx * rx + qxy * ry + qxz * rz;
             const qrY = qxy * rx + qy * ry + qyz * rz;
@@ -364,8 +389,8 @@ export class MultipoleSolver implements ForceSolver {
         }
       }
 
-      ax[i] = axi; ay[i] = ayi;
-      if (useZ) az[i] = azi;
+      ax[i] = axi * ratioI; ay[i] = ayi * ratioI;
+      if (useZ) az[i] = azi * ratioI;
     }
   }
 }

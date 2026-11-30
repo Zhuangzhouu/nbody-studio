@@ -11,7 +11,7 @@
 |---|---|---|
 | `NBodyStudio-4.0.0-setup.exe` | 74 MB | Windows 安装版 |
 | `NBodyStudio-3.3.0-linux-x64.tar.gz` | 98 MB | Linux x64 绿色版 |
-| `nbody-studio-v4-promo.mp4` | 12.5 MB | 77 秒宣传片（含音轨） |
+| `nbody-studio-v4-promo.mp4` | 12.3 MB | 77 秒宣传片（含音轨） |
 | `checksums.txt` | 839 B | SHA-256 校验清单 |
 
 合计约 184 MB。详细的上传步骤与分享文案见 `netdisk/quark-v4/README-分享说明.txt`。

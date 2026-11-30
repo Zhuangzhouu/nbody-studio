@@ -18,6 +18,7 @@ import {
   SPECTRAL_TABLE,
   SOLAR_METALLICITY,
   mainSequenceLifespan,
+  metallicityFactors,
   neverEvolves,
   spectralClass,
 } from './stellar';
@@ -136,20 +137,8 @@ function phaseSequence(mass: number, spectral: string): { specs: PhaseSpec[]; re
   return { specs: seq, remnant: 'blackHole' };
 }
 
-/**
- * 金属丰度对恒星的影响（简化物理，用于可视化）：
- *  - 不透明度 ↑ → 主序寿命略缩短：t_MS ∝ (Z/Z☉)^-0.15
- *  - 金属线冷却 ↑ → 表面温度略降：T ∝ (Z/Z☉)^-0.03
- *  - 星风由金属线驱动：质量损失 ∝ (Z/Z☉)^0.7（已在 world 层单独应用）
- */
-export function metallicityFactors(z: number): { life: number; temp: number; wind: number } {
-  const ratio = Math.max(1e-4, Math.min(10, z / SOLAR_METALLICITY));
-  return {
-    life: Math.pow(ratio, -0.15),
-    temp: Math.pow(ratio, -0.03),
-    wind: Math.pow(ratio, 0.7),
-  };
-}
+// 金属丰度因子真源已移至 stellar.ts，世界层与时间轴共用；此处重导出保持兼容。
+export { metallicityFactors } from './stellar';
 
 export function buildEvolutionTimeline(
   mass: number,

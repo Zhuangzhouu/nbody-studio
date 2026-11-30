@@ -22,15 +22,25 @@ export class BarnesHutSolver implements ForceSolver {
   private k = 4;
   private nodeChild = new Int32Array(0);
   private nodeMass = new Float64Array(0);
+  /** Σ|gravMass|：有符号质量相互抵消时，单极近似不再可靠，用于门控远场接受。 */
+  private nodeAbsMass = new Float64Array(0);
   private nodeCx = new Float64Array(0);
   private nodeCy = new Float64Array(0);
   private nodeCz = new Float64Array(0);
   private nodeSX = new Float64Array(0);
   private nodeSY = new Float64Array(0);
   private nodeSZ = new Float64Array(0);
+  /** 相对节点几何中心的有符号一阶质量矩（Σ m·δ），质心 = 几何中心 + 矩/总质量。 */
+  private nodeMX = new Float64Array(0);
+  private nodeMY = new Float64Array(0);
+  private nodeMZ = new Float64Array(0);
   private nodeHead = new Int32Array(0);
   private bodyNext = new Int32Array(0);
   private stack = new Int32Array(16384);
+  /** 父节点与叶归属：显式排除包含目标体的祖先节点，避免自作用。 */
+  private nodeParent = new Int32Array(0);
+  private bodyLeaf = new Int32Array(0);
+  private ancestorMark = new Uint8Array(0);
 
   private nodeCount = 0;
   private minSize = 1e-6;
@@ -49,6 +59,10 @@ export class BarnesHutSolver implements ForceSolver {
     }
     this.k = flat ? 4 : 8;
     this.ensureCapacity(Math.max(b.n, 1));
+    if (this.bodyLeaf.length < b.n) {
+      this.bodyLeaf = new Int32Array(Math.ceil(b.n * 1.5) + 64);
+    }
+    if (this.ancestorMark.length < this.cap) this.ancestorMark = new Uint8Array(this.cap);
     this.build(b);
     this.traverse(b, p);
   }
@@ -71,37 +85,57 @@ export class BarnesHutSolver implements ForceSolver {
 
     const child = new Int32Array(need * this.k);
     const mass = new Float64Array(need);
+    const absMass = new Float64Array(need);
     const cx = new Float64Array(need);
     const cy = new Float64Array(need);
     const cz = new Float64Array(need);
     const sx = new Float64Array(need);
     const sy = new Float64Array(need);
     const sz = new Float64Array(need);
+    const mx = new Float64Array(need);
+    const my = new Float64Array(need);
+    const mz = new Float64Array(need);
     const head = new Int32Array(need);
     const next = new Int32Array(need).fill(-1);
+    const parent = new Int32Array(need).fill(-1);
 
     if (oldCap > 0) {
       child.set(this.nodeChild.subarray(0, oldCap * this.k));
       mass.set(this.nodeMass.subarray(0, oldCap));
+      absMass.set(this.nodeAbsMass.subarray(0, oldCap));
       cx.set(this.nodeCx.subarray(0, oldCap));
       cy.set(this.nodeCy.subarray(0, oldCap));
       cz.set(this.nodeCz.subarray(0, oldCap));
       sx.set(this.nodeSX.subarray(0, oldCap));
       sy.set(this.nodeSY.subarray(0, oldCap));
       sz.set(this.nodeSZ.subarray(0, oldCap));
+      mx.set(this.nodeMX.subarray(0, oldCap));
+      my.set(this.nodeMY.subarray(0, oldCap));
+      mz.set(this.nodeMZ.subarray(0, oldCap));
       head.set(this.nodeHead.subarray(0, oldCap));
       next.set(this.bodyNext.subarray(0, oldCap));
+      parent.set(this.nodeParent.subarray(0, oldCap));
     }
     this.nodeChild = child;
     this.nodeMass = mass;
+    this.nodeAbsMass = absMass;
     this.nodeCx = cx;
     this.nodeCy = cy;
     this.nodeCz = cz;
     this.nodeSX = sx;
     this.nodeSY = sy;
     this.nodeSZ = sz;
+    this.nodeMX = mx;
+    this.nodeMY = my;
+    this.nodeMZ = mz;
     this.nodeHead = head;
     this.bodyNext = next;
+    this.nodeParent = parent;
+    if (this.ancestorMark.length < need) {
+      const mark = new Uint8Array(need);
+      mark.set(this.ancestorMark.subarray(0, oldCap));
+      this.ancestorMark = mark;
+    }
   }
 
   private createNode(
@@ -111,19 +145,25 @@ export class BarnesHutSolver implements ForceSolver {
     sx: number,
     sy: number,
     sz: number,
+    parent = -1,
   ): number {
     if (this.nodeCount >= this.cap) this.grow(Math.ceil(this.cap * 1.6) + 256);
     const idx = this.nodeCount++;
     const base = idx * this.k;
     for (let q = 0; q < this.k; q++) this.nodeChild[base + q] = -1;
     this.nodeMass[idx] = 0;
+    this.nodeAbsMass[idx] = 0;
     this.nodeCx[idx] = cx;
     this.nodeCy[idx] = cy;
     this.nodeCz[idx] = cz;
     this.nodeSX[idx] = sx;
     this.nodeSY[idx] = sy;
     this.nodeSZ[idx] = sz;
+    this.nodeMX[idx] = 0;
+    this.nodeMY[idx] = 0;
+    this.nodeMZ[idx] = 0;
     this.nodeHead[idx] = -1;
+    this.nodeParent[idx] = parent;
     return idx;
   }
 
@@ -163,12 +203,11 @@ export class BarnesHutSolver implements ForceSolver {
       if (mass[i] <= 0) continue;
       this.bodyNext[i] = -1;
       const gm = b.gravMass(i);
-      const total = this.nodeMass[0] + gm;
-      const f = gm / total;
-      this.nodeCx[0] += (x[i] - this.nodeCx[0]) * f;
-      this.nodeCy[0] += (y[i] - this.nodeCy[0]) * f;
-      this.nodeCz[0] += ((useZ ? z[i] : 0) - this.nodeCz[0]) * f;
-      this.nodeMass[0] = total;
+      this.nodeAbsMass[0] += Math.abs(gm);
+      this.nodeMX[0] += gm * (x[i] - this.nodeCx[0]);
+      this.nodeMY[0] += gm * (y[i] - this.nodeCy[0]);
+      this.nodeMZ[0] += gm * ((useZ ? z[i] : 0) - this.nodeCz[0]);
+      this.nodeMass[0] += gm;
       this.place(0, i, b);
     }
   }
@@ -187,6 +226,7 @@ export class BarnesHutSolver implements ForceSolver {
       }
       this.bodyNext[body] = head;
       this.nodeHead[node] = body;
+      this.bodyLeaf[body] = node;
       return;
     }
     this.placeInChild(node, body, b);
@@ -209,21 +249,18 @@ export class BarnesHutSolver implements ForceSolver {
         this.nodeSX[node] * 0.5,
         this.nodeSY[node] * 0.5,
         this.nodeSZ[node] * 0.5,
+        node,
       );
       if (child === -1) return;
       this.nodeChild[node * this.k + q] = child;
     }
 
     const gm = b.gravMass(body);
-    const prev = this.nodeMass[child];
-    const total = prev + gm;
-    if (total > 0) {
-      const f = gm / total;
-      this.nodeCx[child] += (b.x[body] - this.nodeCx[child]) * f;
-      this.nodeCy[child] += (b.y[body] - this.nodeCy[child]) * f;
-      this.nodeCz[child] += ((b.dimensions === 3 ? b.z[body] : 0) - this.nodeCz[child]) * f;
-    }
-    this.nodeMass[child] = total;
+    this.nodeAbsMass[child] += Math.abs(gm);
+    this.nodeMX[child] += gm * (b.x[body] - this.nodeCx[child]);
+    this.nodeMY[child] += gm * (b.y[body] - this.nodeCy[child]);
+    this.nodeMZ[child] += gm * ((b.dimensions === 3 ? b.z[body] : 0) - this.nodeCz[child]);
+    this.nodeMass[child] += gm;
     this.place(child, body, b);
   }
 
@@ -279,6 +316,7 @@ export class BarnesHutSolver implements ForceSolver {
         hsx,
         hsy,
         hsz,
+        node,
       );
       if (child === -1) return;
       this.nodeChild[node * this.k + q] = child;
@@ -296,6 +334,8 @@ export class BarnesHutSolver implements ForceSolver {
     const stack = this.stack;
     const child = this.nodeChild;
     const nmass = this.nodeMass;
+    const nabsmass = this.nodeAbsMass;
+    const nmx = this.nodeMX, nmy = this.nodeMY, nmz = this.nodeMZ;
     const ncx = this.nodeCx;
     const ncy = this.nodeCy;
     const ncz = this.nodeCz;
@@ -314,20 +354,32 @@ export class BarnesHutSolver implements ForceSolver {
       const xi = x[i];
       const yi = y[i];
       const zi = useZ ? z[i] : 0;
+      // 受力端的非等效引力荷质比：Σ 源强度之后统一乘上
+      const ratioI = b.gravRatio(i);
       let axi = 0;
       let ayi = 0;
       let azi = 0;
+      // 排除包含目标体的祖先节点，防止其单极项引入自作用
+      this.ancestorMark.fill(0, 0, this.nodeCount);
+      let anc = this.bodyLeaf[i];
+      while (anc !== -1) { this.ancestorMark[anc] = 1; anc = this.nodeParent[anc]; }
       let sp = 0;
       stack[sp++] = 0;
 
       while (sp > 0) {
         const node = stack[--sp];
         const m = nmass[node];
-        if (m <= 0) continue;
-
-        const dx = ncx[node] - xi;
-        const dy = ncy[node] - yi;
-        const dz = useZ ? ncz[node] - zi : 0;
+        // m 可为负或 0，但不能据此跳过整棵子树：叶节点内的天体仍要逐个计算近场
+        let cx = ncx[node], cy = ncy[node], cz = ncz[node];
+        if (m !== 0) {
+          const hx = nsizeX[node] * 0.5, hy = nsizeY[node] * 0.5, hz = nsizeZ[node] * 0.5;
+          cx += Math.max(-hx, Math.min(hx, nmx[node] / m));
+          cy += Math.max(-hy, Math.min(hy, nmy[node] / m));
+          cz += Math.max(-hz, Math.min(hz, nmz[node] / m));
+        }
+        const dx = cx - xi;
+        const dy = cy - yi;
+        const dz = useZ ? cz - zi : 0;
         const d2 = dx * dx + dy * dy + dz * dz + eps2;
 
         const base = node * K;
@@ -336,7 +388,7 @@ export class BarnesHutSolver implements ForceSolver {
           while (k !== -1) {
             if (k !== i) {
               const gmk = b.gravMass(k);
-              if (gmk > 0) {
+              if (gmk !== 0) {
                 const ddx = x[k] - xi;
                 const ddy = y[k] - yi;
                 const ddz = useZ ? z[k] - zi : 0;
@@ -353,7 +405,9 @@ export class BarnesHutSolver implements ForceSolver {
         }
 
         const s = Math.max(nsizeX[node], nsizeY[node], useZ ? nsizeZ[node] : 0);
-        if (s * s < theta2 * d2) {
+        // 总质量为 0 的节点单极项为 0；正负抵消严重时净质量远小于绝对质量和，
+        // 单极近似不可靠。两种情况都继续下钻，退化为逐体精确求和。
+        if (this.ancestorMark[node] === 0 && m !== 0 && Math.abs(m) * 2 >= nabsmass[node] && s * s < theta2 * d2) {
           const f = (G * m) / (d2 * Math.sqrt(d2));
           axi += f * dx;
           ayi += f * dy;
@@ -368,9 +422,9 @@ export class BarnesHutSolver implements ForceSolver {
         }
       }
 
-      ax[i] = axi;
-      ay[i] = ayi;
-      if (useZ) az[i] = azi;
+      ax[i] = axi * ratioI;
+      ay[i] = ayi * ratioI;
+      if (useZ) az[i] = azi * ratioI;
     }
   }
 }

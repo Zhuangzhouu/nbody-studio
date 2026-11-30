@@ -126,7 +126,8 @@ export class ParticleMeshSolver implements ForceSolver {
 
     for (let i = 0; i < b.n; i++) {
       const m = b.gravMass(i) * toDensity;
-      if (m <= 0) continue;
+      // 有符号引力质量：负 grav 同样沉积（排斥源），仅 0 不贡献密度
+      if (m === 0) continue;
 
       const fx = (x[i] - this.x0) * invDx;
       const fy = (y[i] - this.y0) * invDx;
@@ -273,9 +274,11 @@ export class ParticleMeshSolver implements ForceSolver {
           }
         }
       }
-      b.ax[i] = ax;
-      b.ay[i] = ay;
-      b.az[i] = az;
+      // 网格场是单位引力荷受到的场，乘受力端荷质比得到加速度
+      const ratioI = b.gravRatio(i);
+      b.ax[i] = ax * ratioI;
+      b.ay[i] = ay * ratioI;
+      b.az[i] = az * ratioI;
     }
   }
 }

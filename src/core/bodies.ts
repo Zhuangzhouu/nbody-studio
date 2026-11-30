@@ -231,7 +231,7 @@ export class BodySet {
     };
   }
 
-  /** 质心（用引力质量加权）。 */
+  /** 质心（用有符号引力质量加权；总和恰好为 0 时避免除零）。 */
   centerOfMass(): { x: number; y: number; z: number; mass: number } {
     let mx = 0;
     let my = 0;
@@ -239,13 +239,13 @@ export class BodySet {
     let mt = 0;
     for (let i = 0; i < this.n; i++) {
       const m = this.gravMass(i);
-      if (m <= 0) continue;
+      if (m === 0) continue;
       mx += this.x[i] * m;
       my += this.y[i] * m;
       mz += (this.dimensions === 3 ? this.z[i] : 0) * m;
       mt += m;
     }
-    if (mt <= 0) return { x: 0, y: 0, z: 0, mass: 0 };
+    if (mt === 0) return { x: 0, y: 0, z: 0, mass: 0 };
     return { x: mx / mt, y: my / mt, z: mz / mt, mass: mt };
   }
 

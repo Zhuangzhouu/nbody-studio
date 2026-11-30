@@ -44,6 +44,7 @@ export class TreePMSolver implements ForceSolver {
     for (let i = 0; i < n; i++) {
       const gmi = b.gravMass(i);
       if (gmi === 0) continue;
+      const ratioI = b.gravRatio(i);
       const xi = x[i];
       const yi = y[i];
       const zi = useZ ? z[i] : 0;
@@ -66,9 +67,9 @@ export class TreePMSolver implements ForceSolver {
         cy += corr * dy;
         if (useZ) cz += corr * dz;
       }
-      ax[i] += cx;
-      ay[i] += cy;
-      if (useZ) az[i] += cz;
+      ax[i] += cx * ratioI;
+      ay[i] += cy * ratioI;
+      if (useZ) az[i] += cz * ratioI;
     }
   }
 

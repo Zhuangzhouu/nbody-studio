@@ -8,6 +8,7 @@ import { starTypeCode, type BodySet } from './bodies';
 import {
   evolves,
   mainSequenceLifespan,
+  metallicityFactors,
   neverEvolves,
   physMass,
   resolveStarType,
@@ -35,8 +36,9 @@ export function applyStarConfig(
   b.birthMyr[i] = worldTimeMyr - age;
   // H2/H3：相位事件/星风批量应用时刻初始化为当前世界时间
   b.phaseAppliedMyr[i] = worldTimeMyr;
+  // 金属丰度口径与演化时间轴一致：Z 影响主序寿命
   b.lifespanMyr[i] = canEvolve && !neverEvolves(mPhys)
-    ? mainSequenceLifespan(mPhys)
+    ? mainSequenceLifespan(mPhys) * metallicityFactors(stellar.metallicity).life
     : 0;
   // 运行时渲染/徽标用具体光谱型：auto 体立即推导并缓存
   if (type === 'auto') {
@@ -74,6 +76,8 @@ export function refreshStarAfterMassChange(
     { x: 0, y: 0, vx: 0, vy: 0, mass: b.mass[i] },
     stellar.massUnit,
   ));
-  b.lifespanMyr[i] = neverEvolves(mPhys) ? 0 : mainSequenceLifespan(mPhys);
+  b.lifespanMyr[i] = neverEvolves(mPhys)
+    ? 0
+    : mainSequenceLifespan(mPhys) * metallicityFactors(stellar.metallicity).life;
   b.birthMyr[i] = Math.min(b.birthMyr[i], worldTimeMyr);
 }

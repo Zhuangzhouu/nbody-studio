@@ -29,7 +29,8 @@ export function computeEnergy(
 
   for (let i = 0; i < b.n; i++) {
     if (mass[i] <= 0) continue;
-    kinetic += 0.5 * mass[i] * (vx[i] * vx[i] + vy[i] * vy[i] + (useZ ? vz[i] * vz[i] : 0));
+    // 采样代表粒子按 weight 放大惯性贡献；受力与势能也已含权重，漏乘会导致能量诊断漂移
+    kinetic += 0.5 * mass[i] * b.weight * (vx[i] * vx[i] + vy[i] * vy[i] + (useZ ? vz[i] * vz[i] : 0));
     const gi = b.gravMass(i);
     for (let j = i + 1; j < b.n; j++) {
       if (mass[j] <= 0) continue;
