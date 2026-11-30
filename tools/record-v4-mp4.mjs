@@ -1,6 +1,19 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
+// 自动探测 Vite 端口（5173/5174/...），避免写死端口导致录制失败
+async function findDevServer() {
+  for (const port of [5173, 5174, 5175, 4173]) {
+    try {
+      const r = await fetch(`http://localhost:${port}/showcase/canvas.html`, { signal: AbortSignal.timeout(800) });
+      if (r.ok) return `http://localhost:${port}/showcase/canvas.html`;
+    } catch { /* 端口未监听 */ }
+  }
+  throw new Error('未找到 dev server，请先运行 npm run dev');
+}
+const url = await findDevServer();
+console.log('dev server:', url);
+
 const browser = await chromium.launch({
   channel: 'msedge',
   headless: true,
@@ -9,7 +22,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-await page.goto('http://localhost:5174/showcase/canvas.html', { waitUntil: 'domcontentloaded' });
+await page.goto(url, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__canvasPromo?.ready, null, { timeout: 20000 });
 const total = await page.evaluate(() => window.__canvasPromo.total);
 const mime = await page.evaluate(() => {

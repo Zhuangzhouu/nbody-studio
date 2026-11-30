@@ -3,8 +3,9 @@
 视频文件：`showcase/nbody-studio-v4-promo.mp4`（H.264 + 双声道音轨，1440×810，77 秒，11.6 MB）。
 在线预览：`https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html`
 
-> 发布前核对：视频中「338 项自动化测试」为录制时数字，仓库当前为 339 项；
-> 若介意 1 项差异，可用 `tools/record-v4-mp4.mjs` 重录（会同步 README 里的测试数）。
+> 视频与仓库数字一致：均为 339 项自动化测试（由 `tools/check-consistency.mjs` 跨 README /
+> RELEASE_NOTES / docs / showcase 统一校验）。后续测试数变化时重录：
+> `npm run dev` 后运行 `node tools/record-v4-mp4.mjs`。
 
 ---
 
