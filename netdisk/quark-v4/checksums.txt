@@ -1,3 +1,0 @@
-dad8fc9e5db02a2e119557a2addb13577192aecbc6d958c8e94c0318ee7299f2  NBodyStudio-4.0.0-setup.exe
-a022a475d3b70aadb0926b9ebc307728bf1d828d5a4db214889516a9781b0aeb  NBodyStudio-3.3.0-linux-x64.tar.gz
-38c28adc4504372a5c4ed531c65a5c31fe6be29109dde4ad40ae54d790f92c48  nbody-studio-v4-promo.mp4
