@@ -1,7 +1,8 @@
 /** 真实浏览器验收：三体预设 / 恒星时间轴 / 单体演化模式可见可用。 */
 import { chromium } from 'playwright';
+import { findDevServer } from './dev-server.mjs';
 
-const URL = process.env.URL || 'http://localhost:5174/';
+const URL = process.env.URL || await findDevServer();
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];

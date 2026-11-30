@@ -1,7 +1,8 @@
 /** 验收：宣传片录制版打开即播放，且有可用的播放控制条（含移动端）。 */
 import { chromium } from 'playwright';
+import { findDevServer } from './dev-server.mjs';
 
-const BASE = process.env.URL || 'http://localhost:5174/showcase/canvas.html';
+const BASE = process.env.URL || (await findDevServer()) + 'showcase/canvas.html';
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-swiftshader'] });
 const errors = [];
 const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' · ' + detail : ''}`);

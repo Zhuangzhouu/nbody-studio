@@ -3,16 +3,21 @@
  * 文档一致性检查：防止版本 / 测试数 / 快捷键数在多次批次发布后漂移。
  * 用法：node tools/check-consistency.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 const readme = readFileSync(new URL('README.md', root), 'utf8');
 const notes = readFileSync(new URL('RELEASE_NOTES.md', root), 'utf8');
 const prompts5 = readFileSync(new URL('PROMPTS-AUTO-5.md', root), 'utf8');
-const authDoc = readFileSync(new URL('docs/AUTH-AND-COLOR.md', root), 'utf8');
-const showcaseCanvas = readFileSync(new URL('showcase/canvas.html', root), 'utf8');
-const showcaseIndex = readFileSync(new URL('showcase/index.html', root), 'utf8');
+// 动态收集所有文档与展示页，避免新增文件成为校验盲区（H 组提示词）
+const docsDir = new URL('docs/', root);
+const docFiles = readdirSync(docsDir).filter((f) => f.endsWith('.md'));
+const checkedPages = [
+  ...docFiles.map((f) => [`docs/${f}`, readFileSync(new URL(f, docsDir), 'utf8')]),
+  ['showcase/canvas.html', readFileSync(new URL('showcase/canvas.html', root), 'utf8')],
+  ['showcase/index.html', readFileSync(new URL('showcase/index.html', root), 'utf8')],
+];
 
 const errors = [];
 const version = pkg.version;
@@ -38,7 +43,7 @@ if (readmeCounts[0] && notesCounts[0] && readmeCounts[0] !== notesCounts[0]) {
 // 扩展覆盖：docs/ 与 showcase/ 也曾出现测试数漂移（325/338），过去脚本漏检
 // 匹配「N 项测试」「N 项单元测试」「N 项自动化测试」，以及「N 项，含…测试」的简写
 const looseCounts = (text) => [...text.matchAll(/(\d+)\s*项(?:\s*[，,]|\s*$|\s*(?=含))/gm)].map((m) => Number(m[1]));
-for (const [name, text] of [['docs/AUTH-AND-COLOR.md', authDoc], ['showcase/canvas.html', showcaseCanvas], ['showcase/index.html', showcaseIndex]]) {
+for (const [name, text] of checkedPages) {
   const c = [...new Set([...counts(text), ...looseCounts(text)])];
   if (c.length > 1) errors.push(`${name} 测试数不一致：${c.join(' / ')}`);
   if (c[0] && readmeCounts[0] && c[0] !== readmeCounts[0]) {

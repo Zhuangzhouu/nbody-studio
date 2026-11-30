@@ -451,6 +451,8 @@ export class TouchGestures {
   private pinchDist = 0;
   private longPressTimer = 0;
   private longPressActive = false;
+  /** 按下起点：手指滑动超过阈值时取消长按创建，避免相机手势误创建天体。 */
+  private longPressStart: { x: number; y: number } | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -467,6 +469,7 @@ export class TouchGestures {
     if (e.pointerType !== 'touch') return;
     const r = this.canvas.getBoundingClientRect();
     this.pointers.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() });
+    this.longPressStart = { x: e.clientX - r.left, y: e.clientY - r.top };
     if (this.pointers.size === 1) {
       this.longPressActive = false;
       window.clearTimeout(this.longPressTimer);
@@ -498,6 +501,12 @@ export class TouchGestures {
       this.pinchDist = d;
       return;
     }
+    // 位移超过 10px 视为相机手势，取消待触发的长按创建
+    // 必须在节流之前判断：否则快速滑动会被 100ms 抑制吞掉，500ms 后仍误创建
+    if (this.longPressStart && Math.hypot(x - this.longPressStart.x, y - this.longPressStart.y) > 10) {
+      window.clearTimeout(this.longPressTimer);
+      this.longPressStart = null;
+    }
     if (performance.now() - prev.t < 100) return; // 抖动抑制
     if (!this.longPressActive) {
       const dx = x - prev.x;
@@ -513,6 +522,7 @@ export class TouchGestures {
     window.clearTimeout(this.longPressTimer);
     if (this.pointers.size < 2) this.pinchDist = 0;
     this.longPressActive = false;
+    this.longPressStart = null;
   }
 
   private distance(): number {

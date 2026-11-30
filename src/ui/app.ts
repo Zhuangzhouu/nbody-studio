@@ -1274,7 +1274,7 @@ class App {
           this.client.requestField();
         }
         if (this.diagnostics) {
-          this.hud.update(this.diagnostics, this.snapshot, this.diagnostics.stepMs, this.currentConfig().stellar, this.playing);
+          this.hud.update(this.diagnostics, this.snapshot, this.diagnostics.stepMs, this.currentConfig().stellar, this.playing, this.speed);
           const stellarCfg = this.currentConfig().stellar;
           if (stellarCfg) {
             this.panel.updateStellarClock(this.diagnostics.physTimeMyr);

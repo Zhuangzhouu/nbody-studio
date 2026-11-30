@@ -1,6 +1,7 @@
 /** 验收：音效开关 + 新手教程。 */
 import { chromium } from 'playwright';
-const URL = process.env.URL || 'http://localhost:5174/';
+import { findDevServer } from './dev-server.mjs';
+const URL = process.env.URL || await findDevServer();
 const b = await chromium.launch({ channel:'msedge', headless:true, args:['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage();
 const errs=[]; p.on('pageerror',e=>errs.push(String(e)));

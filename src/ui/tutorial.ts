@@ -16,7 +16,7 @@ export interface TutorialStep {
 const STEPS: TutorialStep[] = [
   {
     id: 'welcome', title: '欢迎来到 N-Body Studio',
-    text: '浏览器里的多体引力实验室：1 到 21 亿天体、2D/3D、恒星演化。这个教程用 6 步带你上手，随时可跳过。',
+    text: '浏览器里的多体引力实验室：1 到 21 亿天体、2D/3D、恒星演化。这个教程用 7 步带你上手，随时可跳过。',
   },
   {
     id: 'canvas', title: '① 画布与相机',

@@ -1,6 +1,7 @@
 /** 截取新增功能的真实界面截图。 */
 import { chromium } from 'playwright';
-const URL = process.env.URL || 'http://localhost:5174/';
+import { findDevServer } from './dev-server.mjs';
+const URL = process.env.URL || await findDevServer();
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1500, height: 950 }, deviceScaleFactor: 1 });
 await page.goto(URL, { waitUntil: 'networkidle' });

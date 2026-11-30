@@ -1,9 +1,9 @@
 # 宣传片投稿信息（可直接复制）
 
-视频文件：`showcase/nbody-studio-v4-promo.mp4`（H.264 + 双声道音轨，1440×810，77 秒，11.6 MB）。
+视频文件：`showcase/nbody-studio-v4-promo.mp4`（H.264 + 双声道音轨，1440×810，77 秒，12.5 MB）。
 在线预览：`https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html`
 
-> 视频与仓库数字一致：均为 339 项自动化测试（由 `tools/check-consistency.mjs` 跨 README /
+> 视频与仓库数字一致：均为 344 项自动化测试（由 `tools/check-consistency.mjs` 跨 README /
 > RELEASE_NOTES / docs / showcase 统一校验）。后续测试数变化时重录：
 > `npm run dev` 后运行 `node tools/record-v4-mp4.mjs`。
 
@@ -68,7 +68,7 @@ N-Body Studio v4 宣传片（77 秒，含音效）。
 2) 想完整玩：在线版 https://zhuangzhouu.github.io/nbody-studio/ 已开放模拟、演化、预设、教程、音效和宣传片。
 开发者登录和多人协作需要本机服务（npm run auth / npm run collab），因为 HTTPS 页面不能访问 localhost。
 
-3) 想本地跑：git clone 后 npm i && npm run dev；测试 npm test（339 项）。
+3) 想本地跑：git clone 后 npm i && npm run dev；测试 npm test（344 项）。
 项目 MIT 开源，仓库：https://github.com/Zhuangzhouu/nbody-studio
 如果觉得有用，点个 star 就是最大的支持 ⭐
 ```

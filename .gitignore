@@ -70,3 +70,8 @@ harmony/entry/src/main/resources/rawfile/assets/
 dist-packages/*.tar.gz
 
 .pages-test/
+
+# 夸克网盘分享包二进制不入库（仅保留说明与校验清单）
+netdisk/quark-v4/*.exe
+netdisk/quark-v4/*.tar.gz
+netdisk/quark-v4/*.mp4

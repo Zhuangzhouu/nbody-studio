@@ -3,6 +3,7 @@
  * Edge 解码 MP4 → Canvas 缩放 → GIF89a。仅构建时运行，不影响运行时零依赖。
  */
 import { chromium } from 'playwright';
+import { findDevServer } from './dev-server.mjs';
 import fs from 'node:fs';
 import GIFEncoder from 'gif-encoder-2';
 
@@ -13,7 +14,7 @@ const times = [1.5, 8, 15, 23, 31, 40, 48, 57, 64, 70];
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const page = await browser.newPage();
-await page.goto('http://localhost:5174/', { waitUntil: 'domcontentloaded' });
+await page.goto(await findDevServer(), { waitUntil: 'domcontentloaded' });
 const b64 = fs.readFileSync(SRC).toString('base64');
 const frames = await page.evaluate(async ({ b64, times, W, H }) => {
   const v = document.createElement('video');

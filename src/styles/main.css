@@ -846,11 +846,12 @@ input[type='range']::-moz-range-thumb {
     padding-bottom: 8px;
   }
   /* 小屏上 HUD 移到右上角，避免和底部抽屉打架 */
+  /* 顶栏在窄屏换行后高约 91px，HUD 需下移避免被徽标遮挡 */
   .hud {
-    top: 62px;
+    top: 100px;
     right: 10px;
     bottom: auto;
-    transform: scale(0.9);
+    transform: scale(0.85);
     transform-origin: top right;
   }
   .hud-item:nth-child(n + 4) {

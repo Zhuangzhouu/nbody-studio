@@ -1,7 +1,8 @@
 /** 验证 GitHub Pages 子路径部署：主程序 + Worker + 宣传片资源。 */
 import { chromium } from 'playwright';
 
-const BASE = process.env.PAGES_URL || 'http://127.0.0.1:4188/nbody-studio/';
+// 默认验收线上 Pages；本地模拟时设 PAGES_URL=http://127.0.0.1:4188/nbody-studio/
+const BASE = process.env.PAGES_URL || 'https://zhuangzhouu.github.io/nbody-studio/';
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
 const errors = [];

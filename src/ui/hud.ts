@@ -41,7 +41,9 @@ export class Hud {
     stepMs: number,
     stellar?: StellarConfig,
     playing = true,
+    speed = 1,
   ): void {
+    this.speed.textContent = `${speed.toFixed(2)}×`;
     if (stepMs > 0) {
       this.stepMsEma = this.stepMsEma === 0 ? stepMs : this.stepMsEma * 0.82 + stepMs * 0.18;
     }

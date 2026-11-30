@@ -182,7 +182,7 @@ uStellar == 0 → 按速度/质量/距离渐变取色
 ### 4.1 自动化
 
 ```bash
-npm test                              # 339 项测试，含 3 项认证服务真启动集成测试
+npm test                              # 344 项测试，含 3 项认证服务真启动集成测试
 node tools/verify-auth.mjs            # 9 项浏览器验收（登录 + 假想星着色）
 node tools/verify-evolution-ui.mjs    # 40 项演化/预设验收
 npm run build                         # 类型检查 + 生产构建
@@ -196,7 +196,7 @@ node tools/check-consistency.mjs      # 版本/测试数/快捷键数一致性
 
 ```bash
 npm run auth                          # 终端 A
-npm run dev                           # 终端 B，打开 http://localhost:5174
+npm run dev                           # 终端 B，打开 http://localhost:5173（端口由 Vite 决定，若被占用自动顺延）
 ```
 
 1. 点顶栏「开发者登录」，输入 `admin / adminpassword` → 徽标变 `✓ admin`，面板出现开发者控制台。
