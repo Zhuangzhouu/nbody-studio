@@ -5,7 +5,16 @@ const b = await chromium.launch({ channel: 'msedge', headless: true, args: ['--e
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await p.goto((await findDevServer()), { waitUntil: 'networkidle' });
 await p.waitForSelector('#evo-timeline');
-if (await p.locator('#tutorial-overlay').isVisible()) await p.locator('#tutorial-skip').click();
+// 教程在页面加载 900ms 后才启动（app.ts:278），必须等它出现再跳过，
+// 否则会在教程弹出前误判为「无需跳过」，随后被遮罩拦截点击。
+await p.waitForSelector('#tutorial-overlay', { timeout: 5000 }).catch(() => {});
+if (await p.locator('#tutorial-overlay').count()) {
+  await p.locator('#tutorial-skip').click({ timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => {
+    const el = document.querySelector('#tutorial-overlay');
+    return !el || el.style.display === 'none';
+  }, null, { timeout: 5000 }).catch(() => {});
+}
 await p.locator('#btn-play').click(); // 暂停，避免并合影响计数
 const n0 = (await p.locator('#hud-n').textContent() || '').trim();
 const box = await p.locator('#stage').boundingBox();

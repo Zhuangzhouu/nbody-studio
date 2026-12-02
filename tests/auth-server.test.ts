@@ -73,3 +73,39 @@ describe('本地认证服务', () => {
 
   afterAll(() => { child?.kill(); });
 });
+
+describe('登录失败退避', () => {
+  it('连续失败后返回 429，正确密码也暂时被拒', async () => {
+    const fresh = spawn(process.execPath, ['server/auth.mjs'], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: { ...process.env, AUTH_PORT: String(PORT + 7), AUTH_HOST: '127.0.0.1' },
+      stdio: 'ignore',
+    });
+    const base = `http://127.0.0.1:${PORT + 7}`;
+    // 等待服务就绪
+    let ready = false;
+    for (let i = 0; i < 30; i++) {
+      try {
+        const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(500) });
+        if (r.ok) { ready = true; break; }
+      } catch { /* 尚未就绪 */ }
+      await sleep(100);
+    }
+    expect(ready).toBe(true);
+    try {
+      for (let i = 0; i < 6; i++) {
+        await fetch(`${base}/api/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'admin', password: 'wrong' }),
+        });
+      }
+      const blocked = await fetch(`${base}/api/login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'admin', password: 'adminpassword' }),
+      });
+      expect(blocked.status).toBe(429);
+    } finally {
+      fresh.kill();
+    }
+  }, 20000);
+});

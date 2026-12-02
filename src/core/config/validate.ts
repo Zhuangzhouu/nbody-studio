@@ -10,6 +10,7 @@ import {
   DEFAULT_STELLAR,
   DEFAULT_VIEW,
 } from '../params';
+import { ALLOC_CAP } from '../scale-policy';
 import type {
   BodyConfig,
   CollisionMode,
@@ -103,7 +104,7 @@ function str<T extends string>(
 }
 
 /** 校验并补齐为完整配置。 */
-export function validateConfig(input: unknown, maxBodies = Infinity): ValidationResult {
+export function validateConfig(input: unknown, maxBodies = ALLOC_CAP): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -116,13 +117,21 @@ export function validateConfig(input: unknown, maxBodies = Infinity): Validation
     warnings.push(`未知 schema「${String(schema)}」，按 v2 解析`);
   }
 
-  const dimensions: Dimensions =
-    input.dimensions === 3 ? 3 : input.dimensions === 2 ? 2 : (() => {
-      if (input.dimensions !== undefined) errors.push('dimensions 必须是 2 或 3');
-      return DEFAULT_PHYSICS.dimensions;
-    })();
-
   const p = isObj(input.physics) ? input.physics : {};
+  // 维度真源是 physics.dimensions（world / scale-policy / 相机全部读它），
+  // 顶层 dimensions 只是导出时的派生字段。此前只读顶层，导致 physics.dimensions
+  // 被完全忽略（2D/3D 配置会被静默改成默认值）。
+  // 规则：任一处显式写了非法值都报错；两处都合法但不一致时以 physics 为准并给警告。
+  const topDim = input.dimensions;
+  const physDim = p.dimensions;
+  for (const [label, v] of [['dimensions', topDim], ['physics.dimensions', physDim]] as const) {
+    if (v !== undefined && v !== 2 && v !== 3) errors.push(`${label} 必须是 2 或 3`);
+  }
+  const rawDim = physDim !== undefined ? physDim : topDim;
+  const dimensions: Dimensions = rawDim === 3 ? 3 : 2;
+  if (topDim !== undefined && physDim !== undefined && topDim !== physDim) {
+    warnings.push(`顶层 dimensions（${String(topDim)}）与 physics.dimensions（${String(physDim)}）不一致，以 physics 为准`);
+  }
   const physics: PhysicsParams = {
     dimensions,
     G: num(p, 'G', DEFAULT_PHYSICS.G, errors, 'physics', { minExclusive: true }),

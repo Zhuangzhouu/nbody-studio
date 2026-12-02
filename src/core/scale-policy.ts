@@ -53,6 +53,18 @@ export function engineFor(n: number): EngineKind {
   return 'particle-mesh';
 }
 
+/** 每体 SoA 全字段的近似字节数。 */
+export const PER_BODY_BYTES = 123;
+
+/** 内存硬闸预算（512 MB）。 */
+export const MEMORY_BUDGET_BYTES = 512_000_000;
+
+/**
+ * 可安全分配的最大天体数（约 416 万）。
+ * 超过此值的显式 bodies 列表无法在浏览器内分配，配置校验应直接拒绝。
+ */
+export const ALLOC_CAP = Math.max(1, Math.floor(MEMORY_BUDGET_BYTES / PER_BODY_BYTES));
+
 export function resolveStrategy(
   requestedInput: number,
   physics: PhysicsParams,
@@ -69,9 +81,7 @@ export function resolveStrategy(
   // 安全闸：即使 sampling='never'，也不能让浏览器尝试分配超出可用内存的数组。
   // 每体约 123 字节（SoA 全字段）；限制在 4 GB（浏览器 TypedArray 实际可达上限
   // 通常远低于此），约 416 万体。超出时强制采样，给出 critical 提示。
-  const PER_BODY_BYTES = 123;
-  const MEMORY_BUDGET_BYTES = 512_000_000;
-  const allocCap = Math.max(1, Math.floor(MEMORY_BUDGET_BYTES / PER_BODY_BYTES));
+  const allocCap = ALLOC_CAP;
   const wanted = physics.sampling === 'never' ? requested : Math.min(requested, cap);
   const simulated = Math.max(1, Math.min(wanted, allocCap));
   const memoryClamped = wanted > simulated;

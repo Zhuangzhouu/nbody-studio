@@ -111,14 +111,41 @@ export async function gzip(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-/** gzip 解压。 */
+/** gzip 解压上限（解压后字节数）。 */
+const MAX_DECOMPRESSED_BYTES = 12_000_000;
+
+/**
+ * gzip 解压。带**流式**上限保护：逐块读取并在超过上限时立即中断，
+ * 避免 zip bomb 在解压完成前耗尽内存（原先是全部解压完再检查长度）。
+ */
 export async function gunzip(data: Uint8Array): Promise<Uint8Array> {
   const Ctor = (globalThis as unknown as Record<string, unknown>).DecompressionStream;
   if (typeof Ctor !== 'function') return data;
   const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const out = new Uint8Array(await new Response(stream).arrayBuffer());
-  // R47：zip bomb 防护——解压后超过 12 MB 直接拒绝
-  if (out.length > 12_000_000) throw new Error('解压后配置超过 12 MB 上限');
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.length;
+      if (total > MAX_DECOMPRESSED_BYTES) {
+        await reader.cancel();
+        throw new Error('解压后配置超过 12 MB 上限');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock?.();
+  }
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
   return out;
 }
 

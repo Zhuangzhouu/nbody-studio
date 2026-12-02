@@ -173,3 +173,30 @@ describe('HUD 与教程文案回归', () => {
     expect(src).not.toContain('这个教程用 6 步');
   });
 });
+
+describe('第 7 批：验收脚本与配置健壮性回归', () => {
+  it('触屏验收脚本等待教程启动（900ms 时序）后再跳过', () => {
+    const src = readFileSync(new URL('../tools/verify-touch-gesture.mjs', import.meta.url), 'utf8');
+    expect(src).toContain("waitForSelector('#tutorial-overlay'");
+    expect(src).toContain('900ms 后才启动');
+    expect(src).toContain('el.style.display');
+  });
+
+  it('Electron 页面设置严格 CSP 且不含被 meta 忽略的 frame-ancestors', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toContain('Content-Security-Policy');
+    expect(html).toContain("default-src 'self'");
+    expect(html).toContain("worker-src 'self' blob:");
+    // data:/blob: 媒体必须放行，否则 README GIF 抽帧脚本会生成全黑画面（14KB）
+    expect(html).toContain("media-src 'self' data: blob:");
+    expect(html).not.toContain('frame-ancestors');
+  });
+
+  it('配置校验以 physics.dimensions 为真源', () => {
+    const src = readFileSync(new URL('../src/core/config/validate.ts', import.meta.url), 'utf8');
+    const physicsRead = src.indexOf('const physDim = p.dimensions');
+    const rawDim = src.indexOf('const rawDim = physDim');
+    expect(physicsRead).toBeGreaterThan(0);
+    expect(rawDim).toBeGreaterThan(physicsRead);
+  });
+});

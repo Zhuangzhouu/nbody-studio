@@ -74,3 +74,9 @@ dist-packages/*.tar.gz
 
 # 网盘分发实验已取消（用户决定），此目录仅保留本地副本
 netdisk/
+
+# 审查临时产物（不入库）
+.audit/
+.audit-shots/
+.audit-report.json
+tools/_*.mjs

@@ -86,12 +86,47 @@ function readBody(req) {
   });
 }
 
+/**
+ * 登录失败退避：按来源 IP 记录连续失败次数与下次允许时间。
+ * 服务默认只绑 127.0.0.1，但若被误配为 0.0.0.0 暴露到网络，
+ * 没有退避时可被暴力破解密码。
+ */
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_BACKOFF_MS = 30_000;
+const loginFails = new Map(); // ip -> { count, until }
+
+function loginBlocked(ip) {
+  const rec = loginFails.get(ip);
+  if (!rec) return false;
+  if (rec.until > Date.now()) return true;
+  if (rec.until) loginFails.delete(ip); // 冷却结束，清空
+  return false;
+}
+
+function noteLoginFail(ip) {
+  const rec = loginFails.get(ip) || { count: 0, until: 0 };
+  rec.count += 1;
+  if (rec.count >= LOGIN_MAX_FAILS) {
+    rec.until = Date.now() + LOGIN_BACKOFF_MS;
+    rec.count = 0;
+  }
+  loginFails.set(ip, rec);
+}
+
+function clearLoginFail(ip) {
+  loginFails.delete(ip);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = req.url?.split('?')[0];
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (url === '/health') return json(res, 200, { ok: true });
 
   if (url === '/api/login' && req.method === 'POST') {
+    const ip = req.socket.remoteAddress || 'unknown';
+    if (loginBlocked(ip)) {
+      return json(res, 429, { ok: false, error: '登录失败次数过多，请稍后再试' });
+    }
     const { name, password } = await readBody(req);
     if (typeof name !== 'string' || typeof password !== 'string') {
       return json(res, 400, { ok: false, error: '请输入账户与密码' });
@@ -100,7 +135,11 @@ const server = http.createServer(async (req, res) => {
     // 恒定时间比较，避免账户枚举时序侧信道
     const inputHash = crypto.scryptSync(password, SALT, 32).toString('hex');
     const match = acct && crypto.timingSafeEqual(Buffer.from(inputHash), Buffer.from(acct.hash));
-    if (!match) return json(res, 401, { ok: false, error: '账户或密码错误' });
+    if (!match) {
+      noteLoginFail(ip);
+      return json(res, 401, { ok: false, error: '账户或密码错误' });
+    }
+    clearLoginFail(ip);
     const payload = { name: acct.name, role: acct.role, exp: Date.now() + TOKEN_TTL_MS };
     return json(res, 200, {
       ok: true, token: signToken(payload), role: acct.role,
