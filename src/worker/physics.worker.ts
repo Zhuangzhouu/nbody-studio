@@ -4,6 +4,7 @@
  */
 
 import { bodiesFromSet } from '../core/config/serialize';
+import { createCheckpoint } from '../core/checkpoint';
 import { World } from '../core/world';
 import type { ToWorker, FromWorker } from './protocol';
 
@@ -98,6 +99,11 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
       case 'request-bodies': {
         if (!world) return;
         post({ type: 'bodies', bodies: bodiesFromSet(world.bodies) });
+        break;
+      }
+      case 'request-checkpoint': {
+        if (!world) return;
+        post({ type: 'checkpoint', checkpoint: createCheckpoint(world) });
         break;
       }
       case 'add-bodies': {

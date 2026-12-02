@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
-[![Tests](https://img.shields.io/badge/tests-339%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-383%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -161,7 +161,7 @@ cd android && ./gradlew assembleDebug
 
 ### 宣传片
 
-`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，11.8 MB，含使用方法与音效演示）可直接发群；
+`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，11.5 MB，含使用方法与音效演示）可直接发群；
 `showcase/nbody-studio-promo.mp4` 是 v3 旧版（无音轨）。
 `showcase/index.html` 为可交互版本。详见 [`showcase/README.md`](showcase/README.md)。
 
@@ -178,7 +178,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 364 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 383 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -454,7 +454,20 @@ npm run dev          # http://localhost:5173
 
 **简化模型说明**（J 组）：星风/剥离不改速度（质量缩放不带动量交换）；J2 转移不产生推力、
 抛失质量直接离系统（系统动量不严格守恒）；流失/剥离量在事件流中按 ΔM 记账。
-已知限制：导出 JSON 时相位退化为 `auto` + age 0（相位不持久化，导入后从零龄主序重新演化）。
+已知限制：常规 JSON 导出时相位退化为 `auto` + age 0。**fun(500) 新增物理状态检查点**：
+JSON 配置区点「导出状态」可保存含演化相位、物理时刻与步数的 `.json` 检查点；
+把检查点文本粘贴回配置框点「从文本应用」即可恢复（相位类型已纳入校验白名单）。
+精确的物理时刻续算可调用 `src/core/checkpoint.ts` 的 `restoreCheckpoint()` API。
+
+### fun(500) 新增功能
+
+| 功能 | 入口 | 说明 |
+|---|---|---|
+| 物理状态检查点 | JSON 配置区「导出状态」 | 保留演化相位/年龄/物理时刻/步数，可恢复续算 |
+| 本地场景库 | JSON 配置区「保存 / 选择 / 加载 / 删除」 | localStorage 保存常用配置，上限 50 个、单个 ≤1 MB |
+| 诊断数据导出 | 分析区「导出 CSV」 | 能量/动量/角动量曲线一键导出 |
+| PWA 离线 | 浏览器菜单「安装应用」 | manifest + Service Worker 预缓存，断网可打开已访问页面 |
+| 交互式物理实验 | `src/core/experiments.ts` | 开普勒第三定律与能量守恒判据的纯函数生成器 |
 
 ### 演示步骤
 
@@ -588,7 +601,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  364 项测试（38 个文件）
+tests/                  383 项测试（38 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -596,7 +609,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **364 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **383 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →

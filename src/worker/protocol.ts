@@ -37,7 +37,9 @@ export type ToWorker =
   | { type: 'remove-drift'; centerPosition: boolean }
   /** F2：请求轨迹。 */
   | { type: 'request-trail'; indices: number[] }
-  | { type: 'request-field' };
+  | { type: 'request-field' }
+  /** fun(500)：请求可续算的物理状态检查点。 */
+  | { type: 'request-checkpoint' };
 
 export type FromWorker =
   | {
@@ -54,6 +56,8 @@ export type FromWorker =
       strategy: Strategy;
     }
   | { type: 'bodies'; bodies: BodyConfig[] }
+  /** fun(500)：检查点数据（纯 JSON 对象）。 */
+  | { type: 'checkpoint'; checkpoint: unknown }
   /** C1 / C4：诊断采样。 */
   | { type: 'metrics'; sample: MetricsSample }
   /** E4：性能分段。 */

@@ -50,6 +50,15 @@ export class MetricsPanel {
     this.driftEl = el('div', 'field-hint', '能量漂移：—');
     this.driftEl.id = 'metrics-drift';
     root.append(this.driftEl);
+
+    // fun(500)：把已有的 exportCsv 暴露为可见入口
+    const actions = el('div', 'chips');
+    const btn = el('button', 'chip', '导出 CSV');
+    btn.type = 'button';
+    btn.id = 'metrics-export-csv';
+    btn.addEventListener('click', () => this.exportCsv());
+    actions.append(btn);
+    root.append(actions);
     this.draw();
   }
 

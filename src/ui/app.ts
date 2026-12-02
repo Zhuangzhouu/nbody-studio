@@ -13,6 +13,8 @@ import {
   gzip,
   parseConfigText,
 } from '../core/config/serialize';
+import { parseCheckpoint } from '../core/checkpoint';
+import type { CheckpointBody } from '../core/checkpoint';
 import { parseConfigFile } from '../core/config/stream';
 import type { ValidationResult } from '../core/config/validate';
 import type { BodyConfig, Diagnostics, SimulationConfig, Snapshot } from '../core/types';
@@ -69,6 +71,8 @@ class App {
   private bodiesOverride: BodyConfig[] | null = null;
   private lastConfig: SimulationConfig | null = null;
   private pendingBodiesExport: ((bodies: BodyConfig[]) => void) | null = null;
+  /** fun(500)：等待 Worker 返回检查点。 */
+  private pendingCheckpointExport: ((cp: unknown) => void) | null = null;
   private loadIntoEditor = false;
   private pendingBodiesLoad = false;
   private interactions!: CanvasInteractions;
@@ -129,6 +133,8 @@ class App {
       onConfigText: (text) => this.importText(text),
       onConfigFile: (file) => void this.importFile(file),
       onExport: (mode) => this.exportConfig(mode),
+      onExportCheckpoint: () => this.exportCheckpoint(),
+      onCheckpointText: (text) => this.importCheckpoint(text),
       onBodiesChange: (bodies) => {
         this.bodiesOverride = bodies.length ? bodies : null;
       },
@@ -206,6 +212,11 @@ class App {
       // 演化音效：超新星最响，其他相位推进用柔和提示；限流避免事件风暴刷音
       if (items.some((e) => /超新星|Supernova/.test(e.text))) this.sound.play('supernova');
       else if (items.length) this.sound.play('phase');
+    };
+    this.client.onCheckpoint = (raw) => {
+      const finish = this.pendingCheckpointExport;
+      this.pendingCheckpointExport = null;
+      if (finish) finish(raw);
     };
     this.client.onMetrics = (sample) => this.panel.metricsPanel.push(sample);
     this.client.onPerf = (sample) => this.panel.perfPanel.update(sample);
@@ -1104,6 +1115,53 @@ class App {
       const message = err instanceof Error ? err.message : String(err);
       this.panel.setConfigStatus(`文件读取失败：${message}`);
       this.toast(`文件读取失败：${message}`, 'critical');
+    }
+  }
+
+  /** fun(500)：导出可续算检查点（含演化相位与物理时刻）。 */
+  private exportCheckpoint(): void {
+    const finish = (raw: unknown): void => {
+      const text = JSON.stringify(raw, null, 2);
+      downloadBlob('nbody-checkpoint.json', text);
+      this.panel.setConfigStatus(`已导出物理状态检查点：${(text.length / 1024).toFixed(1)} KB，含演化相位与物理时刻。`);
+      this.toast('已导出物理状态检查点', 'ok');
+    };
+    if (this.pendingCheckpointExport || !this.client.requestCheckpoint()) {
+      this.toast('物理内核忙碌，请稍后重试', 'warn');
+      return;
+    }
+    this.pendingCheckpointExport = finish;
+  }
+
+  /** fun(500)：从检查点文本恢复。相位类型已纳入配置校验白名单。 */
+  private importCheckpoint(text: string): void {
+    const parsed = parseCheckpoint(text);
+    if (!parsed.ok || !parsed.checkpoint) {
+      const msg = parsed.errors[0] ?? '检查点格式无效';
+      this.panel.setConfigStatus(`检查点导入失败：${msg}`);
+      this.toast(msg, 'critical');
+      return;
+    }
+    const cp = parsed.checkpoint;
+    // 用 checkpoint 的运行时字段覆盖 config.bodies 的 star（相位/年龄由此恢复）
+    const bodies = cp.bodies.map((b: CheckpointBody, i: number) => ({
+      ...(cp.config.bodies?.[i] ?? {}),
+      x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz,
+      mass: b.mass,
+      ...(b.explicitRadius ? { radius: b.radius } : {}),
+      star: {
+        type: b.starType as never,
+        age: Math.max(0, cp.simTime - b.birthMyr),
+      },
+    }));
+    const result = this.acceptConfig(
+      { ok: true, config: { ...cp.config, bodies } as never, errors: [], warnings: [] },
+      `物理检查点（${cp.step.toLocaleString('en-US')} 步）`,
+    );
+    if (result) {
+      this.panel.setConfigStatus(
+        `已从检查点恢复：物理时刻 ${cp.simTime.toFixed(2)}、${cp.step.toLocaleString('en-US')} 步。注意物理时刻由年龄近似恢复，精确续算请使用 restoreCheckpoint API。`,
+      );
     }
   }
 

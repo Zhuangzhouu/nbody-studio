@@ -1,0 +1,17 @@
+{
+  "name": "N-Body Studio · 多体引力实验室",
+  "short_name": "N-Body Studio",
+  "description": "浏览器内多体引力模拟：直接求和 / Barnes-Hut / 粒子网格，支持百万级天体与恒星演化。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04070e",
+  "theme_color": "#04070e",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

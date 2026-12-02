@@ -389,9 +389,14 @@ describe('H1 · 褐矮星', () => {
     expect(w.bodies.starAt(0)).toBe('brownDwarf');
   });
 
-  it('validate 拒收相位类型（配置层不含 giant/supergiant/wolfRayet）', () => {
-    const r = validateConfig(cfgWith([{ x: 0, y: 0, vx: 0, vy: 0, mass: 1, star: { type: 'giant' as never } }]));
-    expect(r.ok).toBe(false);
+  it('validate 接受相位类型（fun(500)：检查点恢复需要保留 giant/supergiant/wolfRayet）', () => {
+    for (const type of ['giant', 'supergiant', 'wolfRayet']) {
+      const r = validateConfig(cfgWith([{ x: 0, y: 0, vx: 0, vy: 0, mass: 1, star: { type: type as never } }]));
+      expect(r.ok).toBe(true);
+    }
+    // 非法字符串仍拒收
+    const bad = validateConfig(cfgWith([{ x: 0, y: 0, vx: 0, vy: 0, mass: 1, star: { type: 'notAStar' as never } }]));
+    expect(bad.ok).toBe(false);
   });
 });
 

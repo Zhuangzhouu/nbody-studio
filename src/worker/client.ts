@@ -45,6 +45,8 @@ export class PhysicsClient {
   onError: ((message: string) => void) | null = null;
   /** 收到按需导出的逐体配置。 */
   onBodies: ((bodies: BodyConfig[]) => void) | null = null;
+  /** fun(500)：检查点响应。 */
+  onCheckpoint: ((checkpoint: unknown) => void) | null = null;
   onMetrics: ((sample: MetricsSample) => void) | null = null;
   onPerf: ((sample: PerfSample) => void) | null = null;
   onTrail: ((t: { filled: number; points: number; indices: number[]; data: Float32Array }) => void) | null = null;
@@ -103,6 +105,12 @@ export class PhysicsClient {
     if (msg.type === 'bodies') {
       this.busy = false;
       this.onBodies?.(msg.bodies);
+      this.flushPending();
+      return;
+    }
+    if (msg.type === 'checkpoint') {
+      this.busy = false;
+      this.onCheckpoint?.(msg.checkpoint);
       this.flushPending();
       return;
     }
@@ -195,6 +203,20 @@ export class PhysicsClient {
     if (this.busy) return false;
     this.busy = true;
     this.send({ type: 'request-bodies' });
+    return true;
+  }
+
+  /**
+   * 请求导出当前物理状态的检查点。
+   * 只读操作，走 pendingCommand 排队：主循环持续 advance 时也能保证请求最终被处理。
+   */
+  requestCheckpoint(): boolean {
+    if (this.busy) {
+      this.pendingCommand = { type: 'request-checkpoint' };
+      return true;
+    }
+    this.busy = true;
+    this.send({ type: 'request-checkpoint' });
     return true;
   }
 

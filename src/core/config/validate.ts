@@ -20,6 +20,7 @@ import type {
   EnginePreference,
   InitParams,
   IntegratorKind,
+  PhaseType,
   PhysicsParams,
   RunParams,
   SamplingMode,
@@ -42,7 +43,12 @@ const DISTRIBUTIONS: DistributionKind[] = ['disc', 'cloud', 'cluster', 'collisio
 const INTEGRATORS: IntegratorKind[] = ['verlet', 'rk4', 'yoshida4'];
 const COLLISIONS: CollisionMode[] = ['none', 'merge', 'bounce'];
 const COLORS: ColorMode[] = ['speed', 'mass', 'radius', 'stellar'];
-const STAR_TYPES: StarType[] = ['auto', 'planet', 'O', 'B', 'A', 'F', 'G', 'K', 'M', 'brownDwarf', 'whiteDwarf', 'neutronStar', 'blackHole'];
+// fun(500)：包含演化相位（giant/supergiant/wolfRayet），使检查点可经配置层往返。
+// 相位此前仅运行时存在，导致导出后再导入必然退回主序。
+const STAR_TYPES: (StarType | PhaseType)[] = [
+  'auto', 'planet', 'O', 'B', 'A', 'F', 'G', 'K', 'M', 'brownDwarf',
+  'whiteDwarf', 'neutronStar', 'blackHole', 'giant', 'supergiant', 'wolfRayet',
+];
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);

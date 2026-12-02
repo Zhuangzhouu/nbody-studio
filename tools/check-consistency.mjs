@@ -59,6 +59,26 @@ if (shortcuts.length > 1) errors.push(`README.md 快捷键数不一致：${short
 
 if (!prompts5.includes('100 条')) errors.push('PROMPTS-AUTO-5.md 未声明 100 条提示词');
 
+// fun(500)：badge 数字曾停在 339，而正文已更新到 364，旧脚本漏检。
+const badgeCounts = [...readme.matchAll(/tests-(\d+)%20passed/g)].map((m) => Number(m[1]));
+for (const n of badgeCounts) {
+  if (readmeCounts[0] && n !== readmeCounts[0]) {
+    errors.push(`README.md badge 测试数 ${n} 与正文 ${readmeCounts[0]} 不一致`);
+  }
+}
+if (!badgeCounts.length) errors.push('README.md 缺少 tests badge');
+
+// fun(500)：新增的提示词文件也应纳入条数校验
+for (const [file, expected] of [
+  ['PROMPTS-AUTO-6.md', '250 条'],
+  ['PROMPTS-AUTO-7.md', '500 条'],
+  ['FUN-PROMPTS-500.md', '500 条'],
+]) {
+  let text = '';
+  try { text = readFileSync(new URL(file, root), 'utf8'); } catch { continue; }
+  if (!text.includes(expected)) errors.push(`${file} 未声明 ${expected} 提示词`);
+}
+
 if (errors.length) {
   console.error('✗ 一致性检查失败：');
   for (const e of errors) console.error(`  - ${e}`);

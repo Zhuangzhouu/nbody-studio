@@ -7,6 +7,7 @@
  */
 
 import { MAX_BODY_INPUT } from '../core/constants';
+import { deleteScene, getScene, listScenes, saveScene } from '../core/scene-library';
 import { formatBytes, formatCount, formatInt } from '../core/mathx';
 import { preferredVideoFormat } from '../core/video-format';
 import { STELLAR_COLORS, starLabel } from '../core/stellar';
@@ -56,6 +57,10 @@ export interface PanelCallbacks {
   onConfigFile: (file: File) => void;
   /** 导出配置。 */
   onExport: (mode: 'json' | 'gz' | 'params') => void;
+  /** fun(500)：导出可续算的物理状态检查点。 */
+  onExportCheckpoint?: () => void;
+  /** fun(500)：从文本恢复物理状态检查点。 */
+  onCheckpointText?: (text: string) => void;
   /** 逐条编辑器列表变化。 */
   onBodiesChange: (bodies: BodyConfig[]) => void;
   /** 逐条编辑器点击应用到模拟。 */
@@ -1135,7 +1140,17 @@ export class ControlPanel {
         );
         this.setConfigStatus('已填入双体模板：第二颗星的引力参数为 2（质量仍为 1）');
       }),
-      chip('从文本应用', () => this.cb.onConfigText(this.configText.value)),
+      chip('从文本应用', () => {
+        const text = this.configText.value.trim();
+        // fun(500)：自动识别检查点格式，走恢复分支
+        if (text.startsWith('{"schema":"nbody-studio/checkpoint') ||
+            text.includes('"nbody-studio/checkpoint/v1"')) {
+          this.cb.onCheckpointText?.(text);
+          return;
+        }
+        this.cb.onConfigText(text);
+      }),
+      chip('导出状态', () => this.cb.onExportCheckpoint?.()),
       chip('清空', () => { this.configText.value = ''; this.setConfigStatus(''); }),
     );
     body.append(row1);
@@ -1159,6 +1174,52 @@ export class ControlPanel {
       chip('仅参数', () => this.cb.onExport('params')),
     );
     body.append(row2);
+
+    // fun(500)：本地场景库——保存常用配置，随时取回
+    const libRow = el('div', 'chips');
+    const nameInput = el('input') as HTMLInputElement;
+    nameInput.type = 'text';
+    nameInput.placeholder = '场景名称';
+    nameInput.id = 'scene-name';
+    nameInput.maxLength = 40;
+    nameInput.style.flex = '1 1 120px';
+    const pick = el('select') as HTMLSelectElement;
+    pick.id = 'scene-picker';
+    const refreshScenes = (selected?: string): void => {
+      const scenes = listScenes();
+      pick.replaceChildren();
+      const empty = el('option', '', '（无已存场景）') as HTMLOptionElement;
+      empty.value = '';
+      pick.append(empty);
+      for (const s of scenes) {
+        const o = el('option', '', s.name) as HTMLOptionElement;
+        o.value = s.id;
+        pick.append(o);
+      }
+      if (selected) pick.value = selected;
+    };
+    refreshScenes();
+    libRow.append(
+      nameInput,
+      chip('保存', () => {
+        const r = saveScene(nameInput.value, this.configText.value);
+        this.setConfigStatus(r.ok ? `已保存场景「${nameInput.value.trim()}」` : `保存失败：${r.error}`);
+        if (r.ok) { refreshScenes(r.scenes.find((s) => s.name === nameInput.value.trim())?.id); nameInput.value = ''; }
+      }),
+      pick,
+      chip('加载', () => {
+        const s = getScene(pick.value);
+        if (!s) { this.setConfigStatus('请先选择场景'); return; }
+        this.configText.value = s.configText;
+        this.setConfigStatus(`已载入「${s.name}」，点“从文本应用”生效`);
+      }),
+      chip('删除', () => {
+        const r = deleteScene(pick.value);
+        this.setConfigStatus(r.ok ? '场景已删除' : `删除失败：${r.error}`);
+        if (r.ok) refreshScenes();
+      }),
+    );
+    body.append(libRow);
 
     this.configStatus = el('div', 'field-hint');
     body.append(this.configStatus);
