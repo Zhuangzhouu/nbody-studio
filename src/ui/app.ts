@@ -238,10 +238,12 @@ class App {
 
     // 多人协作：面板 + 客户端
     this.collabPanel = new CollabPanel(this.panel.root, {
-      onJoin: (room, name) => this.collabJoin(room, name),
+      onJoin: (room, name, role) => this.collabJoin(room, name, role),
       onLeave: () => this.collabLeave(),
       onClaim: () => this.collab?.claimControl(),
       onRename: (name) => this.collab?.rename(name),
+      onChat: (text) => this.collab?.publishChat(text),
+      onApproveClaim: (id) => this.collab?.approveClaim(id),
     });
     const roomFromUrl = new URLSearchParams(location.search).get('room');
     if (roomFromUrl) this.collabPanel.prefillRoom(roomFromUrl);
@@ -259,6 +261,9 @@ class App {
         camera: { cx: this.camera.cx, cy: this.camera.cy, zoom: this.camera.zoom },
       }),
       onError: (text) => this.toast(`协作错误：${text}`, 'warn'),
+      onSnapshot: (snap) => this.onRemoteSnapshot(snap),
+      onChat: (msg) => this.collabPanel.appendChat(msg.text, msg.from, this.selfId),
+      onClaimRequest: (from, name) => this.notify(`协作：${name} 申请主控权（可在成员列表批准）`),
     });
     this.collabPanel.attach(this.collab);
 
@@ -844,11 +849,11 @@ class App {
 
   // ------------------------------------------------------------ 多人协作
 
-  private collabJoin(room: string, name: string): void {
+  private collabJoin(room: string, name: string, role: 'host' | 'editor' | 'observer' = 'editor'): void {
     const url = new URL(location.href);
     url.searchParams.set('room', room);
     history.replaceState(null, '', url);
-    this.collab?.join(room, name);
+    this.collab?.join(room, name, role);
     this.toast(`正在加入协作房间「${room}」…`, 'info');
   }
 
@@ -858,6 +863,14 @@ class App {
     url.searchParams.delete('room');
     history.replaceState(null, '', url);
     this.notify('已退出协作房间');
+  }
+
+  /** fun(500)：晚加入者从房间快照恢复配置/播放/相机。 */
+  private onRemoteSnapshot(snap: { config?: unknown; run?: { playing: boolean; speed: number }; camera?: { cx: number; cy: number; zoom: number } }): void {
+    if (snap.config) this.onRemoteConfig(snap.config);
+    if (snap.run) this.onRemoteRun(snap.run);
+    if (snap.camera) this.onRemoteCamera(snap.camera);
+    this.notify('协作：已从房间快照恢复当前状态');
   }
 
   private onRoster(members: Member[]): void {

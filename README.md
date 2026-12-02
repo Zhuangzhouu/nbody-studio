@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
-[![Tests](https://img.shields.io/badge/tests-383%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-388%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -161,7 +161,7 @@ cd android && ./gradlew assembleDebug
 
 ### 宣传片
 
-`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，11.5 MB，含使用方法与音效演示）可直接发群；
+`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，12.3 MB，含使用方法与音效演示）可直接发群；
 `showcase/nbody-studio-promo.mp4` 是 v3 旧版（无音轨）。
 `showcase/index.html` 为可交互版本。详见 [`showcase/README.md`](showcase/README.md)。
 
@@ -178,7 +178,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 383 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 388 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -344,17 +344,18 @@ npm run dev          # http://localhost:5173
 |---|---|---|
 | 多人各自打开网址做模拟 | ✓ | 纯静态前端，每个浏览器独立跑 Web Worker，互不干扰 |
 | 分享配置给他人 | ✓ | 通过 URL 分享链接（gzip + base64 编码在 hash 里） |
-| 多人实时协作同一星系 | ✗ | 无后端、无 WebSocket，没有共享状态 |
-| 服务端统一算力 | ✗ | 算力全在本地浏览器，取决于各自的机器 |
+| 多人实时协作同一星系 | ✓ | 可选协作服务 `server/collab.mjs`（零依赖 WebSocket 房间，角色分级/主控审批/快照/聊天） |
+| 服务端统一算力 | ✗ | 算力全在本地浏览器；服务端只中继消息，不算物理 |
 
 部署方式：把 `dist/` 目录放到任意静态托管（GitHub Pages、Nginx、对象存储）即可，
-**无需服务器程序、无需数据库**。多人访问只是下载同一份静态文件。
-
-若需要实时协作或服务端算力，需另加后端（WebSocket 房间 + 状态同步），属于独立工程。
+**静态站点本身无需服务器程序或数据库**。多人访问只是下载同一份静态文件。
+若需要实时协作，另起 `node server/collab.mjs`（默认 3001 端口），页面用 `?relay=wss://你的域名` 指定中继地址。
+服务端只做消息中继，不承担算力，也不存储物理状态以外的业务数据。
 
 ### 防 DDoS / 客户端资源防护
 
-本项目**无后端、无 API、无 WebSocket**，所以不存在攻击者打垮服务器的传统 DDoS 面。
+纯静态部署无后端，不存在传统 DDoS 面。若启用了可选协作服务（`server/collab.mjs`），
+服务端自带消息限流（40 条/秒/客户端）、单帧 ≤2MB、房间数/人数上限与心跳剔除。
 真实风险是「恶意配置让客户端自己卡死」，已实现三道闸（`src/ui/guard.ts`）：
 
 1. **输入体积**：分享链接 hash ≤16K 字符、配置文本 ≤12MB、导入文件 ≤24MB；
@@ -601,7 +602,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  383 项测试（38 个文件）
+tests/                  388 项测试（38 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -609,7 +610,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **383 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **388 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
@@ -618,3 +619,17 @@ tools/                  基准 + 浏览器验证脚本
 
 已知限制：PM 对少数点质量会因频谱截断产生伪力，适用于平滑的大 N 密度场；
 3D BH 代价高，auto 模式超过 6000 体转 PM；gzip 依赖浏览器 CompressionStream（现代浏览器均支持）。
+
+### fun(500) 第二轮：多人管理
+
+协作房间新增完整的多人管理体系：
+
+| 功能 | 说明 |
+|---|---|
+| 角色分级 | 主持人（host）/ 编辑（editor）/ 观察者（observer）三级；观察者只读，不能改配置、播放或申请主控 |
+| 主控审批 | `claim` 不再抢占，改为向当前主控发申请；主控在成员列表点「批准主控」后转让 |
+| 房间快照 | 主控广播配置/播放/相机时服务端缓存，晚加入者立即恢复，不依赖主控在线 |
+| 聊天 | 协作面板内文字消息，服务端限长 500 字，成员列表用颜色区分 |
+| 成员标识 | 成员列表显示角色徽标（主持/编辑/观众）与主控徽标 |
+
+加入房间时可在角色下拉框选择身份。首位加入者自动成为主持人兼主控。

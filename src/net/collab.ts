@@ -10,6 +10,8 @@ export interface Member {
   name: string;
   color: string;
   isController: boolean;
+  /** fun(500) 多人管理：host / editor / observer */
+  role?: 'host' | 'editor' | 'observer';
 }
 
 export interface CollabCallbacks {
@@ -22,6 +24,12 @@ export interface CollabCallbacks {
   onCursor: (cursor: { x: number; y: number; name: string; color: string }) => void;
   onRequestState: () => { config?: unknown; run?: unknown; camera?: unknown };
   onError: (text: string) => void;
+  /** fun(500)：房间快照（晚加入者立即恢复）。 */
+  onSnapshot?: (snap: { config?: unknown; run?: { playing: boolean; speed: number }; camera?: { cx: number; cy: number; zoom: number } }) => void;
+  /** fun(500)：聊天消息。 */
+  onChat?: (msg: { text: string; from: number; name?: string; color?: string }) => void;
+  /** fun(500)：主控权申请（仅主持/主控收到）。 */
+  onClaimRequest?: (from: number, name: string) => void;
 }
 
 /** 默认中继地址：与页面同源时优先用 ws(s)，否则用本机 3001。 */
@@ -37,6 +45,7 @@ export class CollabClient {
   private ws: WebSocket | null = null;
   private room: string | null = null;
   private name = '';
+  private role: 'host' | 'editor' | 'observer' = 'editor';
   private retry = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private closedByUser = false;
@@ -55,9 +64,10 @@ export class CollabClient {
     return this.room;
   }
 
-  join(room: string, name: string): void {
+  join(room: string, name: string, role: 'host' | 'editor' | 'observer' = 'editor'): void {
     this.room = room;
     this.name = name;
+    this.role = role;
     this.closedByUser = false;
     this.retry = 0;
     this.connect();
@@ -88,7 +98,7 @@ export class CollabClient {
     ws.onopen = () => {
       this.retry = 0;
       this.cb.onStatus('online');
-      this.send({ t: 'join', room: this.room, name: this.name });
+      this.send({ t: 'join', room: this.room, name: this.name, role: this.role });
     };
 
     ws.onmessage = (ev) => {
@@ -156,6 +166,22 @@ export class CollabClient {
       case 'cursor':
         this.cb.onCursor(msg.cursor as { x: number; y: number; name: string; color: string });
         break;
+      case 'snapshot':
+        this.cb.onSnapshot?.({
+          config: msg.config,
+          run: msg.run as { playing: boolean; speed: number } | undefined,
+          camera: msg.camera as { cx: number; cy: number; zoom: number } | undefined,
+        });
+        break;
+      case 'chat':
+        this.cb.onChat?.({
+          text: String(msg.text ?? ''), from: Number(msg.from ?? 0),
+          name: String(msg.name ?? ''), color: String(msg.color ?? ''),
+        });
+        break;
+      case 'claim-request':
+        this.cb.onClaimRequest?.(Number(msg.from), String(msg.name ?? ''));
+        break;
       case 'request-state': {
         const state = this.cb.onRequestState();
         this.send({ t: 'request-state', to: msg.to, ...state });
@@ -188,8 +214,19 @@ export class CollabClient {
     this.send({ t: 'cursor', cursor: { x, y, name, color } });
   }
 
+  /** 申请主控权（需当前主控批准）。 */
   claimControl(): void {
     this.send({ t: 'claim' });
+  }
+
+  /** 批准指定成员的主控申请。 */
+  approveClaim(to: number): void {
+    this.send({ t: 'claim-approve', to });
+  }
+
+  /** 发送聊天消息（服务端截断至 500 字）。 */
+  publishChat(text: string): void {
+    this.send({ t: 'chat', text: String(text).slice(0, 500) });
   }
 
   rename(name: string): void {

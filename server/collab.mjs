@@ -18,6 +18,12 @@ const MAX_MESSAGES_PER_SEC = 40;
 const MAX_ROOMS = 200;
 const MAX_CLIENTS_PER_ROOM = 20;
 const HEARTBEAT_MS = 30_000;
+/** fun(500) 多人管理：房间快照与角色。 */
+const ROLES = ['host', 'editor', 'observer'];
+const MAX_CHAT_CHARS = 500;
+const MAX_SNAPSHOT_BYTES = 2_000_000;
+/** roomId -> { config, run, camera, updatedAt } —— 晚加入者立即获得状态 */
+const roomSnapshots = new Map();
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
@@ -60,6 +66,7 @@ function roster(room) {
     name: c.name,
     color: c.color,
     isController: c.isController,
+    role: c.role,
   }));
 }
 
@@ -121,13 +128,20 @@ function handleMessage(client, raw) {
       sendText(client.ws, JSON.stringify({ t: 'error', text: '房间已满（上限 20 人）' }));
       return;
     }
+    // fun(500) 多人管理：角色仅限合法值，默认 editor
+    const role = ROLES.includes(msg.role) ? msg.role : 'editor';
+    client.role = role;
     client.room = roomId;
     client.name = String(msg.name || `访客${client.id}`).slice(0, 24);
     client.color = COLORS[client.id % COLORS.length];
-    // 第一个加入者自动成为主控
+    // 第一个加入者成为主持人与主控
     client.isController = room.size === 0;
+    if (client.isController) client.role = 'host';
     room.add(client);
-    sendText(client.ws, JSON.stringify({ t: 'joined', room: roomId, id: client.id, color: client.color }));
+    sendText(client.ws, JSON.stringify({ t: 'joined', room: roomId, id: client.id, color: client.color, role: client.role }));
+    // 房间快照：晚加入者立即拿到当前状态，不依赖主控在线
+    const snap = roomSnapshots.get(roomId);
+    if (snap) sendText(client.ws, JSON.stringify({ t: 'snapshot', ...snap }));
     sendRoster(roomId);
     broadcast(roomId, client, { t: 'system', text: `${client.name} 已加入`, at: now });
     // 把当前配置/播放状态发给新加入者（由房间内第一个成员响应）
@@ -155,23 +169,65 @@ function handleMessage(client, raw) {
     case 'run':
     case 'camera':
     case 'cursor':
-    case 'chat':
-      // 只有主控能改配置/播放；相机与光标所有人可发
+    case 'chat': {
+      // 观察者不能发送任何编辑类消息
+      if (client.role === 'observer' && msg.t !== 'chat') {
+        sendText(client.ws, JSON.stringify({ t: 'error', text: '观察者无权修改或广播' }));
+        return;
+      }
+      // 只有主控能改配置/播放
       if ((msg.t === 'config' || msg.t === 'run') && !client.isController) {
         sendText(client.ws, JSON.stringify({ t: 'error', text: '只有主控可以修改配置或播放状态' }));
         return;
       }
+      if (msg.t === 'chat') {
+        msg.text = String(msg.text || '').slice(0, MAX_CHAT_CHARS);
+        if (!msg.text.trim()) return;
+      }
+      // 快照缓存：配置/播放/相机由主控广播时记录
+      if (client.isController && (msg.t === 'config' || msg.t === 'run' || msg.t === 'camera')) {
+        const prev = roomSnapshots.get(roomId) || {};
+        const next = { ...prev, updatedAt: now };
+        if (msg.t === 'config') {
+          const text = JSON.stringify(msg.config);
+          if (text.length <= MAX_SNAPSHOT_BYTES) next.config = msg.config;
+        }
+        if (msg.t === 'run') next.run = msg.run;
+        if (msg.t === 'camera') next.camera = msg.camera;
+        roomSnapshots.set(roomId, next);
+      }
       broadcast(roomId, client, { ...msg, from: client.id, at: now });
       break;
+    }
     case 'claim': {
-      // 请求主控权：当前主控同意或离线时转让
-      const room = rooms.get(roomId);
-      if (room && !client.isController) {
-        for (const c of room) if (c.isController) c.isController = false;
-        client.isController = true;
-        sendRoster(roomId);
-        broadcast(roomId, null, { t: 'system', text: `${client.name} 已成为主控`, at: now });
+      // fun(500)：主控权必须经过当前主持/主控批准，不再允许直接抢占
+      if (client.role === 'observer') {
+        sendText(client.ws, JSON.stringify({ t: 'error', text: '观察者不能申请主控' }));
+        break;
       }
+      const room = rooms.get(roomId);
+      const controller = room && [...room].find((c) => c.isController);
+      if (!controller) break;
+      if (controller.id === client.id) break;
+      sendText(controller.ws, JSON.stringify({
+        t: 'claim-request', from: client.id, name: client.name, at: now,
+      }));
+      sendText(client.ws, JSON.stringify({ t: 'system', text: '已向主控申请控制权，等待批准', at: now }));
+      break;
+    }
+    case 'claim-approve': {
+      // 只有当前主控可批准
+      if (!client.isController) {
+        sendText(client.ws, JSON.stringify({ t: 'error', text: '只有主控可以批准控制权申请' }));
+        break;
+      }
+      const room = rooms.get(roomId);
+      const target = room && [...room].find((c) => c.id === Number(msg.to));
+      if (!target || target.role === 'observer') break;
+      for (const c of room) c.isController = false;
+      target.isController = true;
+      sendRoster(roomId);
+      broadcast(roomId, null, { t: 'system', text: `${target.name} 已成为主控`, at: now });
       break;
     }
     case 'rename':
