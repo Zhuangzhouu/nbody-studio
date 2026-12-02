@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch({ channel: 'msedge', headless: true, args: ['--enable-unsafe-swiftshader'] });
-const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+// CSP 严格模式禁止 eval；Playwright 的 waitForFunction 内部需 eval，
+// 仅在测试上下文绕过（生产 index.html 的 CSP 保持不变）。
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true });
 const errs = [];
 const p1 = await ctx.newPage(), p2 = await ctx.newPage();
 for (const [i, p] of [p1, p2].entries()) {
@@ -8,6 +10,15 @@ for (const [i, p] of [p1, p2].entries()) {
   p.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errs.push(`p${i + 1}: ${m.text()}`); });
   await p.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => document.getElementById('boot')?.classList.contains('hidden'), null, { timeout: 30000 });
+  // 教程在加载 900ms 后弹出，会拦截后续点击；先跳过
+  await p.waitForSelector('#tutorial-overlay', { timeout: 5000 }).catch(() => {});
+  if (await p.locator('#tutorial-overlay').count()) {
+    await p.locator('#tutorial-skip').click().catch(() => {});
+    await p.waitForFunction(() => {
+      const el = document.querySelector('#tutorial-overlay');
+      return !el || el.style.display === 'none';
+    }, null, { timeout: 5000 }).catch(() => {});
+  }
 }
 console.log('== 两个页面就绪 ==');
 // 两个页面加入同一房间

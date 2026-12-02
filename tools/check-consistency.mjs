@@ -74,6 +74,7 @@ for (const [file, expected] of [
   ['PROMPTS-AUTO-7.md', '500 条'],
   ['FUN-PROMPTS-500.md', '500 条'],
   ['FUN-PROMPTS-500-2.md', '500 条'],
+  ['FUN-PROMPTS-500-3.md', '500 条'],
 ]) {
   let text = '';
   try { text = readFileSync(new URL(file, root), 'utf8'); } catch { continue; }

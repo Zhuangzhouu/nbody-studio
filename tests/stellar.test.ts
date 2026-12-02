@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceEvolution,
+  kelvinToRgb,
+  kelvinToRgbUnit,
   C_AU_PER_MYR,
   mainSequenceLifespan,
   remnantRadiusAu,
@@ -652,5 +654,36 @@ describe('J 组 · 配置校验', () => {
       stellar: { ...DEFAULT_STELLAR, tidalFactor: -5 },
     }));
     expect(bad.ok).toBe(false);
+  });
+});
+
+describe('fun(500) 黑体色温连续配色', () => {
+  it('低温偏红、高温偏蓝', () => {
+    const warm = kelvinToRgb(3000);
+    const sun = kelvinToRgb(5778);
+    const hot = kelvinToRgb(20000);
+    expect(warm[0]).toBeGreaterThan(warm[2]);
+    expect(hot[2]).toBeGreaterThanOrEqual(hot[0]);
+    expect(sun[0]).toBeGreaterThan(200);
+    expect(sun[1]).toBeGreaterThan(warm[1]);
+  });
+
+  it('取值范围 0..255 且钳制非法输入', () => {
+    for (const k of [1000, 3000, 5778, 10000, 30000, 40000, -1, NaN, Infinity]) {
+      const [r, g, b] = kelvinToRgb(k);
+      for (const v of [r, g, b]) {
+        expect(Number.isInteger(v)).toBe(true);
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(255);
+      }
+    }
+  });
+
+  it('单位版本与 255 版本一致', () => {
+    const [r, g, b] = kelvinToRgb(6500);
+    const u = kelvinToRgbUnit(6500);
+    expect(u[0]).toBeCloseTo(r / 255, 9);
+    expect(u[1]).toBeCloseTo(g / 255, 9);
+    expect(u[2]).toBeCloseTo(b / 255, 9);
   });
 });

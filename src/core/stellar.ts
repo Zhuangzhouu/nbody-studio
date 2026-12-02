@@ -394,3 +394,31 @@ export function supernovaKick(
   }
   return dv;
 }
+
+/**
+ * fun(500) 第三轮：黑体色温 → RGB（Tanner Helland 近似）。
+ * 用于把恒星当前相位的 tempK 连续映射到渲染色，替代离散 hex 硬切。
+ * 返回 0..255 整数三元组；输入被钳制到 1000–40000 K。
+ */
+export function kelvinToRgb(kelvin: number): [number, number, number] {
+  const t = Math.min(40_000, Math.max(1000, Number.isFinite(kelvin) ? kelvin : 5778)) / 100;
+  let r: number, g: number, b: number;
+  if (t <= 66) {
+    r = 255;
+    g = 99.4708025861 * Math.log(t) - 161.1195681661;
+  } else {
+    r = 329.698727446 * Math.pow(t - 60, -0.1332047592);
+    g = 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  }
+  if (t >= 66) b = 255;
+  else if (t <= 19) b = 0;
+  else b = 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  const clamp = (v: number): number => Math.round(Math.min(255, Math.max(0, Number.isFinite(v) ? v : 0)));
+  return [clamp(r), clamp(g), clamp(b)];
+}
+
+/** kelvinToRgb 的 0..1 归一化版本，供 WebGL 直接使用。 */
+export function kelvinToRgbUnit(kelvin: number): [number, number, number] {
+  const [r, g, b] = kelvinToRgb(kelvin);
+  return [r / 255, g / 255, b / 255];
+}
