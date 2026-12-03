@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
-[![Tests](https://img.shields.io/badge/tests-416%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-421%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -161,7 +161,7 @@ cd android && ./gradlew assembleDebug
 
 ### 宣传片
 
-`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，12.2 MB，含使用方法与音效演示）可直接发群；
+`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，12.4 MB，含使用方法与音效演示）可直接发群；
 `showcase/nbody-studio-promo.mp4` 是 v3 旧版（无音轨）。
 `showcase/index.html` 为可交互版本。详见 [`showcase/README.md`](showcase/README.md)。
 
@@ -178,7 +178,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 416 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 421 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -602,7 +602,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  416 项测试（38 个文件）
+tests/                  421 项测试（38 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -610,7 +610,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **416 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **421 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
@@ -659,3 +659,18 @@ tools/                  基准 + 浏览器验证脚本
 
 说明：仓库本身是 Public / MIT，源码可通过 Git 获取；此处保护的是**部署产物**不被反向还原，
 不改变开源许可，也不影响本地开发调试。
+
+### 本地启动器与账号系统
+
+```bash
+npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / collab / auth
+```
+
+网页端首次打开会弹出入口页，三选一：
+
+- **访客进入**：模拟、预设、实验、公式、导出等全部单机功能可用；多人协作按钮禁用并提示登录。
+- **登录**：使用已注册账号或开发者账户 `admin / adminpassword`。
+- **注册**：新用户写入 `server/users.json`（scrypt 哈希，已 gitignore），默认开放。
+
+认证服务新增 `POST /api/register`；`AUTH_ALLOW_REGISTER=0` 可关闭注册，
+`AUTH_USERS_FILE` 可指定用户库路径。公网部署务必覆盖 `AUTH_SECRET` 与 `ADMIN_PASSWORD_HASH`。

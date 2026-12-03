@@ -51,6 +51,7 @@ import { applyStaticHostNotice } from './static-notice';
 import { el } from './widgets';
 import { SoundEngine } from '../core/audio';
 import { Tutorial } from './tutorial';
+import { WelcomeOverlay, savedMode, type WelcomeMode } from './welcome';
 
 class App {
   private renderer: Renderer;
@@ -97,6 +98,8 @@ class App {
   private devBadge!: HTMLElement;
   private sound = new SoundEngine();
   private tutorial!: Tutorial;
+  private welcome!: WelcomeOverlay;
+  private welcomeMode: WelcomeMode = 'guest';
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -288,11 +291,35 @@ class App {
       applyStaticHostNotice(location.hostname);
     }
 
-    // 新手教程：首次打开自动出现
+    // 教程实例先创建，启动时机由入口页回调决定
     this.tutorial = new Tutorial(() => this.sound.play('success'));
-    if (Tutorial.shouldAutoStart()) {
-      window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
+
+    // fun(250) 后续：启动入口页（访客 / 登录 / 注册）
+    this.welcome = new WelcomeOverlay(document.body, this.auth, {
+      onEnter: (mode) => {
+        this.welcomeMode = mode;
+        this.collabPanel.setGuestBlocked(mode === 'guest');
+        this.notify(mode === 'guest'
+          ? '已以访客身份进入：模拟功能全部可用，多人协作需登录'
+          : `已登录：${this.auth.current?.name ?? '用户'}`);
+        // 入口关闭后再启动教程，避免两个弹窗叠加
+        if (Tutorial.shouldAutoStart()) {
+          window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 600);
+        }
+      },
+    });
+    const saved = savedMode();
+    if (saved) {
+      this.welcomeMode = saved;
+      this.collabPanel.setGuestBlocked(saved === 'guest');
+      if (Tutorial.shouldAutoStart()) {
+        window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
+      }
+    } else {
+      this.welcome.show();
     }
+
+    // 新手教程：由入口页回调启动（上面已处理）
 
     const host: EnhancedHost = {
       canvas,

@@ -1665,3 +1665,19 @@ input[type='range']::-moz-range-thumb {
 }
 .collab-chat .field-hint { margin: 2px 0; }
 .collab-member [data-approve] { margin-left: auto; font-size: 10px; padding: 2px 6px; }
+
+/* ---------------- 启动入口页 ---------------- */
+.welcome-overlay { z-index: 60; }
+.welcome-panel {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #0b111c;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.welcome-tabs { justify-content: center; }
+.welcome-panel input { width: 100%; }
+.welcome-panel .btn { width: 100%; }

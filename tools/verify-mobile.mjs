@@ -1,3 +1,4 @@
+import { dismissWelcome } from './welcome-helper.mjs';
 /** 移动端视口验收：布局、触控目标、面板抽屉与提示条不重叠。 */
 import { chromium } from 'playwright';
 
@@ -16,6 +17,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'} ${
 
 await page.goto(BASE + '?t=' + Date.now(), { waitUntil: 'networkidle' });
 await page.waitForSelector('#evo-timeline', { timeout: 20000 });
+await dismissWelcome(page);
 await page.waitForTimeout(1200);
 
 // 教程在手机上的可操作性

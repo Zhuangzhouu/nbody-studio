@@ -35,6 +35,7 @@ export class CollabPanel {
   private chatMessages: { text: string; id: number }[] = [];
   private client: CollabClient | null = null;
   private members: Member[] = [];
+  private guestBlocked = false;
 
   constructor(parent: HTMLElement, private readonly cb: CollabPanelCallbacks) {
     this.root = el('section', 'section');
@@ -68,6 +69,10 @@ export class CollabPanel {
     this.joinBtn.id = 'collab-join';
     this.joinBtn.type = 'button';
     this.joinBtn.addEventListener('click', () => {
+      if (this.guestBlocked) {
+        this.setStatus('error', '访客不能使用多人协作，请先登录');
+        return;
+      }
       const room = this.roomInput.value.trim();
       const name = this.nameInput.value.trim();
       if (!room) { this.setStatus('offline', '请输入房间号'); return; }
@@ -130,7 +135,8 @@ export class CollabPanel {
     this.statusEl.textContent = `状态：${STATUS_TEXT[status] ?? status}${text ? ` · ${text}` : ''}`;
     this.statusEl.style.color = status === 'online' ? '#5eead4' : status === 'error' ? '#f87171' : '';
     const connected = status === 'online';
-    this.joinBtn.disabled = connected || status === 'connecting';
+    // 访客门禁优先：setStatus 不应把被禁用的加入按钮重新启用
+    this.joinBtn.disabled = this.guestBlocked || connected || status === 'connecting';
     this.leaveBtn.disabled = !connected;
     this.claimBtn.disabled = !connected;
   }
@@ -173,6 +179,13 @@ export class CollabPanel {
 
   setSelfId(id: number): void {
     this.selfId = id;
+  }
+
+  /** fun(250) 后续：访客禁用协作。 */
+  setGuestBlocked(blocked: boolean): void {
+    this.guestBlocked = blocked;
+    this.joinBtn.disabled = blocked;
+    if (blocked) this.setStatus('offline', '访客模式 · 多人协作需登录');
   }
 
   /** fun(500)：追加聊天消息（脱敏渲染）。 */

@@ -1,3 +1,4 @@
+import { dismissWelcome } from './welcome-helper.mjs';
 /** 验收：触屏滑动相机手势不应误触发长按创建天体。 */
 import { chromium } from 'playwright';
 import { findDevServer } from './dev-server.mjs';
@@ -7,6 +8,7 @@ await p.goto((await findDevServer()), { waitUntil: 'networkidle' });
 await p.waitForSelector('#evo-timeline');
 // 教程在页面加载 900ms 后才启动（app.ts:278），必须等它出现再跳过，
 // 否则会在教程弹出前误判为「无需跳过」，随后被遮罩拦截点击。
+await dismissWelcome(p);
 await p.waitForSelector('#tutorial-overlay', { timeout: 5000 }).catch(() => {});
 if (await p.locator('#tutorial-overlay').count()) {
   await p.locator('#tutorial-skip').click({ timeout: 5000 }).catch(() => {});

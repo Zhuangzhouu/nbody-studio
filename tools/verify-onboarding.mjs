@@ -1,3 +1,4 @@
+import { dismissWelcome, dismissWelcomeAndTutorial } from './welcome-helper.mjs';
 /** 验收：音效开关 + 新手教程。 */
 import { chromium } from 'playwright';
 import { findDevServer } from './dev-server.mjs';
@@ -9,6 +10,7 @@ const ck=(n,ok,d='')=>console.log(`${ok?'PASS':'FAIL'} ${n}${d?' · '+d:''}`);
 
 await p.goto(URL+'?t='+Date.now(),{waitUntil:'networkidle'});
 await p.waitForSelector('#evo-timeline');
+await dismissWelcome(p);
 await p.waitForTimeout(1200);
 
 // 教程首次自动出现

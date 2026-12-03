@@ -83,3 +83,6 @@ tools/_*.mjs
 
 # Vite 配置临时文件
 vite.config.ts.timestamp-*.mjs
+
+# 认证服务用户库（含密码哈希，不入库）
+server/users.json

@@ -54,6 +54,21 @@ export class AuthClient {
     }
   }
 
+  /** 注册新用户：成功后自动建立会话。 */
+  async register(name: string, password: string): Promise<{ ok: boolean; error?: string }> {
+    const r = await this.post('/api/register', { name, password });
+    if (!r.ok || !r.data) return { ok: false, error: r.error };
+    const s: AuthSession = {
+      token: String(r.data.token),
+      name: String(r.data.name ?? name),
+      role: String(r.data.role ?? 'user'),
+      expiresAt: Number(r.data.expiresAt ?? Date.now()),
+    };
+    this.session = s;
+    try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 忽略 */ }
+    return { ok: true };
+  }
+
   async login(name: string, password: string): Promise<{ ok: boolean; error?: string }> {
     const r = await this.post('/api/login', { name, password });
     if (!r.ok || !r.data) return { ok: false, error: r.error };

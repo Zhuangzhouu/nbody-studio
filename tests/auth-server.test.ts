@@ -109,3 +109,59 @@ describe('登录失败退避', () => {
     }
   }, 20000);
 });
+
+describe('多用户注册与登录', () => {
+  it('注册 → 登录 → 重复用户名拒绝，admin 兼容', async () => {
+    const fresh = spawn(process.execPath, ['server/auth.mjs'], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      env: {
+        ...process.env, AUTH_PORT: String(PORT + 9), AUTH_HOST: '127.0.0.1',
+        AUTH_USERS_FILE: fileURLToPath(new URL('../.test-users.json', import.meta.url)),
+      },
+      stdio: 'ignore',
+    });
+    const base = `http://127.0.0.1:${PORT + 9}`;
+    try {
+      let ready = false;
+      for (let i = 0; i < 30; i++) {
+        try {
+          const r = await fetch(`${base}/health`, { signal: AbortSignal.timeout(500) });
+          if (r.ok) { ready = true; break; }
+        } catch { /* 尚未就绪 */ }
+        await sleep(100);
+      }
+      expect(ready).toBe(true);
+      const post = (path: string, body: unknown) => fetch(`${base}${path}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const reg = await post('/api/register', { name: '新用户', password: 'pass1234' });
+      expect(reg.status).toBe(201);
+      const regData = await reg.json();
+      expect(regData.role).toBe('user');
+      expect(regData.token).toBeTruthy();
+
+      const dup = await post('/api/register', { name: '新用户', password: 'pass1234' });
+      expect(dup.status).toBe(409);
+
+      const login = await post('/api/login', { name: '新用户', password: 'pass1234' });
+      expect(login.status).toBe(200);
+
+      const bad = await post('/api/login', { name: '新用户', password: 'wrong' });
+      expect(bad.status).toBe(401);
+
+      const admin = await post('/api/login', { name: 'admin', password: 'adminpassword' });
+      expect(admin.status).toBe(200);
+      expect((await admin.json()).role).toBe('developer');
+
+      const shortName = await post('/api/register', { name: 'a', password: 'pass1234' });
+      expect(shortName.status).toBe(400);
+    } finally {
+      fresh.kill();
+      try {
+        const fs = await import('node:fs');
+        fs.unlinkSync(fileURLToPath(new URL('../.test-users.json', import.meta.url)));
+      } catch { /* 忽略 */ }
+    }
+  }, 20000);
+});

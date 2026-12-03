@@ -1,3 +1,4 @@
+import { dismissWelcome } from './welcome-helper.mjs';
 /** 验证 GitHub Pages 子路径部署：主程序 + Worker + 宣传片资源。 */
 import { chromium } from 'playwright';
 
@@ -15,6 +16,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'} ${
 await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForSelector('#evo-timeline', { timeout: 20000 });
 await page.waitForTimeout(1500);
+await dismissWelcome(page);
 if (await page.locator('#tutorial-overlay').isVisible()) await page.locator('#tutorial-skip').click();
 check('子路径首页可加载', (await page.title()).includes('N-Body Studio'));
 check('Worker 已启动', !/初始化中/.test(await page.locator('#engine-badge').textContent() || ''), await page.locator('#engine-badge').textContent() || '');

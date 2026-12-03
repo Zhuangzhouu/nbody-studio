@@ -1,3 +1,4 @@
+import { dismissWelcome } from './welcome-helper.mjs';
 /** 验收：开发者登录 + 假想星相位色。 */
 import { chromium } from 'playwright';
 import { findDevServer } from './dev-server.mjs';
@@ -11,6 +12,7 @@ await p.goto(URL+'?t='+Date.now(),{waitUntil:'networkidle'});
 await p.waitForSelector('#evo-timeline');
 // 首次教程会遮挡按钮，先跳过（这是预期行为）
 await p.waitForTimeout(1100);
+await dismissWelcome(p);
 if (await p.locator('#tutorial-overlay').isVisible()) await p.locator('#tutorial-skip').click();
 
 // 登录按钮
