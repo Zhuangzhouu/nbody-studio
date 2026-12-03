@@ -9,6 +9,7 @@
 import { MAX_BODY_INPUT } from '../core/constants';
 import { deleteScene, getScene, listScenes, saveScene } from '../core/scene-library';
 import { ExperimentsPanel } from './experiments-panel';
+import { FormulaPanel } from './formula-panel';
 import { formatBytes, formatCount, formatInt } from '../core/mathx';
 import { preferredVideoFormat } from '../core/video-format';
 import { STELLAR_COLORS, starLabel } from '../core/stellar';
@@ -1006,6 +1007,8 @@ export class ControlPanel {
     this.perfPanel = new PerformancePanel(body);
     // fun(500) 第三轮：实验工作台（把已有纯函数接 UI）
     new ExperimentsPanel(body);
+    // fun(500) 第四轮：公式速查（20 个已有纯函数接 UI）
+    new FormulaPanel(body);
     // I1：最近演化天体信息卡
     const cardTitle = el('div', 'field-hint');
     cardTitle.textContent = '最近演化天体（I1）：';
