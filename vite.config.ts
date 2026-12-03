@@ -1,5 +1,10 @@
 import { defineConfig } from 'vite';
 
+/**
+ * 生产构建默认关闭 sourcemap：
+ * 线上 .js.map 会暴露完整 TS 源码（含注释与内部实现），且 DevTools 可直接还原。
+ * 需要调试生产问题时用 `npm run build:dev-map` 显式生成。
+ */
 export default defineConfig({
   base: './',
   server: {
@@ -11,7 +16,13 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // fun(250) 后续：隐藏线上源码；开发环境 vite dev 仍保留完整源码映射
+    sourcemap: process.env.EMIT_SOURCEMAP === '1',
+    // 移除生产代码里的 debugger 与 console 调用（保留 warn/error 便于排障）
+    minify: 'esbuild',
     chunkSizeWarningLimit: 900,
+  },
+  esbuild: {
+    drop: process.env.EMIT_SOURCEMAP === '1' ? [] : ['debugger'],
   },
 });

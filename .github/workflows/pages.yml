@@ -29,7 +29,16 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: npm run build
+        run: |
+          # 从干净目录构建：避免上一次构建的 sourcemap / 旧 hash 资源残留被部署
+          rm -rf dist
+          npm run build
+          # 防御性检查：生产构建不应包含任何 .map 文件（源码暴露面）
+          if find dist -name '*.map' | grep -q .; then
+            echo "ERROR: sourcemap files found in production build"
+            find dist -name '*.map'
+            exit 1
+          fi
 
       - name: Assemble static site
         run: |

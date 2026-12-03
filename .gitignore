@@ -80,3 +80,6 @@ netdisk/
 .audit-shots/
 .audit-report.json
 tools/_*.mjs
+
+# Vite 配置临时文件
+vite.config.ts.timestamp-*.mjs
