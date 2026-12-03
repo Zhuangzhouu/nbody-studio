@@ -54,9 +54,11 @@ import { Tutorial } from './tutorial';
 import { WelcomeOverlay, savedMode, type WelcomeMode } from './welcome';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
+import { BodyLabels } from './body-labels';
 
 class App {
   private renderer: Renderer;
+  private bodyLabels: BodyLabels | null = null;
   private camera = new Camera();
   private client: PhysicsClient;
   private panel: ControlPanel;
@@ -179,6 +181,12 @@ class App {
       onShareLink: () => void this.shareLink(),
       onRecord: () => this.recorder.toggle((m) => this.toast(m)),
       onExportPng: () => this.exportPng(),
+      onLabels: (enabled, showMass) => {
+        if (this.bodyLabels) {
+          this.bodyLabels.options.enabled = enabled;
+          this.bodyLabels.options.showMass = showMass;
+        }
+      },
       onUndo: () => this.undo(),
       onRedo: () => this.redo(),
       onReplay: (dir) => this.replay(dir),
@@ -535,6 +543,20 @@ class App {
     const helpBtn = document.getElementById('btn-help');
     helpBtn?.addEventListener('click', () => this.help.toggle());
 
+    // fun(300) 第六轮：天体常驻标签层（默认关闭，UI 开关控制）
+    const stage = document.getElementById('stage');
+    if (stage?.parentElement) {
+      this.bodyLabels = new BodyLabels(stage.parentElement);
+    }
+
+    // fun(300) 第六轮：演示模式按钮（整屏可见变化）
+    const presentBtn = document.getElementById('btn-presentation');
+    presentBtn?.addEventListener('click', () => {
+      const on = togglePresentation();
+      presentBtn.textContent = on ? '▣ 退出演示' : '▣ 演示';
+      this.toast(on ? '演示模式：已隐藏编辑控件' : '已退出演示模式', 'info');
+    });
+
     // 相机拖拽由 CanvasInteractions 统一派发（A1/A2/A3 共享手势）；
     // 这里只保留滚轮缩放与双击，避免两个 pointerdown 监听器互相竞争。
     this.interactions!.onCameraGesture = (dx, dy) => {
@@ -780,6 +802,12 @@ class App {
       this.def('toggle-record', 'Shift+P', '切换 MP4 录制', '配置与编辑', () => this.recorder.toggle((m) => this.toast(m))),
       this.def('share-link-alias', 'Ctrl+D', '复制分享链接（别名）', '配置与编辑', () => void this.shareLink(), { allowInInput: true }),
 
+      this.def('presentation', 'F10', '演示模式（隐藏编辑控件）', '帮助', () => {
+        const on = togglePresentation();
+        const btn = document.getElementById('btn-presentation');
+        if (btn) btn.textContent = on ? '▣ 退出演示' : '▣ 演示';
+        this.toast(on ? '演示模式：已隐藏编辑控件' : '已退出演示模式', 'info');
+      }),
       this.def('help', '?', '打开 / 关闭快捷键帮助', '帮助', () => this.help.toggle()),
       this.def('help-f1', 'F1', '打开 / 关闭快捷键帮助', '帮助', () => this.help.toggle(), {
         allowInInput: true,
@@ -1374,6 +1402,7 @@ class App {
           document.body.dataset.starColor = phaseColor;
         }
         this.renderer.render(this.snapshot, this.camera, this.panel.state.view);
+        this.bodyLabels?.render(this.snapshot, this.camera, this.currentConfig().stellar, window.devicePixelRatio || 1);
         this.fieldOverlay.resize(this.renderer.cssWidth || window.innerWidth, this.renderer.cssHeight || window.innerHeight);
         if (this.fieldOverlay.active && !this.client.isBusy && this.diagnostics && this.diagnostics.step % 20 === 0) {
           this.client.requestField();
@@ -1388,6 +1417,7 @@ class App {
         if (this.snapshot.simulated <= 10) this.panel.fewBodyPanel.update(this.snapshot, this.diagnostics);
       } else {
         this.renderer.render(emptySnapshot(), this.camera, this.panel.state.view);
+        this.bodyLabels?.render(emptySnapshot(), this.camera, undefined, window.devicePixelRatio || 1);
       }
       requestAnimationFrame(frame);
     };

@@ -10,6 +10,7 @@ import { MAX_BODY_INPUT } from '../core/constants';
 import { deleteScene, getScene, listScenes, saveScene } from '../core/scene-library';
 import { ExperimentsPanel } from './experiments-panel';
 import { FormulaPanel } from './formula-panel';
+import { buildPresetCards } from './preset-cards';
 import { formatBytes, formatCount, formatInt } from '../core/mathx';
 import { preferredVideoFormat } from '../core/video-format';
 import { STELLAR_COLORS, starLabel } from '../core/stellar';
@@ -87,6 +88,8 @@ export interface PanelCallbacks {
   onRecord: () => void;
   /** 导出 PNG。 */
   onExportPng: () => void;
+  /** fun(300)：天体标签开关。 */
+  onLabels?: (enabled: boolean, showMass: boolean) => void;
   /** 少体工作台应用配置。 */
   onFewBodyApply: (config: SimulationConfig, label: string) => void;
   /** 撤销/重做。 */
@@ -667,6 +670,18 @@ export class ControlPanel {
         return f.root;
       })(),
     );
+    // fun(300) 第六轮：常驻标签开关
+    body.append(
+      (() => {
+        const f = toggleField({
+          label: '天体标签',
+          value: false,
+          onChange: (v) => this.cb.onLabels?.(v, false),
+        });
+        f.input.id = 'toggle-labels';
+        return f.root;
+      })(),
+    );
     body.append(
       (() => {
         const f = toggleField({
@@ -767,6 +782,12 @@ export class ControlPanel {
     apply.type = 'button';
     apply.id = 'preset-apply';
     apply.addEventListener('click', () => this.cb.onPreset(sel.value));
+    // fun(300) 第六轮：可点击的场景卡片，一眼看清有哪些场景
+    buildPresetCards(body, (id) => this.cb.onPreset(id), (id) => {
+      sel.value = id;
+      const p = PRESETS.find((x) => x.id === id);
+      if (p) { desc.textContent = p.description; seedHint.textContent = `种子：${p.build().init.seed}`; }
+    });
     body.append(sel, desc, seedHint, conflictHint, apply);
     this.root.append(root);
   }

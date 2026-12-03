@@ -66,6 +66,7 @@ uniform vec3 uC0;
 uniform vec3 uC1;
 uniform vec3 uC2;
 uniform float uGlow;
+uniform float uSpike;
 uniform float uIntensity;
 uniform int uStellar;
 uniform vec3 uStarColors[${STAR_N}];
@@ -77,6 +78,14 @@ void main() {
   float core = smoothstep(0.25, 0.0, r2);
   core = pow(core, mix(1.4, 0.8, uGlow));
   float rad = sqrt(r2) * 2.0;
+  // fun(300) 第六轮：亮星十字衍射尖峰。沿两轴衰减，随点亮度增强。
+  float spike = 0.0;
+  if (uSpike > 0.0) {
+    float ax = abs(d.x), ay = abs(d.y);
+    float beamX = (1.0 - smoothstep(0.0, 0.5, ax)) * (1.0 - smoothstep(0.01, 0.055, ay));
+    float beamY = (1.0 - smoothstep(0.0, 0.5, ay)) * (1.0 - smoothstep(0.01, 0.055, ax));
+    spike = (beamX + beamY) * uSpike;
+  }
   if (uStellar == 1) {
     int code = int(clamp(vScalar, 0.0, ${(STAR_N - 1).toFixed(1)}) + 0.5);
     vec3 col = uStarColors[code];
@@ -88,12 +97,14 @@ void main() {
       outColor = vec4(bh, (ring + inner * 0.25) * uIntensity);
       return;
     }
-    outColor = vec4(col * (0.75 + 0.85 * uGlow), core * uIntensity);
+    outColor = vec4(col * (0.75 + 0.85 * uGlow) + col * spike * 1.6,
+                    min(1.0, (core + spike) * uIntensity));
     return;
   }
   float t = clamp(vScalar, 0.0, 1.0);
   vec3 col = t < 0.5 ? mix(uC0, uC1, t * 2.0) : mix(uC1, uC2, (t - 0.5) * 2.0);
-  outColor = vec4(col * (0.75 + 0.85 * uGlow), core * uIntensity);
+  outColor = vec4(col * (0.75 + 0.85 * uGlow) + col * spike,
+                  min(1.0, (core + spike) * uIntensity));
 }`;
 
 const TRAIL_VS = `#version 300 es
@@ -251,6 +262,7 @@ export class Renderer {
       'uC1',
       'uC2',
       'uGlow',
+      'uSpike',
       'uIntensity',
       'uStellar',
       'uStarColors',
@@ -438,6 +450,7 @@ export class Renderer {
     gl.uniform3fv(u.uC1, p.c1);
     gl.uniform3fv(u.uC2, p.c2);
     gl.uniform1f(u.uGlow, view.glow ? 1 : 0.25);
+    gl.uniform1f(u.uSpike, view.glow ? 0.42 : 0.0);
     const stellar = view.colorMode === 'stellar';
     gl.uniform1i(u.uStellar, stellar ? 1 : 0);
     if (stellar && u.uStarColors) {

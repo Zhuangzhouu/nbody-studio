@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
-[![Tests](https://img.shields.io/badge/tests-429%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-433%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -161,7 +161,7 @@ cd android && ./gradlew assembleDebug
 
 ### 宣传片
 
-`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，12.4 MB，含使用方法与音效演示）可直接发群；
+`showcase/nbody-studio-v4-promo.mp4`（H.264 **含音轨**，77 秒，12.3 MB，含使用方法与音效演示）可直接发群；
 `showcase/nbody-studio-promo.mp4` 是 v3 旧版（无音轨）。
 `showcase/index.html` 为可交互版本。详见 [`showcase/README.md`](showcase/README.md)。
 
@@ -178,7 +178,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 429 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 433 项单元测试（38 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -602,7 +602,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  429 项测试（38 个文件）
+tests/                  433 项测试（38 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -610,7 +610,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **429 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **433 项单元测试全部通过**（38 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
@@ -684,3 +684,14 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 | 分享链接保留参数 | `?relay=` / `?auth=` / `?room=` 随场景链接一起复制，公网协作不再失效 |
 | 场景库按用户隔离 | 登录用户各用独立 localStorage 命名空间，访客用全局库 |
 | 协作身份 | 登录后自动用真实用户名作协作昵称，聊天按成员昵称与颜色署名 |
+
+### fun(300) 第六轮：看得见的功能
+
+本轮只做用户能直接看到/点到的变化：
+
+| 功能 | 怎么看到 |
+|---|---|
+| 场景快捷卡片 | 预设区新增 6 张带缩略图的卡片，点一下直接载入 |
+| 演示模式 | 顶栏「▣ 演示」按钮或 F10，一键隐藏编辑控件，只留画布与 HUD |
+| 天体标签层 | 显示区「天体标签」开关，给天体常驻编号/光谱型，带避让 |
+| 亮星十字星芒 | 开辉光时亮星呈十字衍射尖峰，关辉光即消失 |
