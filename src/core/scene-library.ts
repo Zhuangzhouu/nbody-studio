@@ -12,6 +12,12 @@ export interface SavedScene {
 }
 
 const KEY = 'nbody.scene-library.v1';
+/** fun(250) 第五轮：按用户隔离场景库；访客使用全局库。 */
+let ownerKey = '';
+export function setSceneOwner(name: string | null): void {
+  ownerKey = name ? `:${name}` : '';
+}
+function storageKey(): string { return KEY + ownerKey; }
 const MAX_SCENES = 50;
 const MAX_CONFIG_BYTES = 1_000_000;
 
@@ -23,7 +29,7 @@ export interface SceneLibraryResult {
 
 function read(): SavedScene[] {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(storageKey());
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -40,7 +46,7 @@ function read(): SavedScene[] {
 
 function write(scenes: SavedScene[]): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(scenes));
+    localStorage.setItem(storageKey(), JSON.stringify(scenes));
     return true;
   } catch {
     return false;

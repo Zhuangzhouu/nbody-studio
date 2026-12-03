@@ -426,7 +426,15 @@ export async function makeShareUrl(config: SimulationConfig): Promise<string> {
   let binary = '';
   for (const b of packed) binary += String.fromCharCode(b);
   const encoded = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `${location.origin}${location.pathname}#c=${encoded}`;
+  // fun(250) 第五轮：保留公网协作/认证参数，否则分享链接会退化成纯静态页面
+  const keep = new URLSearchParams();
+  const current = new URLSearchParams(location.search);
+  for (const key of ['relay', 'auth', 'room']) {
+    const v = current.get(key);
+    if (v) keep.set(key, v);
+  }
+  const query = keep.toString();
+  return `${location.origin}${location.pathname}${query ? `?${query}` : ''}#c=${encoded}`;
 }
 
 export async function readShareHash(): Promise<string | null> {

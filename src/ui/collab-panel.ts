@@ -182,6 +182,11 @@ export class CollabPanel {
   }
 
   /** fun(250) 后续：访客禁用协作。 */
+  /** fun(250) 第五轮：登录后用真实用户名预填昵称。 */
+  setLoginName(name: string): void {
+    this.nameInput.value = name;
+  }
+
   setGuestBlocked(blocked: boolean): void {
     this.guestBlocked = blocked;
     this.joinBtn.disabled = blocked;
@@ -194,7 +199,10 @@ export class CollabPanel {
     if (this.chatMessages.length > 50) this.chatMessages.shift();
     this.chatLog.textContent = '';
     for (const m of this.chatMessages) {
-      const line = el('div', 'field-hint', `${m.id === selfId ? '我' : '成员' + m.id}：${m.text}`);
+      const member = this.members.find((x) => x.id === m.id);
+      const who = m.id === selfId ? '我' : (member?.name || `成员${m.id}`);
+      const line = el('div', 'field-hint', `${who}：${m.text}`);
+      if (member?.color) line.style.borderLeft = `2px solid ${member.color}`;
       this.chatLog.append(line);
     }
     this.chatLog.scrollTop = this.chatLog.scrollHeight;

@@ -52,6 +52,8 @@ import { el } from './widgets';
 import { SoundEngine } from '../core/audio';
 import { Tutorial } from './tutorial';
 import { WelcomeOverlay, savedMode, type WelcomeMode } from './welcome';
+import { setSceneOwner } from '../core/scene-library';
+import { togglePresentation } from './presentation';
 
 class App {
   private renderer: Renderer;
@@ -298,7 +300,10 @@ class App {
     this.welcome = new WelcomeOverlay(document.body, this.auth, {
       onEnter: (mode) => {
         this.welcomeMode = mode;
+        setSceneOwner(this.auth.current?.name ?? null);
         this.collabPanel.setGuestBlocked(mode === 'guest');
+        // fun(250) 第五轮：协作昵称自动使用登录用户名
+        if (this.auth.current?.name) this.collabPanel.setLoginName(this.auth.current.name);
         this.notify(mode === 'guest'
           ? '已以访客身份进入：模拟功能全部可用，多人协作需登录'
           : `已登录：${this.auth.current?.name ?? '用户'}`);
@@ -311,7 +316,9 @@ class App {
     const saved = savedMode();
     if (saved) {
       this.welcomeMode = saved;
+      setSceneOwner(this.auth.current?.name ?? null);
       this.collabPanel.setGuestBlocked(saved === 'guest');
+      if (this.auth.current?.name) this.collabPanel.setLoginName(this.auth.current.name);
       if (Tutorial.shouldAutoStart()) {
         window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
       }

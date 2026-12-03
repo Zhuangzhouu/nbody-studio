@@ -1681,3 +1681,23 @@ input[type='range']::-moz-range-thumb {
 .welcome-tabs { justify-content: center; }
 .welcome-panel input { width: 100%; }
 .welcome-panel .btn { width: 100%; }
+
+/* ---------------- fun(250) 演示/观测模式 ---------------- */
+body.presentation-mode .section-head,
+body.presentation-mode .chips,
+body.presentation-mode .field,
+body.presentation-mode .field-hint,
+body.presentation-mode .config-status,
+body.presentation-mode .collab-members,
+body.presentation-mode .welcome-overlay {
+  display: none !important;
+}
+body.presentation-mode .panel {
+  width: min(420px, 34vw);
+  opacity: 0.96;
+}
+body.presentation-mode #hud,
+body.presentation-mode #evo-timeline,
+body.presentation-mode .transport {
+  display: flex !important;
+}
