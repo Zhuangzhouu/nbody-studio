@@ -998,6 +998,9 @@ class App {
     // 先移除旧面板（幂等）
     this.devBadge?.remove();
     if (!auth.isDeveloper) {
+      // Bug: 登出后恢复访客门禁，避免普通用户/访客仍可协作
+      this.collabPanel.setGuestBlocked(this.welcomeMode === 'guest');
+      if (auth.current?.name) this.collabPanel.setLoginName(auth.current.name);
       this.notify('已登出开发者账户');
       return;
     }
@@ -1402,7 +1405,8 @@ class App {
           document.body.dataset.starColor = phaseColor;
         }
         this.renderer.render(this.snapshot, this.camera, this.panel.state.view);
-        this.bodyLabels?.render(this.snapshot, this.camera, this.currentConfig().stellar, window.devicePixelRatio || 1);
+        // 避免每帧构造完整配置：标签层只需要 stellar，直接取缓存
+        this.bodyLabels?.render(this.snapshot, this.camera, this.lastConfig?.stellar, window.devicePixelRatio || 1);
         this.fieldOverlay.resize(this.renderer.cssWidth || window.innerWidth, this.renderer.cssHeight || window.innerHeight);
         if (this.fieldOverlay.active && !this.client.isBusy && this.diagnostics && this.diagnostics.step % 20 === 0) {
           this.client.requestField();

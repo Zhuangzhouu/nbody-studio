@@ -36,6 +36,7 @@ export class CollabPanel {
   private client: CollabClient | null = null;
   private members: Member[] = [];
   private guestBlocked = false;
+  private roomPrefilled = false;
 
   constructor(parent: HTMLElement, private readonly cb: CollabPanelCallbacks) {
     this.root = el('section', 'section');
@@ -128,7 +129,7 @@ export class CollabPanel {
 
   /** 从 URL 预填房间号（?room=xxx）。 */
   prefillRoom(room: string): void {
-    this.roomInput.value = room;
+    if (room) { this.roomInput.value = room; this.roomPrefilled = true; }
   }
 
   setStatus(status: 'offline' | 'connecting' | 'online' | 'error', text?: string): void {
@@ -184,7 +185,10 @@ export class CollabPanel {
   /** fun(250) 后续：访客禁用协作。 */
   /** fun(250) 第五轮：登录后用真实用户名预填昵称。 */
   setLoginName(name: string): void {
-    this.nameInput.value = name;
+    // 只有用户未手动填过昵称时才覆盖（保留 ?name= / prefill）
+    if (!this.nameInput.value || this.nameInput.value.startsWith('访客')) {
+      this.nameInput.value = name;
+    }
   }
 
   setGuestBlocked(blocked: boolean): void {

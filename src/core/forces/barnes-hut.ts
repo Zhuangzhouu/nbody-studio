@@ -393,7 +393,8 @@ export class BarnesHutSolver implements ForceSolver {
                 const ddy = y[k] - yi;
                 const ddz = useZ ? z[k] - zi : 0;
                 const r2 = ddx * ddx + ddy * ddy + ddz * ddz;
-                const f = (G * gmk) / ((r2 + eps2) * Math.sqrt(r2 + eps2));
+                const denom = r2 + eps2;
+                const f = denom > 0 ? (G * gmk) / (denom * Math.sqrt(denom)) : 0;
                 axi += f * ddx;
                 ayi += f * ddy;
                 if (useZ) azi += f * ddz;

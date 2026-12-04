@@ -83,10 +83,12 @@ function leaveRoom(client) {
   room.delete(client);
   if (room.size === 0) {
     rooms.delete(client.room);
+    roomSnapshots.delete(client.room);
   } else {
     // 主控离开则把主控权交给最早加入的剩余成员
     if (client.isController) {
-      const next = room.values().next().value;
+      // 主控权只转给可编辑成员， observer 不能当主控
+      const next = [...room].find((c) => c.role !== 'observer' && !c.destroyed);
       if (next) next.isController = true;
     }
     sendRoster(client.room);
@@ -287,14 +289,15 @@ server.on('upgrade', (req, socket) => {
     client.buffer = Buffer.concat([client.buffer, chunk]);
     parseFrames(client);
   });
-  socket.on('close', () => {
+  let left = false;
+  const cleanup = () => {
+    if (left) return;
+    left = true;
     client.destroyed = true;
     leaveRoom(client);
-  });
-  socket.on('error', () => {
-    client.destroyed = true;
-    leaveRoom(client);
-  });
+  };
+  socket.on('close', cleanup);
+  socket.on('error', cleanup);
 });
 
 function parseFrames(client) {

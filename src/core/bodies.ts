@@ -298,6 +298,9 @@ export class BodySet {
         this.vx[w] = this.vx[i];
         this.vy[w] = this.vy[i];
         this.vz[w] = this.vz[i];
+        this.ax[w] = this.ax[i];
+        this.ay[w] = this.ay[i];
+        this.az[w] = this.az[i];
         this.radius[w] = this.radius[i];
         this.explicitRadius[w] = this.explicitRadius[i];
         this.starType[w] = this.starType[i];

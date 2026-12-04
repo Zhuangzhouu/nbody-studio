@@ -97,7 +97,9 @@ export class WelcomeOverlay {
     }
   }
 
+  private confirmSeq = 0;
   private async confirm(): Promise<void> {
+    const seq = ++this.confirmSeq;
     if (this.mode === 'guest') {
       this.finish('guest');
       return;
@@ -112,6 +114,7 @@ export class WelcomeOverlay {
     const r = this.mode === 'register'
       ? await this.auth.register(name, password)
       : await this.auth.login(name, password);
+    if (seq !== this.confirmSeq) return; // 陈旧请求：已有更新的点击，丢弃结果
     if (!r.ok) {
       this.errorEl.textContent = `失败：${r.error}`;
       return;

@@ -44,6 +44,8 @@ export interface CheckpointBody {
 export interface Checkpoint {
   schema: typeof CHECKPOINT_SCHEMA;
   savedAt: string;
+  /** 采样权重：每个模拟粒子代表的实际天体数。丢失会让引力/动能变成 1/w。 */
+  weight: number;
   simTime: number;
   step: number;
   config: SimulationConfig;
@@ -89,7 +91,9 @@ export function createCheckpoint(world: World): Checkpoint {
       mass: b.mass[i],
       grav: b.grav[i],
       radius: b.radius[i],
-      starType: (STAR_TYPE_CODES[b.starType[i]] ?? 'planet') as RuntimeStarType,
+      // 'auto' 是配置期占位，不会在运行时出现；自产检查点若含码 1 统一落到 planet
+      starType: (STAR_TYPE_CODES[b.starType[i]] === 'auto'
+        ? 'planet' : STAR_TYPE_CODES[b.starType[i]] ?? 'planet') as RuntimeStarType,
       birthMyr: b.birthMyr[i],
       lifespanMyr: b.lifespanMyr[i],
       evolvesFlag: b.evolvesFlag[i],
@@ -116,6 +120,7 @@ export function createCheckpoint(world: World): Checkpoint {
   return {
     schema: CHECKPOINT_SCHEMA,
     savedAt,
+    weight: world.bodies.weight,
     simTime: world.time,
     step: world.stepCount,
     config,
@@ -136,6 +141,10 @@ export function validateCheckpoint(raw: unknown): ParseResult {
   }
   if (typeof raw.simTime !== 'number' || !Number.isFinite(raw.simTime)) {
     errors.push('simTime 必须是有限数字');
+  }
+  // 旧检查点没有 weight，按 1 兼容；非法值拒绝
+  if (raw.weight !== undefined && (typeof raw.weight !== 'number' || !Number.isFinite(raw.weight) || raw.weight <= 0)) {
+    errors.push('weight 必须是正有限数字');
   }
   if (
     typeof raw.step !== 'number' || !Number.isFinite(raw.step) ||
@@ -244,6 +253,9 @@ export function restoreCheckpoint(cp: Checkpoint): RestoreResult {
   b.ax.fill(0);
   b.ay.fill(0);
   b.az.fill(0);
+  // 采样权重决定 gravMass/动能：丢失会让所有引力缩小 w 倍
+  b.weight = source.weight ?? 1;
+  b.requested = Math.max(b.n, Math.round(b.n * b.weight));
   b.markGravConfigured();
 
   world.time = source.simTime;

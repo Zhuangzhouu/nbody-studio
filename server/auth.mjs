@@ -32,7 +32,17 @@ const HOST = process.env.AUTH_HOST || '127.0.0.1';
 const SALT = 'nbody-admin-v1';
 const ADMIN_HASH = process.env.ADMIN_PASSWORD_HASH
   || '7485048dc7000adc5539805a08e9d89c82ae5bbe6bec01ac6b4aa28728f8ecca';
-const SECRET = process.env.AUTH_SECRET || 'nbody-studio-dev-only-change-me';
+// Bug: 默认密钥固定会让任何人伪造 token。公网必须显式设置 AUTH_SECRET。
+const DEFAULT_SECRET = 'nbody-studio-dev-only-change-me';
+const SECRET = process.env.AUTH_SECRET || DEFAULT_SECRET;
+if (HOST !== '127.0.0.1' && SECRET === DEFAULT_SECRET) {
+  console.error('[安全错误] 非本机监听必须设置 AUTH_SECRET 环境变量，否则 token 可被伪造。');
+  process.exit(1);
+}
+if (HOST !== '127.0.0.1' && ADMIN_HASH === '7485048dc7000adc5539805a08e9d89c82ae5bbe6bec01ac6b4aa28728f8ecca') {
+  console.error('[安全错误] 非本机监听必须设置 ADMIN_PASSWORD_HASH 环境变量，否则 admin 使用默认密码。');
+  process.exit(1);
+}
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const USERS_FILE = process.env.AUTH_USERS_FILE
   || path.join(import.meta.dirname || path.dirname(new URL(import.meta.url).pathname), 'users.json');

@@ -30,7 +30,8 @@ export function principalAxes(b: BodySet, stride = 1): PrincipalAxes {
   for (let i = 0; i < b.n; i += step) {
     const m = b.mass[i];
     if (!(m > 0)) continue;
-    cx += b.x[i] * m; cy += b.y[i] * m; cz += b.z[i] * m; mt += m;
+    cz += (b.dimensions === 3 ? b.z[i] : 0) * m;
+    cx += b.x[i] * m; cy += b.y[i] * m; mt += m;
   }
   if (mt > 0) { cx /= mt; cy /= mt; cz /= mt; }
 

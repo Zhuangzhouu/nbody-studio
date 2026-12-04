@@ -50,16 +50,17 @@ export function resolveCollisions(
   let contacts = 0;
   let merges = 0;
 
+  // 合并重扫上限：防止病态配置下无限循环
+  let rescans = 0;
+  const MAX_RESCANS = m * 2;
   for (let a = 0; a < m; a++) {
     const i = order[a];
     if (mass[i] <= 0) continue;
-    const xi = x[i];
-    const yi = y[i];
-    const zi = useZ ? z[i] : 0;
-
+    // 坐标必须在内层实时读取：bounce 会修正位置，缓存的 xi/yi 会过期
     for (let bb = a + 1; bb < m; bb++) {
       const j = order[bb];
       if (mass[j] <= 0) continue;
+      const xi = x[i], yi = y[i], zi = useZ ? z[i] : 0;
       const dx = x[j] - xi;
       if (dx > cutoff) break; // x 已排序：后续更远
       const dy = y[j] - yi;

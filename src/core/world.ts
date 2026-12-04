@@ -709,7 +709,13 @@ export class World {
     const b = this.bodies;
     if (!Number.isInteger(index) || index < 0 || index >= b.n) return false;
     // 快照索引 → 实际 SoA 索引：用 renderStride 映射
-    const actual = Math.min(b.n - 1, index * this.strategy.renderStride);
+    // 快照索引按「存活体」排列：死亡体（mass<=0）会被渲染跳过，不能算进 stride
+    let actual = 0, alive = -1;
+    for (let i = 0; i < b.n && alive < index; i++) {
+      if (b.mass[i] <= 0) continue;
+      alive++;
+      if (alive === index) { actual = i; break; }
+    }
     const last = b.n - 1;
     // 复用 BodySet.swapRemove：它还搬运 starType/birthMyr/lifespanMyr/evolvesFlag/
     // phaseAppliedMyr/ax/ay/az，手写副本会漏掉恒星字段导致幸存体被错误演化
