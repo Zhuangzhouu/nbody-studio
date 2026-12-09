@@ -151,3 +151,34 @@ export class MusicEngine {
     osc.stop(at + dur + 0.03);
   }
 }
+
+/**
+ * 为录制创建独立音乐音轨：脱离页面正在播放的音乐，
+ * 用第二个 AudioContext + MusicEngine 生成，直接输出到 MediaStream。
+ * 返回 dispose() 供录制结束时释放。
+ */
+export interface RecordAudioTrack {
+  track: MediaStreamTrack;
+  dispose: () => void;
+}
+
+export function createRecordMusicTrack(volume = 0.14): RecordAudioTrack | null {
+  try {
+    const Ctor = window.AudioContext
+      ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    const ctx = new Ctor();
+    const dest = ctx.createMediaStreamDestination();
+    const engine = new MusicEngine(ctx, dest, volume);
+    engine.start();
+    return {
+      track: dest.stream.getAudioTracks()[0],
+      dispose: () => {
+        engine.dispose();
+        try { void ctx.close(); } catch { /* 忽略 */ }
+      },
+    };
+  } catch {
+    return null;
+  }
+}

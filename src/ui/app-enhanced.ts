@@ -9,6 +9,7 @@ import { guardShareHash, MAX_HASH_LENGTH } from './guard';
 import { DEFAULT_STELLAR } from '../core/params';
 import { configToJSON, downloadBlob, gzip, gunzip } from '../core/config/serialize';
 import { preferredVideoFormat } from '../core/video-format';
+import { createRecordMusicTrack, type RecordAudioTrack } from '../core/music';
 import type { Camera } from '../render/camera';
 
 export type Selection = { index: number; body: BodyConfig; screenX: number; screenY: number } | null;
@@ -378,6 +379,7 @@ export class Recorder {
   private timer = 0;
   private startT = 0;
   private onState: ((active: boolean) => void) | null = null;
+  private musicTrack: RecordAudioTrack | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {}
 
@@ -389,10 +391,20 @@ export class Recorder {
     try {
       const fmt = preferredVideoFormat();
       const stream = this.canvas.captureStream(60);
-      this.recorder = new MediaRecorder(stream, fmt.mime ? { mimeType: fmt.mime } : undefined);
+      // 混入 PhET 风格背景音乐音轨；失败则静默降级为无声录制
+      this.musicTrack = createRecordMusicTrack();
+      if (this.musicTrack) {
+        try { stream.addTrack(this.musicTrack.track); } catch { /* 忽略 */ }
+      }
+      this.recorder = new MediaRecorder(stream, {
+        ...(fmt.mime ? { mimeType: fmt.mime } : {}),
+        ...(this.musicTrack ? { audioBitsPerSecond: 128000 } : {}),
+      });
       this.chunks = [];
       this.recorder.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data); };
       this.recorder.onstop = async () => {
+        this.musicTrack?.dispose();
+        this.musicTrack = null;
         const mime = fmt.mime || (fmt.ext === 'mp4' ? 'video/mp4' : 'video/webm');
         const blob = new Blob(this.chunks, { type: mime });
         downloadBlob(`nbody-${Date.now()}.${fmt.ext}`, new Uint8Array(await blob.arrayBuffer()), mime);
@@ -414,6 +426,7 @@ export class Recorder {
   stop(): void {
     window.clearInterval(this.timer);
     if (this.recorder?.state === 'recording') this.recorder.stop();
+    else { this.musicTrack?.dispose(); this.musicTrack = null; }
     this.recorder = null;
     this.onState?.(false);
   }

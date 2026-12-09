@@ -35,3 +35,28 @@ describe('背景音乐（PhET 风格）', () => {
     expect(app).toContain("id = 'music-volume'");
   });
 });
+
+describe('录制音轨', () => {
+  it('录制混入背景音乐音轨并含音轨码率', () => {
+    const src = readFileSync(new URL('../src/ui/app-enhanced.ts', import.meta.url), 'utf8');
+    expect(src).toContain("import { createRecordMusicTrack");
+    expect(src).toContain('this.musicTrack = createRecordMusicTrack()');
+    expect(src).toContain('stream.addTrack(this.musicTrack.track)');
+    expect(src).toContain('audioBitsPerSecond: 128000');
+    expect(src).toContain('this.musicTrack?.dispose()');
+  });
+
+  it('音轨工厂创建独立 AudioContext 并输出 MediaStream 音轨', () => {
+    const src = readFileSync(new URL('../src/core/music.ts', import.meta.url), 'utf8');
+    expect(src).toContain('export function createRecordMusicTrack');
+    expect(src).toContain('createMediaStreamDestination()');
+    expect(src).toContain('getAudioTracks()[0]');
+  });
+
+  it('宣传片音轨已混入同款和弦进行', () => {
+    const html = readFileSync(new URL('../showcase/canvas.html', import.meta.url), 'utf8');
+    expect(html).toContain('function scheduleMusic');
+    expect(html).toContain('scheduleMusic(ctx, master, TOTAL)');
+    expect(html).toContain('{ bass: 48, tones: [60, 64, 67] }');
+  });
+});
