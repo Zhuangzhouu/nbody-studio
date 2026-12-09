@@ -1787,3 +1787,16 @@ body.presentation-mode .topbar-meta { display: none !important; }
   .module-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 7px; }
   .module-card { padding: 9px; min-height: 84px; }
 }
+
+/* ---------------- 背景音乐控件 ---------------- */
+.badge#btn-music.is-off { opacity: .55; }
+.music-volume {
+  width: 64px;
+  height: 20px;
+  accent-color: #7dd3fc;
+  cursor: pointer;
+  vertical-align: middle;
+}
+@media (max-width: 860px) {
+  .music-volume { width: 44px; }
+}

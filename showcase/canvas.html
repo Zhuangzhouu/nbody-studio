@@ -158,12 +158,35 @@
   }
 
   /** 离线渲染整段音轨：77 秒双声道，10 个分镜各一音 + 片尾和弦。 */
+  /** PhET 风格背景音乐：C-Am-F-G 循环，低音+和弦垫+琶音，压低音量不盖过音效。 */
+  function scheduleMusic(ctx, out, total) {
+    const BEAT = 60 / 72, BAR = BEAT * 4;
+    const chords = [
+      { bass: 48, tones: [60, 64, 67] },
+      { bass: 45, tones: [57, 60, 64] },
+      { bass: 41, tones: [53, 57, 60] },
+      { bass: 43, tones: [55, 59, 62] },
+    ];
+    const f = n => 440 * Math.pow(2, (n - 69) / 12);
+    const arp = [0, 1, 2, 1];
+    let step = 0;
+    for (let at = 0; at < total - 0.5; at += BEAT, step++) {
+      const bar = Math.floor(step / 4), beat = step % 4;
+      const ch = chords[bar % chords.length];
+      if (beat === 0) {
+        offTone(ctx, out, f(ch.bass), BAR * 0.92, 'sine', 0.05, at);
+        for (const t of ch.tones) offTone(ctx, out, f(t), BAR * 0.9, 'triangle', 0.014, at);
+      }
+      offTone(ctx, out, f(ch.tones[arp[beat]] + 12), BEAT * 0.72, 'sine', 0.022, at);
+    }
+  }
   async function buildAudioTrack() {
     const SR = 44100;
     const ctx = new OfflineAudioContext(2, Math.ceil(TOTAL * SR), SR);
     const master = ctx.createGain();
     master.gain.value = 0.9;
     master.connect(ctx.destination);
+    scheduleMusic(ctx, master, TOTAL);
     for (let i = 0; i < starts.length; i++) scheduleScene(ctx, master, i, starts[i] + 0.3);
     // 片尾最后 1 秒补一个延长和弦
     [523.25, 659.25, 783.99].forEach(f => offTone(ctx, master, f, 1.2, 'sine', .22, TOTAL - 1.3));
@@ -474,7 +497,7 @@
     gradientTitle('不只是模拟器', W / 2, 225, 66);
     const feats = [
       ['▤', 'JSON 完整配置导入导出'], ['↗', 'URL 一键分享场景'], ['●', 'MP4 画面录制'],
-      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '454 项自动化测试'],
+      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '459 项自动化测试'],
     ];
     feats.forEach(([ico, label], i) => {
       const appear = ease((p - .1 - i * .08) / .28);

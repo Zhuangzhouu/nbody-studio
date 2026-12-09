@@ -317,11 +317,36 @@ class App {
         soundBtn.textContent = this.sound.enabled ? '🔊 音效' : '🔇 静音';
         if (this.sound.enabled) this.sound.play('click');
       });
+      // 背景音乐：按钮切换开关，音量滑杆常驻小面板
+      const musicBtn = el('button', 'badge badge--help', this.sound.musicEnabled ? '🎵 音乐' : '🎵 关');
+      musicBtn.type = 'button';
+      musicBtn.id = 'btn-music';
+      musicBtn.title = '背景音乐开关（PhET 风格舒缓循环）';
+      musicBtn.addEventListener('click', () => {
+        this.sound.setMusicEnabled(!this.sound.musicEnabled);
+        this.sound.unlock();
+        musicBtn.textContent = this.sound.musicEnabled ? '🎵 音乐' : '🎵 关';
+        musicBtn.classList.toggle('is-off', !this.sound.musicEnabled);
+      });
+      musicBtn.classList.toggle('is-off', !this.sound.musicEnabled);
+      const musicVol = el('input') as HTMLInputElement;
+      musicVol.type = 'range';
+      musicVol.min = '0';
+      musicVol.max = '100';
+      musicVol.step = '1';
+      musicVol.value = String(Math.round(this.sound.musicVolume * 100));
+      musicVol.id = 'music-volume';
+      musicVol.className = 'music-volume';
+      musicVol.title = `音乐音量 ${musicVol.value}%`;
+      musicVol.addEventListener('input', () => {
+        this.sound.setMusicVolume(Number(musicVol.value) / 100);
+        musicVol.title = `音乐音量 ${musicVol.value}%`;
+      });
       const tutorialBtn = el('button', 'badge badge--help', '? 教程');
       tutorialBtn.type = 'button';
       tutorialBtn.id = 'btn-tutorial';
       tutorialBtn.addEventListener('click', () => this.tutorial.start());
-      topMeta.append(soundBtn, tutorialBtn);
+      topMeta.append(soundBtn, musicBtn, musicVol, tutorialBtn);
       applyStaticHostNotice(location.hostname);
     }
 

@@ -4,9 +4,12 @@
  * 设计：
  *  - 首次用户交互时才创建 AudioContext（浏览器自动播放策略）
  *  - 每个音效是短促的振荡器/噪声包络，避免长音干扰
+ *  - 背景音乐由 MusicEngine 独立合成，与音效音量分离
  *  - 开关与音量存 localStorage；默认开启但音量温和
  *  - 所有 play() 都是 fire-and-forget，失败静默降级（不影响物理/UI）
  */
+
+import { MusicEngine } from './music';
 
 export type SoundName =
   | 'click' | 'create' | 'merge' | 'supernova'
@@ -16,7 +19,9 @@ const SETTINGS_KEY = 'nbody.audio.settings';
 
 export interface AudioSettings {
   enabled: boolean;
-  volume: number; // 0..1
+  volume: number; // 0..1 音效音量
+  music: boolean; // 背景音乐开关
+  musicVolume: number; // 0..1 音乐音量
 }
 
 function loadSettings(): AudioSettings {
@@ -27,25 +32,57 @@ function loadSettings(): AudioSettings {
       return {
         enabled: s.enabled !== false,
         volume: typeof s.volume === 'number' ? Math.min(1, Math.max(0, s.volume)) : 0.35,
+        music: s.music !== false,
+        musicVolume: typeof s.musicVolume === 'number' ? Math.min(1, Math.max(0, s.musicVolume)) : 0.12,
       };
     }
   } catch { /* 忽略 */ }
-  return { enabled: true, volume: 0.35 };
+  return { enabled: true, volume: 0.35, music: true, musicVolume: 0.12 };
 }
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private musicEngine: MusicEngine | null = null;
   private settings: AudioSettings = loadSettings();
 
   get enabled(): boolean { return this.settings.enabled; }
   get volume(): number { return this.settings.volume; }
+  get musicEnabled(): boolean { return this.settings.music; }
+  get musicVolume(): number { return this.settings.musicVolume; }
 
-  setEnabled(on: boolean): void { this.settings.enabled = on; this.save(); }
+  setEnabled(on: boolean): void {
+    this.settings.enabled = on;
+    if (on) this.applyMusic();
+    else this.musicEngine?.stop();
+    this.save();
+  }
   setVolume(v: number): void {
     this.settings.volume = Math.min(1, Math.max(0, v));
     if (this.master) this.master.gain.value = this.settings.volume;
     this.save();
+  }
+  setMusicEnabled(on: boolean): void {
+    this.settings.music = on;
+    this.applyMusic();
+    this.save();
+  }
+  setMusicVolume(v: number): void {
+    this.settings.musicVolume = Math.min(1, Math.max(0, v));
+    this.musicEngine?.setVolume(this.settings.musicVolume);
+    this.save();
+  }
+  /** 按当前设置启动/停止音乐（仅在 AudioContext 就绪后有效）。 */
+  private applyMusic(): void {
+    if (!this.ctx || !this.master) return;
+    if (this.settings.enabled && this.settings.music) {
+      if (!this.musicEngine) {
+        this.musicEngine = new MusicEngine(this.ctx, this.master, this.settings.musicVolume);
+      }
+      this.musicEngine.start();
+    } else {
+      this.musicEngine?.stop();
+    }
   }
 
   private save(): void {
@@ -62,6 +99,7 @@ export class SoundEngine {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.settings.volume;
       this.master.connect(this.ctx.destination);
+      this.applyMusic();
     } catch { this.ctx = null; }
   }
 
