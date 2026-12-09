@@ -1,0 +1,109 @@
+/**
+ * 启动模块选择页：打开网页先看到模块卡片，选择一个才进入主界面。
+ * 选择结果存 sessionStorage，刷新不再询问；顶栏「模块」按钮可随时重开。
+ *
+ * 职责边界：只负责"选哪个模块"，具体展开/跳转由 App 回调完成。
+ */
+
+import { el } from './widgets';
+
+const KEY = 'nbody.module.selected';
+
+export interface LaunchModule {
+  id: string;
+  icon: string;
+  name: string;
+  desc: string;
+  /** 目标 section id；为空表示执行动作而非展开面板。 */
+  section?: string;
+  /** 动作型模块（演示模式 / 多星对比等）。 */
+  action?: string;
+  color: string;
+}
+
+export const LAUNCH_MODULES: readonly LaunchModule[] = [
+  { id: 'preset', icon: '◈', name: '预设场景', desc: '6 张经典场景卡片，一键载入', section: 'sec-预设场景', color: '#7dd3fc' },
+  { id: 'fewbody', icon: '✦', name: '少体工作台', desc: '1–10 体精确轨道与经典解', section: 'sec--1-10-体工作台', color: '#fbbf24' },
+  { id: 'timeline', icon: '◷', name: '恒星演化', desc: '生命线 + HR 图 + 多星对比', section: 'sec-恒星演化时间轴-单体模式', color: '#f472b6' },
+  { id: 'special', icon: '❉', name: '假想星库', desc: '14 种真实 / 理论 / 假想天体', section: 'sec-恒星演化时间轴-单体模式', action: 'special', color: '#c084fc' },
+  { id: 'analysis', icon: '▤', name: '分析诊断', desc: '能量曲线、事件日志与性能', section: 'sec-分析诊断与性能', color: '#5eead4' },
+  { id: 'physics', icon: '⚙', name: '物理与引擎', desc: '求解器、积分器、碰撞与采样', section: 'sec-物理与引擎', color: '#a78bfa' },
+  { id: 'view', icon: '◐', name: '显示与轨迹', desc: '配色、辉光、标签与演示模式', section: 'sec-显示与轨迹', color: '#fb923c' },
+  { id: 'init', icon: '⊕', name: '初始条件', desc: '10 种排布方式与逐条编辑', section: 'sec-初始条件-位置-速度', color: '#86efac' },
+  { id: 'config', icon: '⌘', name: '配置导入导出', desc: 'JSON / 检查点 / 场景库', section: 'sec-json-配置-导入导出', color: '#f0abfc' },
+  { id: 'collab', icon: '◎', name: '多人协作', desc: '房间、角色与实时同步', section: 'sec-分析诊断与性能', action: 'collab', color: '#67e8f9' },
+  { id: 'simulate', icon: '▶', name: '自由模拟', desc: '直接进入主界面，不展开面板', color: '#e2e8f0' },
+  { id: 'presentation', icon: '▣', name: '演示模式', desc: '隐藏编辑控件，只留画布', action: 'presentation', color: '#94a3b8' },
+];
+
+export function savedModule(): string | null {
+  try {
+    const v = sessionStorage.getItem(KEY);
+    return LAUNCH_MODULES.some((m) => m.id === v) ? v : null;
+  } catch { return null; }
+}
+
+export interface ModuleLauncherCallbacks {
+  onSelect: (module: LaunchModule) => void;
+}
+
+export class ModuleLauncher {
+  private overlay: HTMLElement;
+
+  constructor(parent: HTMLElement, private cb: ModuleLauncherCallbacks) {
+    this.overlay = el('div', 'help-overlay module-overlay');
+    this.overlay.id = 'module-launcher';
+    this.overlay.setAttribute('role', 'dialog');
+    this.overlay.setAttribute('aria-modal', 'true');
+    this.overlay.setAttribute('aria-label', '选择模块');
+    this.overlay.style.display = 'none';
+
+    const panel = el('div', 'module-panel');
+    panel.append(
+      el('div', 'help-title', 'N-Body Studio'),
+      el('div', 'help-subtitle', '多星引力实验室 · 选择模块开始'),
+    );
+
+    const grid = el('div', 'module-grid');
+    grid.id = 'module-grid';
+    for (const m of LAUNCH_MODULES) {
+      const card = el('button', 'module-card') as HTMLButtonElement;
+      card.type = 'button';
+      card.dataset.module = m.id;
+      card.style.setProperty('--module-color', m.color);
+      const icon = el('span', 'module-icon', m.icon);
+      icon.style.color = m.color;
+      card.append(icon, el('span', 'module-name', m.name), el('span', 'module-desc', m.desc));
+      card.addEventListener('click', () => this.finish(m));
+      grid.append(card);
+    }
+    panel.append(grid);
+
+    const hint = el('div', 'field-hint', '选择后进入主界面 · 顶栏「⊞ 模块」可随时重开');
+    hint.id = 'module-hint';
+    panel.append(hint);
+
+    this.overlay.append(panel);
+    parent.append(this.overlay);
+  }
+
+  private finish(m: LaunchModule): void {
+    try { sessionStorage.setItem(KEY, m.id); } catch { /* 忽略 */ }
+    this.hide();
+    this.cb.onSelect(m);
+  }
+
+  show(): void {
+    this.overlay.style.display = '';
+  }
+
+  hide(): void {
+    this.overlay.style.display = 'none';
+  }
+
+  /** 顶栏重开：清除选择并再次显示。 */
+  reset(): void {
+    try { sessionStorage.removeItem(KEY); } catch { /* 忽略 */ }
+    this.show();
+  }
+}

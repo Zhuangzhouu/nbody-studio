@@ -3,6 +3,7 @@ const b = await chromium.launch({ channel: 'msedge', headless: true, args: ['--e
 // CSP 严格模式禁止 eval；Playwright 的 waitForFunction 内部需 eval，
 // 仅在测试上下文绕过（生产 index.html 的 CSP 保持不变）。
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true });
+await ctx.addInitScript(() => { try { sessionStorage.setItem('nbody.module.selected', 'simulate'); } catch {} });
 const errs = [];
 const p1 = await ctx.newPage(), p2 = await ctx.newPage();
 for (const [i, p] of [p1, p2].entries()) {

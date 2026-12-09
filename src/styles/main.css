@@ -1739,3 +1739,51 @@ body.presentation-mode .topbar-meta { display: none !important; }
 .evo-multi-track .evo-bar { position: absolute; inset: 2px 0; display: flex; gap: 1px; overflow: hidden; border-radius: 3px; }
 .evo-multi-track .evo-cursor { top: -2px; bottom: -2px; }
 .evo-multi .evo-cursor::after { display: none; }
+
+/* ---------------- 启动模块选择页 ---------------- */
+.module-overlay { z-index: 90; }
+.module-panel {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #0b111c;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.module-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  min-height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.02);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.module-card:hover {
+  border-color: var(--module-color);
+  background: rgba(255,255,255,.05);
+  transform: translateY(-2px);
+}
+.module-card:focus-visible { outline: 2px solid var(--module-color); outline-offset: 2px; }
+.module-icon { font-size: 22px; line-height: 1; }
+.module-name { font-size: 14px; font-weight: 600; }
+.module-desc { font-size: 11px; color: var(--text-faint); line-height: 1.4; }
+@media (max-width: 560px) {
+  .module-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 7px; }
+  .module-card { padding: 9px; min-height: 84px; }
+}

@@ -8,6 +8,7 @@ const p = await b.newPage();
 const errs=[]; p.on('pageerror',e=>errs.push(String(e)));
 const ck=(n,ok,d='')=>console.log(`${ok?'PASS':'FAIL'} ${n}${d?' · '+d:''}`);
 
+await p.addInitScript(() => { try { sessionStorage.setItem('nbody.module.selected', 'simulate'); } catch {} });
 await p.goto(URL+'?t='+Date.now(),{waitUntil:'networkidle'});
 await p.waitForSelector('#evo-timeline');
 // 首次教程会遮挡按钮，先跳过（这是预期行为）

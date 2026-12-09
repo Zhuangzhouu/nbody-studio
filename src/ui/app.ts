@@ -54,6 +54,8 @@ import { Tutorial } from './tutorial';
 import { WelcomeOverlay, type WelcomeMode } from './welcome';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
+import { ModuleLauncher, LAUNCH_MODULES, savedModule, type LaunchModule } from './module-launcher';
+const LAUNCH_MODULE_BY_ID = new Map(LAUNCH_MODULES.map((m) => [m.id, m]));
 import { BodyLabels } from './body-labels';
 
 class App {
@@ -104,6 +106,7 @@ class App {
   private tutorial!: Tutorial;
   private welcome!: WelcomeOverlay;
   private welcomeMode: WelcomeMode = 'guest';
+  private moduleLauncher!: ModuleLauncher;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -342,17 +345,36 @@ class App {
         }
       },
     });
-    // 入口页已撤：网页直接进入主界面，身份由顶栏开发者登录决定。
-    // 保留 WelcomeOverlay 实例仅为兼容其 API；不再 show()。
+    // 身份始终由顶栏开发者登录决定（模块页不拦截身份）
     this.welcomeMode = this.auth.isDeveloper ? 'developer' : (this.auth.current ? 'user' : 'guest');
     setSceneOwner(this.auth.current?.name ?? null);
     this.collabPanel.setGuestBlocked(this.welcomeMode === 'guest');
     if (this.auth.current?.name) this.collabPanel.setLoginName(this.auth.current.name);
-    if (Tutorial.shouldAutoStart()) {
-      window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
+
+    // fun(250) 启动模块选择页：选择后才进入主界面
+    this.moduleLauncher = new ModuleLauncher(document.body, {
+      onSelect: (module) => this.enterModule(module),
+    });
+    // 顶栏「⊞ 模块」按钮，随时重开模块页
+    if (topMeta) {
+      const moduleBtn = el('button', 'badge badge--help', '⊞ 模块');
+      moduleBtn.type = 'button';
+      moduleBtn.id = 'btn-modules';
+      moduleBtn.title = '重新打开模块选择页';
+      moduleBtn.addEventListener('click', () => this.moduleLauncher.reset());
+      topMeta.append(moduleBtn);
+    }
+    const saved = savedModule();
+    if (saved) {
+      const m = LAUNCH_MODULE_BY_ID.get(saved);
+      if (m) this.applyModule(m);
+      else this.moduleLauncher.show();
+      this.startTutorialAfterEntry();
+    } else {
+      this.moduleLauncher.show();
     }
 
-    // 新手教程：直接进入后自动启动
+    // 新手教程：由模块页回调启动，避免弹窗叠加
 
     const host: EnhancedHost = {
       canvas,
@@ -1012,6 +1034,44 @@ class App {
 
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
+  /** 模块页选中后：进入主界面并定位到对应模块。 */
+  private enterModule(module: LaunchModule): void {
+    this.applyModule(module);
+    this.startTutorialAfterEntry();
+  }
+
+  /** 展开目标 section 并滚动定位；动作型模块执行对应操作。 */
+  private applyModule(module: LaunchModule): void {
+    if (module.action === 'presentation') {
+      togglePresentation();
+      return;
+    }
+    if (module.section) {
+      const sec = document.getElementById(module.section);
+      if (sec) {
+        sec.dataset.collapsed = 'false';
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+    if (module.action === 'special') {
+      window.setTimeout(() => {
+        document.getElementById('evo-special-chips')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    } else if (module.action === 'collab') {
+      window.setTimeout(() => {
+        document.getElementById('collab-join')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+    this.notify(`已进入：${module.name}`);
+  }
+
+  /** 模块页关闭后再启动教程，避免两个弹窗叠加。 */
+  private startTutorialAfterEntry(): void {
+    if (Tutorial.shouldAutoStart()) {
+      window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 600);
+    }
+  }
+
   private onAuthChanged(auth: AuthClient): void {
     // 先移除旧面板（幂等）
     this.devBadge?.remove();

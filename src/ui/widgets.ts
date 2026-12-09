@@ -144,8 +144,14 @@ export function toggleField(opts: {
 }
 
 /** 可折叠分区。 */
+/** 由标题生成稳定 DOM id，供模块选择页定位。 */
+export function sectionId(title: string): string {
+  return 'sec-' + title.replace(/[^\w\u4e00-\u9fa5]+/g, '-').replace(/^-|-$/g, '');
+}
+
 export function section(title: string, collapsed = false): { root: HTMLElement; body: HTMLElement } {
   const root = el('section', 'section');
+  root.id = sectionId(title);
   root.dataset.collapsed = String(collapsed);
   const head = el('button', 'section-head');
   head.type = 'button';

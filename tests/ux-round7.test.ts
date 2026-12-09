@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 describe('fun(250) 第七轮：用户体验增强', () => {
-  it('启动入口页已撤销，网页直接进主界面', () => {
+  it('登录入口页已撤销，改为模块选择页', () => {
     const app = readFileSync(new URL('../src/ui/app.ts', import.meta.url), 'utf8');
-    expect(app).toContain('入口页已撤：网页直接进入主界面');
     expect(app).not.toContain('this.welcome.show()');
+    // 第八轮起由模块选择页接管启动入口
+    expect(app).toContain('new ModuleLauncher');
   });
 
   it('指标曲线支持悬停十字线与读数', () => {
