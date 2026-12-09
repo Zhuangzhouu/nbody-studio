@@ -206,6 +206,27 @@ class App {
         }
       },
       onToast: (message) => this.toast(message),
+      // fun(250) 多星对比：优先用显式天体；生成器场景用质量区间采样代表星
+      onRequestMultiStar: () => {
+        const bodies = this.bodiesOverride ?? this.lastConfig?.bodies ?? [];
+        const explicit = bodies
+          .map((b, i) => ({ mass: b.mass, name: `#${i + 1} ${b.mass.toFixed(2)} M☉` }))
+          .filter((s) => s.mass > 0)
+          .sort((a, b) => b.mass - a.mass)
+          .slice(0, 8);
+        if (explicit.length >= 2) return explicit;
+        // 生成器场景：按初始质量区间取 6 个代表质量，覆盖 O/B/A/F/G/K 演化路径
+        const init = this.panel.state.init;
+        const lo = Math.max(0.1, init.massMin);
+        const hi = Math.max(lo * 1.2, init.massMax);
+        const palette = ['#7dd3fc', '#fbbf24', '#f472b6', '#5eead4', '#a78bfa', '#fb923c'];
+        const out = [];
+        for (let i = 0; i < 6; i++) {
+          const mass = hi - ((hi - lo) * i) / 5;
+          out.push({ mass, name: `${mass.toFixed(2)} M☉`, color: palette[i] });
+        }
+        return out;
+      },
     });
 
     this.client.onFrame = (frame) => {

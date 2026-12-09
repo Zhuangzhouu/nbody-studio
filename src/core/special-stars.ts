@@ -128,6 +128,108 @@ export const SPECIAL_STARS: readonly SpecialStar[] = [
       P('镜白矮星', 'M-WD', '#6366f1', 8000, 0.05, 0.05, '抛射镜包层 → 镜白矮星'),
     ],
   },
+  // ---- fun(250) 第七轮：新增 8 种特殊/假想天体 ----
+  {
+    id: 'wolfRayet', name: '沃尔夫-拉叶星', subtitle: '真实 · 强星风剥离的炽热星', color: '#7a9cff',
+    mass: 25, radius: 12, tempK: 50000, status: 'real', category: 'compact',
+    note: '大质量星强星风剥离氢包层，裸露氦核，是 Ib/c 型超新星的前身星。',
+    totalMyr: 5, proxyMass: 30,
+    phases: [
+      P('大质量主序', 'MS', '#7a9cff', 32000, 200000, 0.6, '大质量星点燃核聚变', 'O'),
+      P('蓝超巨星', 'BSG', '#8ab4ff', 18000, 300000, 0.15, '膨胀为蓝超巨星', 'B'),
+      P('沃尔夫-拉叶', 'WR', '#7a9cff', 50000, 500000, 0.2, '星风剥离 → 沃尔夫-拉叶星'),
+      P('Ib/c 超新星', 'SN-Ibc', '#fff1a8', 1e8, 1e9, 0.005, '核心坍缩 → Ib/c 超新星'),
+      P('中子星', 'NS', '#cfe0ff', 1e6, 100, 0.045, '留下中子星残骸'),
+    ],
+  },
+  {
+    id: 'pulsar', name: '脉冲星', subtitle: '真实 · 高速自转中子星', color: '#67e8f9',
+    mass: 1.4, radius: 1.6e-5, tempK: 8e5, status: 'real', category: 'compact',
+    note: '自转中子星的磁极辐射束周期性扫过地球，表现为精准脉冲；自转能逐渐耗散。',
+    totalMyr: 100, proxyMass: 18,
+    phases: [
+      P('大质量主序', 'MS', '#67e8f9', 28000, 90000, 0.65, '大质量星主序燃烧', 'O'),
+      P('超新星', 'SN', '#fff1a8', 1e8, 1e8, 0.001, '核心坍缩超新星'),
+      P(' young 脉冲星', 'PSR', '#67e8f9', 8e5, 200, 0.2, '中子星形成，强脉冲辐射'),
+      P('脉冲星衰老', 'PSR-O', '#a5f3fc', 1e5, 20, 0.1, '自转减速，脉冲变弱'),
+      P('脉冲星熄灭', 'PSR-Q', '#64748b', 1e4, 0.5, 0.049, '跨过死亡线，脉冲停止'),
+    ],
+  },
+  {
+    id: 'thorneZytkow', name: 'TZ 天体', subtitle: '理论 · 中子星吞入红巨星', color: '#fb7185',
+    mass: 1.6, radius: 1e8, tempK: 3500, status: 'theoretical', category: 'exotic',
+    note: 'Thorne–Żytkow 天体：中子星进入红巨星核心，形成有奇怪核合成产物的巨型包层。',
+    totalMyr: 2, proxyMass: 16,
+    phases: [
+      P('红超巨星', 'RSG', '#fb7185', 3500, 60000, 0.5, '红超巨星膨胀', 'K'),
+      P('中子星 engulf', 'TZ', '#fb7185', 3500, 100000, 0.3, '中子星被吞入包层 → TZ 天体'),
+      P('包层抛射', 'EJ', '#fda4af', 8000, 50000, 0.15, '包层被抛射，露出致密核'),
+      P('中子星', 'NS', '#cfe0ff', 1e6, 100, 0.05, '遗留中子星'),
+    ],
+  },
+  {
+    id: 'dysonStar', name: '戴森球恒星', subtitle: '假想 · 被人工结构包裹的恒星', color: '#fbbf24',
+    mass: 1, radius: 1, tempK: 5800, status: 'hypothetical', category: 'exotic',
+    note: '假想被戴森球部分包裹的恒星：光学亮度下降、红外辐射超额，是文明搜寻的目标信号。',
+    totalMyr: 10000, proxyMass: 1,
+    phases: [
+      P('主序', 'MS', '#fbbf24', 5800, 1, 0.7, '恒星稳定燃烧', 'G'),
+      P('戴森球建造', 'DS-B', '#fbbf24', 5800, 0.6, 0.15, '人工结构开始包裹恒星'),
+      P('戴森球完工', 'DS-C', '#f59e0b', 5800, 0.05, 0.1, '光学光度骤降，红外超额'),
+      P('红巨星', 'RG', '#ff8f5f', 3500, 200, 0.05, '恒星脱离主序膨胀', 'K'),
+    ],
+  },
+  {
+    id: 'antimatterStar', name: '反物质星', subtitle: '假想 · 反物质构成的恒星', color: '#f0abfc',
+    mass: 3, radius: 2, tempK: 12000, status: 'hypothetical', category: 'exotic',
+    note: '假想由反物质构成的恒星，光谱与普通星相同；只在湮灭界面释放伽马射线时才会暴露。',
+    totalMyr: 500, proxyMass: 4,
+    phases: [
+      P('反物质云坍缩', 'A-C', '#f0abfc', 200, 20, 0.05, '反物质云引力坍缩'),
+      P('反物质主序', 'A-MS', '#f5d0fe', 12000, 60, 0.8, '反氢聚变点燃', 'B'),
+      P('反物质红巨星', 'A-RG', '#fbcfe8', 4000, 800, 0.1, '反恒星膨胀'),
+      P('湮灭爆发', 'ANNIH', '#fdf4ff', 1e8, 1e7, 0.01, '与普通物质接触 → 湮灭爆发'),
+      P('伽马余辉', 'GRB', '#d946ef', 1e6, 100, 0.04, '留下伽马射线余辉'),
+    ],
+  },
+  {
+    id: 'brownDwarf', name: '褐矮星', subtitle: '真实 · 失败的恒星', color: '#f97316',
+    mass: 0.04, radius: 0.1, tempK: 2500, status: 'real', category: 'dwarf',
+    note: '质量不足以维持氢聚变的亚恒星天体，靠引力收缩与氘燃烧短暂发光，随后持续冷却。',
+    totalMyr: 1e7, proxyMass: 0.08,
+    phases: [
+      P('原褐矮星', 'PBD', '#f97316', 3000, 3, 0.02, '原行星云坍缩'),
+      P('氘燃烧', 'D-B', '#f97316', 2800, 0.5, 0.08, '短暂氘聚变'),
+      P('褐矮星冷却', 'BD-C', '#ea580c', 1500, 0.01, 0.6, '无聚变，持续冷却'),
+      P('冰冷褐矮星', 'BD-F', '#7c2d12', 500, 0.0001, 0.3, '降至行星温度'),
+    ],
+  },
+  {
+    id: 'giantG', name: '红超巨星', subtitle: '真实 · 大质量星晚期', color: '#ff8f5f',
+    mass: 15, radius: 800, tempK: 3500, status: 'real', category: 'dwarf',
+    note: '大质量星离开主序后剧烈膨胀，半径可达数百太阳半径，是超新星的直接前身。',
+    totalMyr: 12, proxyMass: 15,
+    phases: [
+      P('主序', 'MS', '#ff8f5f', 28000, 40000, 0.75, '大质量主序燃烧', 'B'),
+      P('蓝回圈', 'BLUE', '#60a5fa', 12000, 90000, 0.05, '蓝回圈：温度回升', 'A'),
+      P('红超巨星', 'RSG', '#ff8f5f', 3500, 150000, 0.18, '膨胀为红超巨星', 'K'),
+      P('超新星', 'SN-II', '#fff1a8', 1e8, 1e9, 0.002, 'II 型超新星爆发'),
+      P('中子星', 'NS', '#cfe0ff', 1e6, 100, 0.018, '留下中子星残骸'),
+    ],
+  },
+  {
+    id: 'strangeStar', name: '奇异星', subtitle: '假想 · 奇异夸克物质星', color: '#22d3ee',
+    mass: 1.6, radius: 1e-5, tempK: 5e6, status: 'hypothetical', category: 'exotic',
+    note: '假想完全由奇异夸克物质构成的致密星，可能比中子星更稳定、表面更平滑。',
+    totalMyr: 15, proxyMass: 20,
+    phases: [
+      P('大质量主序', 'MS', '#22d3ee', 30000, 80000, 0.7, '大质量星主序燃烧', 'O'),
+      P('超新星', 'SN', '#fff1a8', 1e8, 1e8, 0.001, '核心坍缩超新星'),
+      P('奇异物质相变', 'QPT', '#22d3ee', 1e7, 200, 0.1, '中子物质 → 奇异夸克物质'),
+      P('奇异星', 'SS', '#67e8f9', 5e6, 50, 0.15, '奇异星稳定阶段'),
+      P('奇异星冷却', 'SS-C', '#164e63', 1e4, 0.1, 0.049, '缓慢冷却'),
+    ],
+  },
 ];
 
 export const SPECIAL_CATEGORIES: Array<{ id: SpecialCategory; label: string }> = [

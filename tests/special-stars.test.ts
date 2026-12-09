@@ -95,8 +95,8 @@ describe('特殊与假想天体', () => {
     expect(v!.name).toBe('紫矮星');
   });
 
-  it('包含真实/理论/假想三类，共 6 个', () => {
-    expect(SPECIAL_STARS).toHaveLength(6);
+  it('包含真实/理论/假想三类，共 14 个', () => {
+    expect(SPECIAL_STARS).toHaveLength(14);
     expect(new Set(SPECIAL_STARS.map((s) => s.status))).toEqual(
       new Set(['real', 'theoretical', 'hypothetical']),
     );

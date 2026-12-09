@@ -9,7 +9,9 @@ import {
   fmtMyrShort,
   hrToView,
   phaseAt,
+  buildMultiTimeline,
   type EvolutionTimelineModel,
+  type MultiTimelineModel,
 } from '../core/evolution-timeline';
 import { SPECTRAL_TABLE, representativeMassFor } from '../core/stellar';
 import type { StellarEvent } from '../core/types';
@@ -94,9 +96,41 @@ export class EvolutionTimeline {
   private specialEvents: Array<{ t: number; text: string; remnant?: string }> = [];
 
   private explicitType: string | undefined;
+  /** fun(250) 多星模式：非空时渲染多行生命线与多条 HR 轨迹。 */
+  private multi: MultiTimelineModel | null = null;
+  private multiCursors: HTMLElement[] = [];
+
+  /**
+   * 切换到多星模式：多颗恒星共用一条时间轴，每颗一行生命条 + 一条 HR 轨迹。
+   * 传入空数组或单元素会退化为单星模式。
+   */
+  setMulti(
+    stars: Array<{ mass: number; name?: string; color?: string; ageMyr?: number }>,
+    metallicity?: number,
+  ): void {
+    if (metallicity !== undefined) this.metallicity = metallicity;
+    if (stars.length <= 1) {
+      this.multi = null;
+      this.setMass(stars[0]?.mass ?? 1, metallicity, undefined);
+      return;
+    }
+    this.multi = buildMultiTimeline(stars, this.metallicity);
+    this.override = null;
+    this.timeScale = 1;
+    this.specialEvents = [];
+    this.mass = stars[0].mass;
+    this.root.classList.add('evo-multi');
+    this.renderStatic();
+    this.render({ myr: 0, events: [] });
+  }
+
+  /** 当前是否处于多星模式。 */
+  get isMultiMode(): boolean { return this.multi !== null; }
 
   setMass(mass: number, metallicity?: number, explicitType?: string): void {
     this.mass = mass;
+    this.multi = null;
+    this.root.classList.remove('evo-multi');
     if (metallicity !== undefined) this.metallicity = metallicity;
     this.explicitType = explicitType;
     this.override = null;
@@ -129,10 +163,76 @@ export class EvolutionTimeline {
   /** 当前是否处于假想星模式。 */
   get isSpecialMode(): boolean { return this.override !== null; }
 
+  /** 多星静态渲染：每颗星一行相位条 + 标签，HR 图叠加多条轨迹。 */
+  private renderStaticMulti(): void {
+    const m = this.multi!;
+    this.multiCursors = [];
+    for (const member of m.members) {
+      const row = el('div', 'evo-multi-row');
+      const name = el('span', 'evo-multi-name', member.label);
+      name.style.color = member.color;
+      const track = el('div', 'evo-multi-track');
+      const bar = el('div', 'evo-bar');
+      for (const p of member.model.phases) {
+        const seg = el('div', 'evo-seg');
+        seg.style.background = p.color;
+        const span = p.endMyr - p.startMyr;
+        seg.style.flex = Number.isFinite(span) ? String(Math.max(span, 0.00001)) : '0';
+        if (!Number.isFinite(span)) seg.style.display = 'none';
+        seg.title = `${member.label} · ${p.label}（${p.code}）· ${fmtMyrShort(p.startMyr)} → ${fmtMyrShort(p.endMyr)}`;
+        bar.append(seg);
+      }
+      const cursor = el('div', 'evo-cursor');
+      cursor.style.background = member.color;
+      track.append(bar, cursor);
+      row.append(name, track);
+      this.bar.append(row);
+      this.multiCursors.push(cursor);
+    }
+    this.caption.textContent = `${m.members.length} 颗恒星 · 共同尺度 ${fmtMyrShort(m.totalMyr)}`;
+    this.labels.innerHTML = '';
+    this.spectralStrip.innerHTML = '';
+    this.renderHrMulti();
+  }
+
+  /** 多星 HR 轨迹：每颗星一条独立颜色的折线。 */
+  private renderHrMulti(): void {
+    while (this.hrSvg.firstChild) this.hrSvg.removeChild(this.hrSvg.firstChild);
+    for (let i = 0; i <= 4; i++) {
+      const x = 6 + (i / 4) * 148;
+      this.hrSvg.append(svg('line', { x1: String(x), y1: '6', x2: String(x), y2: '84', stroke: 'rgba(120,160,220,0.12)', 'stroke-width': '0.5' }));
+      const y = 6 + (i / 4) * 78;
+      this.hrSvg.append(svg('line', { x1: '6', y1: String(y), x2: '154', y2: String(y), stroke: 'rgba(120,160,220,0.12)', 'stroke-width': '0.5' }));
+    }
+    const t1 = svg('text', { x: '6', y: '89', fill: '#8ea0be', 'font-size': '6' });
+    t1.textContent = '热 O/B';
+    const t2 = svg('text', { x: '154', y: '89', fill: '#8ea0be', 'font-size': '6', 'text-anchor': 'end' });
+    t2.textContent = '冷 K/M';
+    this.hrSvg.append(t1, t2);
+    for (const member of this.multi!.members) {
+      const pts = member.model.hrPoints.map((p) => {
+        const v = hrToView(p.logT, p.logL);
+        return { x: 6 + v.x * 148, y: 6 + v.y * 78 };
+      });
+      for (let i = 1; i < pts.length; i++) {
+        this.hrSvg.append(svg('line', {
+          x1: String(pts[i - 1].x), y1: String(pts[i - 1].y),
+          x2: String(pts[i].x), y2: String(pts[i].y),
+          stroke: member.color, 'stroke-width': '1.4', 'stroke-opacity': '0.85',
+        }));
+      }
+      for (const p of pts) {
+        this.hrSvg.append(svg('circle', { cx: String(p.x), cy: String(p.y), r: '1.8', fill: member.color }));
+      }
+    }
+    this.hrSvg.append(this.hrCursor);
+  }
+
   renderStatic(): void {
     this.bar.innerHTML = '';
     this.labels.innerHTML = '';
     this.spectralStrip.innerHTML = '';
+    if (this.multi) { this.renderStaticMulti(); return; }
     const total = this.model.totalMyr;
 
     for (const p of this.model.phases) {
@@ -222,6 +322,7 @@ export class EvolutionTimeline {
   }
 
   render(state: TimelineRenderState): void {
+    if (this.multi) { this.renderMulti(state); return; }
     const total = this.model.totalMyr;
     this.lastMyr = state.myr;
     // 假想星模式：物理内核用代理质量跑，把它的物理时间映射到假想时间轴
@@ -266,6 +367,39 @@ export class EvolutionTimeline {
       dot.title = `t=${fmtMyrShort(t)} · ${'bodyId' in e ? `#${e.bodyId} ` : ''}${e.text}`;
       this.eventLayer.append(dot);
     }
+  }
+
+  /** 多星模式渲染：每行独立游标，徽标汇总所有成员当前相位。 */
+  private renderMulti(state: TimelineRenderState): void {
+    const m = this.multi!;
+    this.lastMyr = state.myr;
+    const myr = state.myr;
+    const frac = Math.min(1, Math.max(0, myr / m.totalMyr));
+    const parts: string[] = [];
+    m.members.forEach((member, i) => {
+      const age = member.ageMyr ?? myr;
+      const f = Number.isFinite(member.model.totalMyr) && member.model.totalMyr > 0
+        ? Math.min(1, Math.max(0, age / member.model.totalMyr)) : 0;
+      const cursor = this.multiCursors[i];
+      if (cursor) cursor.style.left = `${(f * 100).toFixed(2)}%`;
+      const phase = phaseAt(member.model, age);
+      parts.push(`${member.label}: ${phase.code}`);
+    });
+    this.phaseBadge.textContent = `t=${fmtMyrShort(myr)} · ${parts.join(' / ')}`;
+    this.phaseBadge.style.color = '#cbd5e1';
+    this.root.dataset.phase = 'multi';
+    // 事件打点沿用共同尺度
+    this.eventLayer.innerHTML = '';
+    for (const e of state.events.slice(-40)) {
+      const t = e.t;
+      if (!Number.isFinite(t) || t > m.totalMyr) continue;
+      const dot = el('i', 'evo-event');
+      dot.style.left = `${((t / m.totalMyr) * 100).toFixed(2)}%`;
+      dot.style.background = e.remnant ? '#fbbf24' : '#f472b6';
+      dot.title = `t=${fmtMyrShort(t)} · #${e.bodyId} ${e.text}`;
+      this.eventLayer.append(dot);
+    }
+    void frac;
   }
 
   get currentMass(): number { return this.mass; }

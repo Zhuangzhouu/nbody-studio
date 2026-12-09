@@ -76,6 +76,8 @@ export interface PanelCallbacks {
   onSingleStar: (mass: number, metallicity: number, spectralType?: string) => void;
   /** 特殊/假想天体：点击后用代理质量载入模拟并演化。 */
   onSpecialStar?: (id: string, proxyMass: number) => void;
+  /** fun(250)：请求多星对比数据（当前模拟中的恒星质量）。 */
+  onRequestMultiStar?: () => Array<{ mass: number; name?: string; color?: string; ageMyr?: number }>;
   /** 应用环绕轨道助手。 */
   onOrbitHelper: (radius: number, plane: 'xy' | 'xz' | 'yz') => void;
   /** 移除质心漂移。 */
@@ -111,6 +113,10 @@ const DISTRIBUTIONS: Array<{ value: DistributionKind; label: string }> = [
   { value: 'collision', label: '双盘 / 双球对撞' },
   { value: 'binary', label: '双星群落（2D / 3D 轨道面）' },
   { value: 'grid', label: '规则晶格（2D / 3D）' },
+  { value: 'ring', label: '环带（土星环式）' },
+  { value: 'spiral', label: '螺旋双旋臂' },
+  { value: 'trojan', label: '特洛伊群（L4 / L5）' },
+  { value: 'shell', label: '薄球壳（2D 窄环）' },
 ];
 
 const COLLISIONS: Array<{ value: CollisionMode; label: string }> = [
@@ -937,6 +943,29 @@ export class ControlPanel {
       this.timeline.setMass(rep, metallicity, explicitType);
     });
     body.append(this.timeline.root);
+
+    // fun(250) 多星对比：把当前模拟的前若干颗恒星叠加到时间轴
+    const multiBtn = el('button', 'chip', '◫ 多星对比');
+    multiBtn.type = 'button';
+    multiBtn.id = 'evo-multi-toggle';
+    multiBtn.title = '把当前模拟中的多颗恒星叠加到生命线与 HR 图，再次点击回到单星';
+    multiBtn.addEventListener('click', () => {
+      if (this.timeline.isMultiMode) {
+        this.timeline.setMass(mass, metallicity, explicitType);
+        multiBtn.classList.remove('is-current');
+        multiBtn.textContent = '◫ 多星对比';
+        return;
+      }
+      const stars = this.cb.onRequestMultiStar?.() ?? [];
+      if (stars.length < 2) {
+        this.cb.onToast?.('当前模拟不足 2 颗恒星，无法多星对比');
+        return;
+      }
+      this.timeline.setMulti(stars.slice(0, 8), metallicity);
+      multiBtn.classList.add('is-current');
+      multiBtn.textContent = '◫ 返回单星';
+    });
+    body.append(multiBtn);
 
     const massSlider = sliderField({
       label: '恒星质量（M☉）',

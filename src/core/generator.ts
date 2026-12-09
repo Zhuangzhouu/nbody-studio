@@ -67,6 +67,18 @@ export function generateBodies(init: InitParams, opts: GenerateOptions): BodySet
       case 'binary':
         fillBinaries2D(bodies, rng, R, opts.G, jitter);
         break;
+      case 'ring':
+        fillRing2D(bodies, rng, R, GM, init.spin, jitter);
+        break;
+      case 'spiral':
+        fillSpiral2D(bodies, rng, R, GM, init.spin, jitter);
+        break;
+      case 'trojan':
+        fillTrojan2D(bodies, rng, R, opts.G, jitter);
+        break;
+      case 'shell':
+        fillRing2D(bodies, rng, R, GM, init.spin, jitter, 0.04);
+        break;
     }
   } else {
     switch (init.distribution) {
@@ -87,6 +99,18 @@ export function generateBodies(init: InitParams, opts: GenerateOptions): BodySet
         break;
       case 'binary':
         fillBinaries3D(bodies, rng, R, opts.G, jitter);
+        break;
+      case 'ring':
+        fillRing3D(bodies, rng, R, GM, init.spin, jitter, thickness);
+        break;
+      case 'spiral':
+        fillSpiral3D(bodies, rng, R, GM, init.spin, jitter, thickness);
+        break;
+      case 'trojan':
+        fillTrojan3D(bodies, rng, R, opts.G, jitter);
+        break;
+      case 'shell':
+        fillShell3D(bodies, rng, R, GM, init.spin, jitter, thickness);
         break;
     }
   }
@@ -383,5 +407,170 @@ function fillBinaries3D(b: BodySet, rng: Rng, R: number, G: number, jitter: numb
     b.x[i] = rng.range(-R, R);
     b.y[i] = rng.range(-R, R);
     b.z[i] = rng.range(-R, R);
+  }
+}
+
+// ---------------------------------------------------------------- fun(250) 新增排布
+
+/** 窄环带：半径集中在 0.7R 附近，圆轨道速度。width 为相对环宽。 */
+function fillRing2D(
+  b: BodySet, rng: Rng, R: number, GM: number, spin: number, jitter: number,
+  width = 0.12,
+): void {
+  const r0 = 0.72 * R;
+  for (let i = 0; i < b.n; i++) {
+    const r = Math.max(0.02 * R, r0 + rng.normal() * width * R);
+    const a = rng.next() * Math.PI * 2;
+    b.x[i] = r * Math.cos(a);
+    b.y[i] = r * Math.sin(a);
+    const vc = Math.sqrt(Math.max(GM, 1e-9) / r);
+    const vt = vc * spin;
+    b.vx[i] = -Math.sin(a) * vt + rng.normal() * jitter * vc;
+    b.vy[i] = Math.cos(a) * vt + rng.normal() * jitter * vc;
+  }
+}
+
+/** 两条对数螺旋臂：r = r0·e^(bθ)，臂间相位差 π。 */
+function fillSpiral2D(
+  b: BodySet, rng: Rng, R: number, GM: number, spin: number, jitter: number,
+): void {
+  const pitch = 0.6;
+  for (let i = 0; i < b.n; i++) {
+    const arm = i % 2 === 0 ? 0 : Math.PI;
+    const u = rng.next();
+    const theta = arm + u * Math.PI * 2.2;
+    const r = Math.max(0.05 * R, 0.08 * R * Math.exp(pitch * u * 3.6));
+    const rr = Math.min(1.4 * R, r);
+    const a = theta + rng.normal() * 0.08;
+    b.x[i] = rr * Math.cos(a);
+    b.y[i] = rr * Math.sin(a);
+    // 螺旋臂近似圆轨道（内含质量按半径线性估计）
+    const vc = Math.sqrt(Math.max(GM * Math.min(1, rr / R), 1e-9) / rr);
+    const vt = vc * spin;
+    b.vx[i] = -Math.sin(a) * vt + rng.normal() * jitter * vc;
+    b.vy[i] = Math.cos(a) * vt + rng.normal() * jitter * vc;
+  }
+}
+
+/** 特洛伊群：两个主天体 + L4/L5 两簇小天体（等边三角形点）。 */
+function fillTrojan2D(b: BodySet, rng: Rng, R: number, G: number, jitter: number): void {
+  const sep = 0.8 * R;
+  const m1 = b.mass[0] ?? 1;
+  const m2 = b.mass[1] ?? 1;
+  const total = m1 + m2;
+  // 质心系：主星在 ±sep·m_other/total
+  const x1 = -(sep * m2) / total;
+  const x2 = (sep * m1) / total;
+  const omega = Math.sqrt(Math.max(G * total, 1e-9) / (sep * sep * sep));
+  if (b.n > 0) {
+    b.x[0] = x1; b.y[0] = 0;
+    b.vx[0] = 0; b.vy[0] = omega * x1;
+  }
+  if (b.n > 1) {
+    b.x[1] = x2; b.y[1] = 0;
+    b.vx[1] = 0; b.vy[1] = omega * x2;
+  }
+  // L4/L5：相对质心的等边三角形顶点，距离主星 sep
+  const lx = (x1 + x2) / 2;
+  const ly = Math.sqrt(3) / 2 * sep;
+  for (let i = 2; i < b.n; i++) {
+    const sign = i % 2 === 0 ? 1 : -1;
+    b.x[i] = lx + rng.normal() * 0.05 * R;
+    b.y[i] = sign * ly + rng.normal() * 0.05 * R;
+    b.vx[i] = -omega * b.y[i] + rng.normal() * jitter;
+    b.vy[i] = omega * (b.x[i] - lx) + rng.normal() * jitter;
+  }
+}
+
+function fillRing3D(
+  b: BodySet, rng: Rng, R: number, GM: number, spin: number, jitter: number, thickness: number,
+): void {
+  const r0 = 0.72 * R;
+  const hz = Math.max(1e-4, thickness * R);
+  for (let i = 0; i < b.n; i++) {
+    const r = Math.max(0.02 * R, r0 + rng.normal() * 0.12 * R);
+    const a = rng.next() * Math.PI * 2;
+    b.x[i] = r * Math.cos(a);
+    b.y[i] = r * Math.sin(a);
+    b.z[i] = rng.normal() * hz;
+    const vc = Math.sqrt(Math.max(GM, 1e-9) / r);
+    const vt = vc * spin;
+    b.vx[i] = -Math.sin(a) * vt + rng.normal() * jitter * vc;
+    b.vy[i] = Math.cos(a) * vt + rng.normal() * jitter * vc;
+    b.vz[i] = rng.normal() * jitter * vc * 0.4;
+  }
+}
+
+function fillSpiral3D(
+  b: BodySet, rng: Rng, R: number, GM: number, spin: number, jitter: number, thickness: number,
+): void {
+  const pitch = 0.6;
+  const hz = Math.max(1e-4, thickness * R);
+  for (let i = 0; i < b.n; i++) {
+    const arm = i % 2 === 0 ? 0 : Math.PI;
+    const u = rng.next();
+    const theta = arm + u * Math.PI * 2.2;
+    const rr = Math.min(1.4 * R, Math.max(0.05 * R, 0.08 * R * Math.exp(pitch * u * 3.6)));
+    const a = theta + rng.normal() * 0.08;
+    b.x[i] = rr * Math.cos(a);
+    b.y[i] = rr * Math.sin(a);
+    b.z[i] = rng.normal() * hz;
+    const vc = Math.sqrt(Math.max(GM * Math.min(1, rr / R), 1e-9) / rr);
+    const vt = vc * spin;
+    b.vx[i] = -Math.sin(a) * vt + rng.normal() * jitter * vc;
+    b.vy[i] = Math.cos(a) * vt + rng.normal() * jitter * vc;
+    b.vz[i] = rng.normal() * jitter * vc * 0.4;
+  }
+}
+
+function fillTrojan3D(b: BodySet, rng: Rng, R: number, G: number, jitter: number): void {
+  const sep = 0.8 * R;
+  const m1 = b.mass[0] ?? 1;
+  const m2 = b.mass[1] ?? 1;
+  const total = m1 + m2;
+  const x1 = -(sep * m2) / total;
+  const x2 = (sep * m1) / total;
+  const omega = Math.sqrt(Math.max(G * total, 1e-9) / (sep * sep * sep));
+  if (b.n > 0) { b.x[0] = x1; b.y[0] = 0; b.z[0] = 0; b.vx[0] = 0; b.vy[0] = omega * x1; }
+  if (b.n > 1) { b.x[1] = x2; b.y[1] = 0; b.z[1] = 0; b.vx[1] = 0; b.vy[1] = omega * x2; }
+  const lx = (x1 + x2) / 2;
+  const ly = Math.sqrt(3) / 2 * sep;
+  for (let i = 2; i < b.n; i++) {
+    const sign = i % 2 === 0 ? 1 : -1;
+    b.x[i] = lx + rng.normal() * 0.05 * R;
+    b.y[i] = sign * ly + rng.normal() * 0.05 * R;
+    b.z[i] = rng.normal() * 0.02 * R;
+    b.vx[i] = -omega * b.y[i] + rng.normal() * jitter;
+    b.vy[i] = omega * (b.x[i] - lx) + rng.normal() * jitter;
+    b.vz[i] = rng.normal() * jitter;
+  }
+}
+
+/** 薄球壳：所有天体在半径 R 附近，球内质量等效中心点，圆轨道速度。 */
+function fillShell3D(
+  b: BodySet, rng: Rng, R: number, GM: number, spin: number, jitter: number, thickness: number,
+): void {
+  const shell = Math.max(1e-4, thickness * R);
+  for (let i = 0; i < b.n; i++) {
+    const r = Math.max(0.02 * R, R * (1 - shell / R) + rng.normal() * shell);
+    const ct = rng.range(-1, 1);
+    const st = Math.sqrt(Math.max(0, 1 - ct * ct));
+    const phi = rng.next() * Math.PI * 2;
+    const nx = st * Math.cos(phi);
+    const ny = st * Math.sin(phi);
+    const nz = ct;
+    b.x[i] = r * nx; b.y[i] = r * ny; b.z[i] = r * nz;
+    // 随机切向基向量
+    let ux = -ny, uy = nx, uz = 0;
+    const ul = Math.hypot(ux, uy, uz) || 1;
+    ux /= ul; uy /= ul; uz /= ul;
+    const wx = ny * uz - nz * uy;
+    const wy = nz * ux - nx * uz;
+    const wz = nx * uy - ny * ux;
+    const vc = Math.sqrt(Math.max(GM, 1e-9) / r) * spin;
+    b.vx[i] = ux * vc + rng.normal() * jitter * vc;
+    b.vy[i] = uy * vc + rng.normal() * jitter * vc;
+    b.vz[i] = uz * vc + rng.normal() * jitter * vc;
+    void wx; void wy; void wz;
   }
 }

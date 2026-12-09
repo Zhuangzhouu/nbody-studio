@@ -88,7 +88,9 @@ const catBtns = await page.locator('#evo-special-cats .chip').allTextContents();
 check('假想星分类芯片（矮星/简并/致密/奇异）', catBtns.length >= 5, catBtns.join('/'));
 await page.locator('[data-cat="exotic"]').click();
 const exoticCount = await page.locator('#evo-special-chips .chip').count();
-check('奇异星分类筛选生效', exoticCount >= 2 && exoticCount < 6, `${exoticCount} 颗`);
+check('奇异星分类筛选生效', exoticCount >= 2 && exoticCount < 10, `${exoticCount} 颗`);
+const strangeBtn = page.locator('[data-special="strangeStar"]');
+check('新增奇异星芯片存在', await strangeBtn.count() === 1);
 await page.locator('[data-cat="all"]').click();
 
 const violetBtn = page.locator('[data-special="violetDwarf"]');

@@ -249,3 +249,45 @@ export function hrToView(logT: number, logL: number): { x: number; y: number } {
   const y = Math.min(1, Math.max(0, (6 - logL) / 8));
   return { x, y };
 }
+
+// ---------------------------------------------------------------- fun(250) 多星支持
+
+/** 多星时间轴中的单个成员：模型 + 显示标签与颜色。 */
+export interface MultiTimelineMember {
+  model: EvolutionTimelineModel;
+  label: string;
+  color: string;
+  /** 该星当前的物理年龄（Myr）；不传则用全局时钟。 */
+  ageMyr?: number;
+}
+
+/** 多星组合模型：以最长寿命为共同时间轴，各行独立渲染相位。 */
+export interface MultiTimelineModel {
+  members: MultiTimelineMember[];
+  /** 共同时间轴长度（Myr）。Infinity 时 UI 用对数/固定尺度。 */
+  totalMyr: number;
+}
+
+/**
+ * 由多颗恒星质量构造多星时间轴模型。
+ * 共同尺度取有限寿命中的最大值；若有永驻星（M 型）则用其主序参考寿命。
+ */
+export function buildMultiTimeline(
+  stars: Array<{ mass: number; name?: string; color?: string; ageMyr?: number }>,
+  metallicity = SOLAR_METALLICITY,
+): MultiTimelineModel {
+  const palette = ['#7dd3fc', '#fbbf24', '#f472b6', '#5eead4', '#a78bfa', '#fb923c', '#86efac', '#f0abfc'];
+  const members: MultiTimelineMember[] = stars.map((s, i) => ({
+    model: buildEvolutionTimeline(s.mass, metallicity),
+    label: s.name ?? `#${i + 1} ${s.mass.toFixed(2)} M☉`,
+    color: s.color ?? palette[i % palette.length],
+    ageMyr: s.ageMyr,
+  }));
+  let total = 0;
+  for (const m of members) {
+    if (Number.isFinite(m.model.totalMyr)) total = Math.max(total, m.model.totalMyr);
+  }
+  // 全部永驻：给一个参考尺度，避免 0 除
+  if (!Number.isFinite(total) || total <= 0) total = 1e4;
+  return { members, totalMyr: total };
+}

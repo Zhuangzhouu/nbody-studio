@@ -1730,3 +1730,12 @@ body.presentation-mode .topbar-meta { display: none !important; }
 }
 /* 4) 演示按钮在窄屏保持可见 */
 #btn-presentation { white-space: nowrap; }
+
+/* ---------------- fun(250) 多星演化时间轴 ---------------- */
+.evo-multi .evo-bar { position: static; inset: auto; display: block; overflow: visible; background: none; }
+.evo-multi-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+.evo-multi-name { flex: 0 0 96px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evo-multi-track { position: relative; height: 12px; flex: 1; border-radius: 4px; background: rgba(255,255,255,.04); }
+.evo-multi-track .evo-bar { position: absolute; inset: 2px 0; display: flex; gap: 1px; overflow: hidden; border-radius: 3px; }
+.evo-multi-track .evo-cursor { top: -2px; bottom: -2px; }
+.evo-multi .evo-cursor::after { display: none; }

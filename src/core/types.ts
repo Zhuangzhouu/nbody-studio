@@ -68,7 +68,15 @@ export type DistributionKind =
   | 'cluster'
   | 'collision'
   | 'grid'
-  | 'binary';
+  | 'binary'
+  /** fun(250) 第七轮：窄环带（土星环式）。 */
+  | 'ring'
+  /** 两条对数螺旋臂（星系旋臂式）。 */
+  | 'spiral'
+  /** 两个主天体 + L4/L5 特洛伊群。 */
+  | 'trojan'
+  /** 3D 薄球壳（2D 退化为窄环）。 */
+  | 'shell';
 
 export type ColorMode = 'speed' | 'mass' | 'radius' | 'stellar';
 
