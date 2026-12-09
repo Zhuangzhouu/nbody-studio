@@ -624,6 +624,38 @@ export class ControlPanel {
         onInput: (v) => this.commitPhysics({ bodyRadius: v }),
       }).root,
     );
+
+    // fun(250) 第七轮：物理参数一键恢复默认（含控件同步）
+    const reset = el('button', 'chip', '↺ 恢复默认物理参数');
+    reset.type = 'button';
+    reset.id = 'physics-reset-defaults';
+    reset.title = '把 G、dt、软化、积分器、碰撞等物理参数恢复为默认值';
+    reset.addEventListener('click', () => {
+      this.state.physics = { ...DEFAULT_PHYSICS };
+      this.cb.onPhysicsChange(this.state.physics);
+      this.refreshStrategy();
+      // 同步物理区内的输入控件显示：按 label 文本匹配默认值
+      const d = DEFAULT_PHYSICS;
+      const values: Record<string, string> = {
+        '引力常数 G': String(d.G), '时间步长 dt': String(d.dt), '软化长度 ε': String(d.softening),
+        '恢复系数 e': String(d.restitution), '天体半径系数': String(d.bodyRadius),
+        '开角 θ（手动）': String(d.theta), '自适应步长安全系数': String(d.dtSafety),
+        '网格细分': String(d.rSplitGrids), 'PM 网格': String(d.pmGrid),
+      };
+      const sec = this.root.querySelector('#section-physics');
+      sec?.querySelectorAll<HTMLElement>('.field').forEach((f) => {
+        const label = f.querySelector('.field-label')?.textContent?.trim() ?? '';
+        const val = values[label];
+        const input = f.querySelector<HTMLInputElement>('input[type=number],input[type=range]');
+        if (val !== undefined && input) {
+          input.value = val;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      this.cb.onToast?.('物理参数已恢复默认');
+    });
+    body.append(reset);
+    root.id = 'section-physics';
     this.root.append(root);
   }
 

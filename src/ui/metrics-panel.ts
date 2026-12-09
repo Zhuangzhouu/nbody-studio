@@ -17,6 +17,9 @@ export class MetricsPanel {
   private driftEl: HTMLElement;
   private samples: MetricsSample[] = [];
   private visible = new Set<string>(SERIES.map((s) => s.key));
+  /** fun(250) 第七轮：悬停采样索引（null = 未悬停）。 */
+  private hoverIndex: number | null = null;
+  private readoutEl: HTMLElement;
 
   constructor(root: HTMLElement) {
     const title = el('div', 'field-hint', '最近 300 次采样 · 勾选显示曲线');
@@ -29,6 +32,21 @@ export class MetricsPanel {
     this.canvas.style.height = '120px';
     root.append(this.canvas);
     this.ctx = this.canvas.getContext('2d');
+
+    // 悬停读数：十字线 + 数值气泡，提升图表可读性
+    this.canvas.id = 'metrics-canvas';
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (this.samples.length < 2) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * this.canvas.width;
+      const idx = Math.round((x / this.canvas.width) * (this.samples.length - 1));
+      this.hoverIndex = Math.max(0, Math.min(this.samples.length - 1, idx));
+      this.draw();
+    });
+    this.canvas.addEventListener('pointerleave', () => {
+      this.hoverIndex = null;
+      this.draw();
+    });
 
     const chips = el('div', 'chips');
     for (const s of SERIES) {
@@ -46,6 +64,10 @@ export class MetricsPanel {
       chips.append(btn);
     }
     root.append(chips);
+
+    this.readoutEl = el('div', 'field-hint', '悬停曲线查看采样值');
+    this.readoutEl.id = 'metrics-readout';
+    root.append(this.readoutEl);
 
     this.driftEl = el('div', 'field-hint', '能量漂移：—');
     this.driftEl.id = 'metrics-drift';
@@ -74,7 +96,9 @@ export class MetricsPanel {
 
   clear(): void {
     this.samples.length = 0;
+    this.hoverIndex = null;
     this.driftEl.textContent = '能量漂移：—（世界已重建）';
+    this.readoutEl.textContent = '悬停曲线查看采样值';
     this.draw();
   }
 
@@ -135,6 +159,43 @@ export class MetricsPanel {
         if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
       }
       ctx.stroke();
+    }
+
+    // 悬停十字线 + 读数气泡
+    if (this.hoverIndex !== null) {
+      const i = this.hoverIndex;
+      const s = this.samples[i];
+      const x = (i / (this.samples.length - 1)) * w;
+      ctx.strokeStyle = 'rgba(220,235,255,0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 各可见曲线在该点的圆点
+      for (const series of SERIES) {
+        if (!this.visible.has(series.key)) continue;
+        const v = s[series.key];
+        if (!Number.isFinite(v)) continue;
+        let min = Infinity, max = -Infinity;
+        for (const q of this.samples) {
+          const qv = q[series.key];
+          if (!Number.isFinite(qv)) continue;
+          if (qv < min) min = qv;
+          if (qv > max) max = qv;
+        }
+        const span = max - min || 1;
+        const y = h - ((v - min) / span) * (h - 12) - 6;
+        ctx.fillStyle = series.color;
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      this.readoutEl.textContent = `步 ${s.step} · t=${s.time.toFixed(2)} · ` +
+        SERIES.filter((q) => this.visible.has(q.key))
+          .map((q) => `${q.label} ${Number(s[q.key]).toExponential(3)}`).join(' · ');
     }
   }
 }

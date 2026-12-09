@@ -10,14 +10,13 @@ for (const [i, p] of [p1, p2].entries()) {
   p.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errs.push(`p${i + 1}: ${m.text()}`); });
   await p.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => document.getElementById('boot')?.classList.contains('hidden'), null, { timeout: 30000 });
-  // 入口页：协作需要登录身份，用 admin 开发者账户进入
-  await p.waitForSelector('#welcome-overlay', { timeout: 5000 }).catch(() => {});
-  if (await p.locator('#welcome-overlay').isVisible().catch(() => false)) {
-    await p.locator('[data-welcome-tab="login"]').click();
-    await p.locator('#welcome-name').fill('admin');
-    await p.locator('#welcome-password').fill('adminpassword');
-    await p.locator('#welcome-go').click();
-    await p.waitForTimeout(500);
+  // 协作需要登录身份：入口页已撤，改用顶栏开发者登录
+  if (await p.locator('#btn-login').count()) {
+    await p.locator('#btn-login').evaluate(el => el.click());
+    await p.waitForTimeout(200);
+    await p.locator('#login-password').evaluate(el => { el.value = 'adminpassword'; });
+    await p.locator('#login-submit').evaluate(el => el.click());
+    await p.waitForTimeout(600);
   }
   // 教程在加载 900ms 后弹出，会拦截后续点击；先跳过
   await p.waitForSelector('#tutorial-overlay', { timeout: 5000 }).catch(() => {});

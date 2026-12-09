@@ -51,7 +51,7 @@ import { applyStaticHostNotice } from './static-notice';
 import { el } from './widgets';
 import { SoundEngine } from '../core/audio';
 import { Tutorial } from './tutorial';
-import { WelcomeOverlay, savedMode, type WelcomeMode } from './welcome';
+import { WelcomeOverlay, type WelcomeMode } from './welcome';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
 import { BodyLabels } from './body-labels';
@@ -321,20 +321,17 @@ class App {
         }
       },
     });
-    const saved = savedMode();
-    if (saved) {
-      this.welcomeMode = saved;
-      setSceneOwner(this.auth.current?.name ?? null);
-      this.collabPanel.setGuestBlocked(saved === 'guest');
-      if (this.auth.current?.name) this.collabPanel.setLoginName(this.auth.current.name);
-      if (Tutorial.shouldAutoStart()) {
-        window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
-      }
-    } else {
-      this.welcome.show();
+    // 入口页已撤：网页直接进入主界面，身份由顶栏开发者登录决定。
+    // 保留 WelcomeOverlay 实例仅为兼容其 API；不再 show()。
+    this.welcomeMode = this.auth.isDeveloper ? 'developer' : (this.auth.current ? 'user' : 'guest');
+    setSceneOwner(this.auth.current?.name ?? null);
+    this.collabPanel.setGuestBlocked(this.welcomeMode === 'guest');
+    if (this.auth.current?.name) this.collabPanel.setLoginName(this.auth.current.name);
+    if (Tutorial.shouldAutoStart()) {
+      window.setTimeout(() => { this.tutorial.start(); this.sound.play('tutorial'); }, 900);
     }
 
-    // 新手教程：由入口页回调启动（上面已处理）
+    // 新手教程：直接进入后自动启动
 
     const host: EnhancedHost = {
       canvas,
@@ -998,12 +995,18 @@ class App {
     // 先移除旧面板（幂等）
     this.devBadge?.remove();
     if (!auth.isDeveloper) {
-      // Bug: 登出后恢复访客门禁，避免普通用户/访客仍可协作
-      this.collabPanel.setGuestBlocked(this.welcomeMode === 'guest');
-      if (auth.current?.name) this.collabPanel.setLoginName(auth.current.name);
+      // 登出后回到访客身份：恢复协作门禁与场景库隔离
+      this.welcomeMode = 'guest';
+      setSceneOwner(null);
+      this.collabPanel.setGuestBlocked(true);
       this.notify('已登出开发者账户');
       return;
     }
+    // 开发者登录：解除协作门禁，切入其个人场景库
+    this.welcomeMode = 'developer';
+    setSceneOwner(auth.current?.name ?? null);
+    this.collabPanel.setGuestBlocked(false);
+    if (auth.current?.name) this.collabPanel.setLoginName(auth.current.name);
     const dev = el('section', 'section');
     dev.id = 'dev-section';
     dev.innerHTML = '';
