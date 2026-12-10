@@ -28,6 +28,8 @@ await dismissWelcomeAndTutorial(page);
 
 async function testGame(cardId, canvasSel, btnSel) {
   await openModule(cardId);
+  // 线上动态 import 较慢，显式等按钮挂载后再断言（避免固定 sleep 竞态）
+  await page.locator(btnSel).waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
   ck(`${cardId}: 大屏按钮存在`, await page.locator(btnSel).count() === 1);
   const before = await page.locator(canvasSel).boundingBox();
   const beforeRatio = (before.width * before.height / (vp.width * vp.height) * 100).toFixed(1);
