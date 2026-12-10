@@ -1,7 +1,7 @@
 # N-Body Studio v4 · 2D/3D 多星引力模拟 + 恒星演化 + 开发者模式
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
-[![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
+[![Release](https://img.shields.io/badge/release-v4.1.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.1.0)
 [![Tests](https://img.shields.io/badge/tests-506%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -10,6 +10,9 @@
 浏览器内运行的 N 体引力模拟器。**TypeScript + Vite + WebGL2 + Web Worker**，零运行时依赖。
 物理计算在 Worker 中完成，主线程只负责渲染与交互。
 一个数百万天体的重力沙盒：直接在浏览器里跑 2D/3D 引力模拟、看恒星从主序走到黑洞，零安装、零依赖。
+
+**v4.1.0 新增**：第五期三定律深空实验室（开普勒实验室、拉格朗日点探索、引力透镜）
+与第六期体验增强（按钮波纹、HUD 变化箭头、暂停呼吸灯、动效速度/减少动效开关），模块页 20 张卡。
 
 **v4.0.0 新增**：程序化音效、7 步新手教程、含使用方法和音效的宣传片、开发者登录与更多控制权、
 恒星完整阶段谱系（含蓝回圈）与假想星演化、OBAFGKM 光谱色带与 HR 轨迹、18 个二三体预设。
@@ -126,7 +129,8 @@ v2 新增：**2D/3D 切换**、**每个天体的 x/y/z、vx/vy/vz、质量、引
 
 | 文件 | 说明 |
 |---|---|
-| `NBodyStudio-4.0.0-setup.exe`（74 MB，**推荐**） | NSIS 安装版，v4 大版本（音效/教程/登录/完整演化） |
+| `NBodyStudio-4.1.0-setup.exe`（**推荐**） | NSIS 安装版，含第五期三定律实验室 + 第六期体验增强（20 张模块卡） |
+| `NBodyStudio-4.0.0-setup.exe`（74 MB） | v4 大版本历史安装版（音效/教程/登录/完整演化） |
 | `NBodyStudio-3.3.0-setup.exe`（74 MB） | v3.3 历史安装版 |
 | `NBodyStudio-2.8.0-setup.exe`（73 MB） | 历史安装版，可选安装目录、创建桌面/开始菜单快捷方式 |
 | `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | 便携绿色版，解压即用、无需安装 |

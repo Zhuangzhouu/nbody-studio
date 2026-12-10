@@ -1,11 +1,23 @@
-# N-Body Studio v4.0.0
+# N-Body Studio v4.1.0
 
 浏览器内的 2D/3D N 体引力模拟器。**TypeScript + Vite + WebGL2 + Web Worker，零运行时依赖**。
 物理计算在 Worker 中完成，主线程只负责渲染与交互。
 
-> 当前版本 **v4.0.0**（2026-11-29）。本文件与 `package.json`、`README.md` 保持同步。
-> v4 是大版本：新增音效、新手教程、开发者登录、完整恒星演化谱系与假想星演化。
+> 当前版本 **v4.1.0**（2026-12-10）。本文件与 `package.json`、`README.md` 保持同步。
+> v4.1.0 是功能增量版：新增第五期三定律深空实验室与第六期体验增强，模块页 20 张卡。
 > Windows 安装包与源码版本一致，见下方下载表。
+
+## v4.1.0 更新亮点（2026-12-10）
+
+| 功能 | 说明 |
+|---|---|
+| **开普勒实验室** | 椭圆轨道动画、等面积扇形（等时扫等面积），实时显示 T=2π√(a³/μ) 与 a³/T²；半长轴/偏心率/流速可调 |
+| **拉格朗日点探索** | 复用 `core/lagrange.ts` 求五平衡点，RK4 积分测试粒子轨迹，Routh 判据标注 L4/L5 稳定性，质量比滑杆 + 真实系统预设 |
+| **引力透镜** | 点质量薄透镜，爱因斯坦环、光线偏折与双像；展示 θ_E∝√M、透镜方程 β=θ−θ_E²/θ 与微透镜 |
+| **体验增强** | 按钮点击波纹、HUD 数值变化箭头/高亮、暂停呼吸灯、动效速度与「减少动效」无障碍开关，设置本地持久化 |
+| **统一入口** | 三个新 lab + 体验增强接入模块页，16 → 20 张卡；各功能 `FEATURES` 开关独立可回滚、惰性加载 |
+
+> v4.1.0 共 506 项自动化测试通过，TypeScript 零错误，浏览器验收全部通过。
 
 **在线版（GitHub Pages）**：`https://zhuangzhouu.github.io/nbody-studio/`，
 由 `.github/workflows/pages.yml` 在每次推送 `main` 后自动构建部署。
@@ -30,7 +42,8 @@
 
 | 文件 | 位置 | 说明 |
 |---|---|---|
-| `NBodyStudio-4.0.0-setup.exe`（74 MB，**推荐**） | Releases / `dist-packages/` | Windows NSIS 安装版，v4 大版本（音效/教程/登录/完整演化） |
+| `NBodyStudio-4.1.0-setup.exe`（**推荐**） | Releases / `dist-packages/` | Windows NSIS 安装版，含三定律实验室 + 体验增强（20 张卡） |
+| `NBodyStudio-4.0.0-setup.exe`（74 MB） | Releases / `dist-packages/` | v4.0.0 历史安装版（音效/教程/登录/完整演化） |
 | `nbody-studio-v4-promo.mp4`（12.5 MB，**发群首选**） | `showcase/` / Releases | 77 秒 H.264 **含音轨**，含使用方法与音效演示 |
 | `NBodyStudio-3.3.0-setup.exe`（74 MB） | `dist-packages/` | v3.3 历史安装版 |
 | `NBodyStudio-2.8.0-setup.exe`（73 MB） | Releases / `dist-packages/` | 历史安装版，可选安装目录、创建桌面与开始菜单快捷方式 |

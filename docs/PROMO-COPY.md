@@ -1,4 +1,4 @@
-# N-Body Studio v4.0.0 中文推广文案
+# N-Body Studio v4.1.0 中文推广文案
 
 > 使用说明：以下文案均按项目事实撰写，代码块内的文字可直接复制。发布前请先核对「关键口径表」，尤其是规模数字的表述。
 
@@ -11,7 +11,7 @@
 | 在线版 | 开发者登录、多人协作入口禁用；模拟/演化/预设/教程/音效/宣传片可用 | "在线版全功能" |
 | 多人 | 默认各自独立、不共享状态；实时协作需本地 WebSocket 服务（`npm run collab`） | "在线多人协作" |
 | 录制 | 浏览器原生 H.264 MP4，不转码 | "服务端转码" |
-| 许可与热度 | MIT，v4.0.0，当前 0 star | — |
+| 许可与热度 | MIT，v4.1.0，当前 0 star | — |
 
 ---
 
@@ -61,7 +61,7 @@ N-Body Studio v4（MIT 开源）：
 ### 2.2 简介正文（可直接复制）
 
 ```
-N-Body Studio v4.0.0 宣传片（77 秒，含使用方法与音效）。浏览器内 2D/3D N 体引力模拟器，TypeScript + Vite + WebGL2 + Web Worker，零运行时依赖，MIT 许可。
+N-Body Studio v4.1.0 宣传片（77 秒，含使用方法与音效）。浏览器内 2D/3D N 体引力模拟器，TypeScript + Vite + WebGL2 + Web Worker，零运行时依赖，MIT 许可。
 
 【分镜时间戳】
 0:00-0:06.5 片头
@@ -123,7 +123,7 @@ N-Body Studio v4.0.0 宣传片（77 秒，含使用方法与音效）。浏览�
 | 五、恒星演化建模 | 介绍按质量分岔的谱系：低质量 8 段、8-20 M☉ 的蓝回圈与 II 型超新星、≥20 M☉ 的 WR/黑洞路径。说明 OBAFGKM 色带按 SPECTRAL_TABLE 真源着色、HR 图轨迹、金属丰度 Z 滑块（0.0001-0.05，默认 0.014）已接入物理层。6 颗假想星按自身相位着色，以代理质量进入 auto 状态机。 |
 | 六、多人协作：能做什么、不能做什么 | 如实说明：默认架构是多人各自独立访问、不共享状态（无后端、无 API）。实时协作需本地 WebSocket 服务（npm run collab，127.0.0.1:3001），在线版因 Mixed Content 禁用该入口；开发者登录同理（需 npm run auth，127.0.0.1:3101）。 |
 | 七、踩坑记录 | 举例：旧版步长 0.5 跳过 F 型整个区间、M 型无法选中，改用显式通道与步长 0.01。Mixed Content 导致在线版禁用本地服务入口。PM 对少数点质量的伪力、3D BH 代价高（auto 超 6000 体转 PM）、gzip 依赖 CompressionStream。 |
-| 八、开源信息与上手 | 仓库 https://github.com/Zhuangzhouu/nbody-studio，MIT，v4.0.0，506 项单元测试。提供在线演示与宣传片链接、Windows/Linux 安装包与 Android/iOS/鸿蒙工程说明。当前 0 star，欢迎 star / issue / PR。 |
+| 八、开源信息与上手 | 仓库 https://github.com/Zhuangzhouu/nbody-studio，MIT，v4.1.0，506 项单元测试。提供在线演示与宣传片链接、Windows/Linux 安装包与 Android/iOS/鸿蒙工程说明。当前 0 star，欢迎 star / issue / PR。 |
 
 ### 3.3 技术亮点详解段落草稿（3 段，可直接展开）
 

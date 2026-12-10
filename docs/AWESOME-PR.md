@@ -1,4 +1,4 @@
-# Awesome-list PR kit — N-Body Studio v4.0.0
+# Awesome-list PR kit — N-Body Studio v4.1.0
 
 > Anchors below were checked against each repository's README on the default branch. Re-check them immediately before submitting: awesome lists change often.
 
@@ -134,7 +134,7 @@
 - [ ] 无重复条目：在四个仓库内搜索 `nbody-studio`、`N-Body Studio`、`Zhuangzhouu`，确认尚未被收录；若已存在，改为补充信息或直接放弃。
 - [ ] 链接可访问：确认 https://github.com/Zhuangzhouu/nbody-studio 为公开仓库且可正常打开；按需确认 demo（`/nbody-studio/`）与 promo（`/showcase/canvas.html`）链接可用。
 - [ ] 锚点仍有效：重新打开各仓库默认分支的 README，逐字核对上文引用的相邻条目与章节标题；若条目已被移动或改名，按当前内容调整插入位置。
-- [ ] 描述与事实一致：条目只写 v4.0.0、MIT、TypeScript + WebGL2 + Web Worker、零运行时依赖、四种引擎；**不要**写成"精确计算 21 亿体"，该规模是采样近似渲染，且受 512MB 内存硬闸约束。
+- [ ] 描述与事实一致：条目只写 v4.1.0、MIT、TypeScript + WebGL2 + Web Worker、零运行时依赖、四种引擎；**不要**写成"精确计算 21 亿体"，该规模是采样近似渲染，且受 512MB 内存硬闸约束。
 - [ ] awesome-webgl：确认 `### Tutorials` 仍存在；若维护者认为应放到新增的 Demos/Applications 子章节，需同步更新 `### WebGL 2 sub-categories` 目录，并严格沿用 `* [Name](url) - description.` 格式。
 - [ ] Housz/awesome-simulation：确认中文条目沿用纯文本 + 全角冒号风格，且插入位置在 `**开源引擎/代码库：**` 块内。
 - [ ] pmocz/awesome-astrophysical-simulation-codes：确认表格列数（5 列）与 `![](url)` 写法一致；准备好维护者要求补齐 `Numerical Method` / `Physics` / `High-Performance Features` 矩阵行时的答复。
