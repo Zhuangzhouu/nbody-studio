@@ -55,8 +55,6 @@ import { WelcomeOverlay, type WelcomeMode } from './welcome';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
 import { ModuleLauncher, LAUNCH_MODULES, savedModule, type LaunchModule } from './module-launcher';
-// star-route：二创功能开关与惰性加载（关闭时零残留）
-import { STAR_ROUTE_ENABLED } from '../features/star-route/feature-flag';
 const LAUNCH_MODULE_BY_ID = new Map(LAUNCH_MODULES.map((m) => [m.id, m]));
 import { BodyLabels } from './body-labels';
 
@@ -109,7 +107,6 @@ class App {
   private welcome!: WelcomeOverlay;
   private welcomeMode: WelcomeMode = 'guest';
   private moduleLauncher!: ModuleLauncher;
-  private starRoutePanel: import('../features/star-route/panel').StarRoutePanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -1062,21 +1059,6 @@ class App {
 
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
-  /** star-route：惰性创建二创面板并定位到署名横幅。 */
-  private async openStarRoute(): Promise<void> {
-    try {
-      if (!this.starRoutePanel) {
-        const { StarRoutePanel } = await import('../features/star-route/panel');
-        // 挂在面板滚动容器顶部，保持与主面板一致的滚动体验
-        this.starRoutePanel = new StarRoutePanel(this.panelBody);
-      }
-      this.starRoutePanel.focus();
-      this.notify('已进入：星途导航（二创衍生 · 原作者 空格行进中）');
-    } catch {
-      this.notify('星途导航加载失败');
-    }
-  }
-
   /** 模块页选中后：进入主界面并定位到对应模块。 */
   private enterModule(module: LaunchModule): void {
     this.applyModule(module);
@@ -1087,12 +1069,6 @@ class App {
   private applyModule(module: LaunchModule): void {
     if (module.action === 'presentation') {
       togglePresentation();
-      return;
-    }
-    // star-route：二创功能（可回滚，惰性创建）
-    if (module.action === 'star-route') {
-      if (!STAR_ROUTE_ENABLED) return;
-      void this.openStarRoute();
       return;
     }
     if (module.section) {
