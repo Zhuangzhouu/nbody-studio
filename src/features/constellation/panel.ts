@@ -6,6 +6,15 @@
 import { el } from '../../ui/widgets';
 import { CONSTELLATIONS, starColor, type Constellation } from './data';
 
+const BEST_KEY = 'nbody.constellation.best';
+
+function loadBest(): number {
+  try {
+    const n = Number(localStorage.getItem(BEST_KEY));
+    return Number.isFinite(n) ? n : 0;
+  } catch { return 0; }
+}
+
 type Edge = [number, number];
 
 function edgeKey(a: number, b: number): string {
@@ -148,7 +157,12 @@ export class ConstellationPanel {
     if (done === total) {
       const sec = (performance.now() - this.startTime) / 1000;
       const score = Math.max(0, Math.round(1000 - sec * 10 - this.hints * 80));
-      this.statusEl.textContent = `✅ 完成！得分 ${score}（用时 ${sec.toFixed(1)}s · 提示 ${this.hints} 次）`;
+      const prevBest = loadBest();
+      if (score > prevBest) {
+        try { localStorage.setItem(BEST_KEY, String(score)); } catch { /* 忽略 */ }
+      }
+      const best = Math.max(prevBest, score);
+      this.statusEl.textContent = `✅ 完成！得分 ${score}（用时 ${sec.toFixed(1)}s · 提示 ${this.hints} 次）· 最高 ${best}`;
       this.statusEl.dataset.status = 'win';
       this.knowEl.textContent = `📖 ${this.constellation.name}：${this.constellation.knowledge}`;
       if (this.timer !== null) { window.clearInterval(this.timer); this.timer = null; }

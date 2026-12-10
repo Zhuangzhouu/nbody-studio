@@ -120,6 +120,10 @@ class App {
   private lunarLanderPanel: import('../features/lunar-lander/panel').LunarLanderPanel | null = null;
   private meteorDefensePanel: import('../features/meteor-defense/panel').MeteorDefensePanel | null = null;
   private stellarQuizPanel: import('../features/stellar-quiz/panel').StellarQuizPanel | null = null;
+  private warpRunnerPanel: import('../features/warp-runner/panel').WarpRunnerPanel | null = null;
+  private dockingPanel: import('../features/docking/panel').DockingPanel | null = null;
+  private rogueVoyagePanel: import('../features/rogue-voyage/panel').RogueVoyagePanel | null = null;
+  private gameHubPanel: import('../features/game-hub/panel').GameHubPanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -1080,7 +1084,7 @@ class App {
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
   /** 原创趣味功能：惰性加载并定位面板。 */
-  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing' | 'ux-polish' | 'lunar-lander' | 'meteor-defense' | 'stellar-quiz'): Promise<void> {
+  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing' | 'ux-polish' | 'lunar-lander' | 'meteor-defense' | 'stellar-quiz' | 'game-hub' | 'warp-runner' | 'docking' | 'rogue-voyage'): Promise<void> {
     try {
       if (kind === 'slingshot') {
         if (!FEATURES.slingshot) return;
@@ -1162,7 +1166,7 @@ class App {
         }
         this.meteorDefensePanel.focus();
         this.notify('已进入：陨石拦截');
-      } else {
+      } else if (kind === 'stellar-quiz') {
         if (!FEATURES.stellarQuiz) return;
         if (!this.stellarQuizPanel) {
           const { StellarQuizPanel } = await import('../features/stellar-quiz/panel');
@@ -1170,6 +1174,40 @@ class App {
         }
         this.stellarQuizPanel.focus();
         this.notify('已进入：恒星光谱速配');
+      } else if (kind === 'game-hub') {
+        if (!FEATURES.gameHub) return;
+        if (!this.gameHubPanel) {
+          const { GameHubPanel } = await import('../features/game-hub/panel');
+          this.gameHubPanel = new GameHubPanel(this.panelBody);
+        }
+        // 每次进入都刷新成绩墙，确保看到刚打出的新纪录
+        this.gameHubPanel.refresh();
+        this.gameHubPanel.focus();
+        this.notify('已进入：星际游戏厅');
+      } else if (kind === 'warp-runner') {
+        if (!FEATURES.warpRunner) return;
+        if (!this.warpRunnerPanel) {
+          const { WarpRunnerPanel } = await import('../features/warp-runner/panel');
+          this.warpRunnerPanel = new WarpRunnerPanel(this.panelBody);
+        }
+        this.warpRunnerPanel.focus();
+        this.notify('已进入：曲速穿行');
+      } else if (kind === 'docking') {
+        if (!FEATURES.docking) return;
+        if (!this.dockingPanel) {
+          const { DockingPanel } = await import('../features/docking/panel');
+          this.dockingPanel = new DockingPanel(this.panelBody);
+        }
+        this.dockingPanel.focus();
+        this.notify('已进入：轨道对接');
+      } else {
+        if (!FEATURES.rogueVoyage) return;
+        if (!this.rogueVoyagePanel) {
+          const { RogueVoyagePanel } = await import('../features/rogue-voyage/panel');
+          this.rogueVoyagePanel = new RogueVoyagePanel(this.panelBody);
+        }
+        this.rogueVoyagePanel.focus();
+        this.notify('已进入：深空远征');
       }
     } catch {
       this.notify(`${kind} 加载失败`);
@@ -1193,7 +1231,9 @@ class App {
       || module.action === 'constellation' || module.action === 'blackhole'
       || module.action === 'kepler' || module.action === 'lagrange' || module.action === 'lensing'
       || module.action === 'ux-polish' || module.action === 'lunar-lander'
-      || module.action === 'meteor-defense' || module.action === 'stellar-quiz') {
+      || module.action === 'meteor-defense' || module.action === 'stellar-quiz'
+      || module.action === 'game-hub' || module.action === 'warp-runner'
+      || module.action === 'docking' || module.action === 'rogue-voyage') {
       void this.openFeature(module.action);
       return;
     }

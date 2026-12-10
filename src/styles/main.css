@@ -1925,3 +1925,82 @@ body.reduce-motion .hud-v.ux-flash-down{animation:none!important}
 .sq-feedback[data-result=ok]{color:#5eead4}
 .sq-feedback[data-result=bad]{color:#f87171}
 @media(max-width:720px){.sq-choices{grid-template-columns:repeat(4,1fr)}}
+
+/* ===== 期 8：曲速穿行 wr- ===== */
+.wr-head,.dk-head,.rv-head,.gh-head{font-size:14px;font-weight:700;margin:10px 0 8px;color:#e2e8f0}
+.wr-canvas,.dk-canvas{display:block;border:1px solid var(--line);border-radius:10px;background:#050912;touch-action:none}
+.wr-hud,.dk-hud,.rv-hud{font-size:12px;color:var(--text-dim,#94a3b8);margin:8px 0 4px;line-height:1.6}
+.wr-status,.dk-status{min-height:20px;font-size:12px;font-weight:600;margin:4px 0}
+.wr-status[data-status=hurt],.dk-status[data-status=bad]{color:#f87171}
+.wr-status[data-status=combo],.dk-status[data-status=ok]{color:#5eead4}
+.wr-status[data-status=gameover]{color:#fbbf24}
+.wr-best,.rv-best{font-size:11px;color:var(--text-faint,#64748b);margin-top:4px}
+.wr-actions,.dk-actions,.rv-actions{margin:8px 0}
+
+/* ===== 期 8：轨道对接 dk- ===== */
+.dk-levels{margin:8px 0}
+.dk-level{font-size:11px;padding:5px 9px}
+.dk-level.is-active{border-color:#5eead4;color:#5eead4;box-shadow:0 0 0 1px rgba(94,234,212,.35)}
+.dk-hud[data-ready=1]{color:#4ade80;font-weight:700}
+.dk-hint{font-size:11px;color:var(--text-faint,#64748b);margin:4px 0 8px}
+
+/* ===== 期 8：深空远征 rv- ===== */
+.rv-hud{font-size:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(94,234,212,.05)}
+.rv-hud[data-status=lost]{border-color:#f87171}
+.rv-hud[data-status=won]{border-color:#4ade80}
+.rv-map{display:flex;gap:10px;margin:12px 0;overflow-x:auto}
+.rv-layer{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:64px}
+.rv-layer-label{font-size:10px;color:var(--text-faint,#64748b)}
+.rv-dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);color:transparent;line-height:12px;text-align:center;font-size:10px}
+.rv-dot.is-reached{background:rgba(94,234,212,.25);border-color:#5eead4}
+.rv-dot.is-visited{background:#5eead4;border-color:#5eead4}
+.rv-dot.is-current{box-shadow:0 0 0 3px rgba(251,191,36,.28);border-color:#fbbf24}
+.rv-stage{min-height:150px;border:1px solid var(--line);border-radius:10px;padding:12px;background:rgba(255,255,255,.015)}
+.rv-stage-title{font-size:13px;font-weight:700;margin-bottom:10px;color:#e2e8f0}
+.rv-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rv-node{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:1px solid var(--line);border-left:3px solid hsl(calc(var(--danger,1) * 40) 80% 55%);border-radius:9px;background:var(--panel-solid);color:inherit;cursor:pointer;transition:transform .1s,background .12s;text-align:left}
+.rv-node:hover{transform:translateY(-2px);background:rgba(255,255,255,.07)}
+.rv-node-icon{font-size:22px}
+.rv-node-label{font-size:13px;font-weight:700}
+.rv-node-danger{font-size:10px;color:#fbbf24}
+.rv-choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rv-choice{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel-solid);color:inherit;cursor:pointer;text-align:left}
+.rv-choice:hover{border-color:#5eead4;background:rgba(94,234,212,.08)}
+.rv-choice-text{font-size:13px;font-weight:600}
+.rv-choice-hint{font-size:11px;color:var(--text-faint,#64748b)}
+.rv-enemy-bar{height:10px;border-radius:5px;background:rgba(248,113,113,.15);overflow:hidden;margin:8px 0}
+.rv-enemy-bar::after{content:'';display:block;height:100%;width:var(--pct,100%);background:linear-gradient(90deg,#f87171,#fbbf24)}
+.rv-log{white-space:pre-line;font-size:11px;line-height:1.7;color:var(--text-faint,#64748b);margin-top:10px;max-height:140px;overflow:auto}
+.rv-result-title{font-size:20px;font-weight:800;color:#fbbf24;margin-bottom:6px}
+.rv-result-title.rv-fail{color:#f87171}
+.rv-result-score{font-size:16px;font-weight:700;margin-bottom:4px}
+.rv-result-sub{font-size:11px;color:var(--text-faint,#64748b)}
+
+/* ===== 期 8：游戏厅 gh- ===== */
+.gh-sub{font-size:11px;color:var(--text-faint,#64748b);margin-bottom:12px}
+.gh-rank{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid rgba(251,191,36,.35);border-radius:12px;background:linear-gradient(120deg,rgba(251,191,36,.1),rgba(94,234,212,.05));margin-bottom:16px}
+.gh-rank-icon{font-size:34px;color:#fbbf24}
+.gh-rank-body{flex:1}
+.gh-rank-name{font-size:17px;font-weight:800;color:#fbbf24}
+.gh-rank-score{font-size:12px;color:var(--text-dim,#94a3b8);margin:2px 0 6px}
+.gh-rank-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.gh-rank-bar::after{content:'';display:block;height:100%;width:var(--pct,0%);background:linear-gradient(90deg,#fbbf24,#5eead4);transition:width .3s}
+.gh-rank-next{font-size:10px;color:var(--text-faint,#64748b);margin-top:4px}
+.gh-section-title{font-size:13px;font-weight:700;margin:16px 0 8px}
+.gh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.gh-game{display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto;gap:0 8px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel-solid)}
+.gh-game-icon{grid-row:1/3;font-size:22px;align-self:center}
+.gh-game-name{font-size:12px;font-weight:700}
+.gh-game-score{font-size:11px;color:var(--text-faint,#64748b)}
+.gh-game-score.is-set{color:#5eead4;font-weight:700}
+.gh-achievements{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.gh-ach{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:9px;opacity:.55}
+.gh-ach.is-unlocked{opacity:1;border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.06)}
+.gh-ach-icon{font-size:24px}
+.gh-ach-name{font-size:12px;font-weight:700}
+.gh-ach-desc{font-size:10px;color:var(--text-faint,#64748b);margin-top:2px}
+.gh-daily{margin-top:16px;padding:12px;border:1px dashed rgba(94,234,212,.4);border-radius:9px}
+.gh-daily-title{font-size:13px;font-weight:700;color:#5eead4}
+.gh-daily-seed{font-size:12px;margin:4px 0}
+.gh-daily-hint{font-size:10px;color:var(--text-faint,#64748b)}
+@media(max-width:720px){.rv-nodes,.gh-grid,.gh-achievements{grid-template-columns:1fr 1fr}}

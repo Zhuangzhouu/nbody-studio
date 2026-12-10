@@ -78,6 +78,19 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   ...(FEATURES.stellarQuiz
     ? [{ id: 'stellar-quiz', icon: '🌈', name: '光谱速配', desc: '60 秒 OBAFGKM 连击挑战', action: 'stellar-quiz', color: '#c084fc' } as const]
     : []),
+  // 期 8：更好玩（爽快反馈/技巧深度/随机重玩/长期目标）
+  ...(FEATURES.gameHub
+    ? [{ id: 'game-hub', icon: '🏆', name: '星际游戏厅', desc: '成绩墙 · 勋章 · 段位 · 每日挑战', action: 'game-hub', color: '#facc15' } as const]
+    : []),
+  ...(FEATURES.warpRunner
+    ? [{ id: 'warp-runner', icon: '🛩️', name: '曲速穿行', desc: '躲避小行星，连击收集晶体', action: 'warp-runner', color: '#38bdf8' } as const]
+    : []),
+  ...(FEATURES.docking
+    ? [{ id: 'docking', icon: '🛰️', name: '轨道对接', desc: '推力/姿态控制，五星级对接', action: 'docking', color: '#5eead4' } as const]
+    : []),
+  ...(FEATURES.rogueVoyage
+    ? [{ id: 'rogue-voyage', icon: '🛸', name: '深空远征', desc: 'Roguelike 星图与资源管理', action: 'rogue-voyage', color: '#c084fc' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {

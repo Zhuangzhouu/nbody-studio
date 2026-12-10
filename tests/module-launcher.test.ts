@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { LAUNCH_MODULES, savedModule } from '../src/ui/module-launcher';
 
 describe('启动模块选择页', () => {
-  it('提供 23 个模块且覆盖核心功能', () => {
-    expect(LAUNCH_MODULES).toHaveLength(23);
-    for (const id of ['preset', 'timeline', 'special', 'analysis', 'physics', 'view', 'init', 'config', 'collab', 'simulate', 'presentation', 'fewbody', 'slingshot', 'scale-ruler', 'constellation', 'blackhole', 'kepler', 'lagrange', 'lensing', 'ux-polish', 'lunar-lander', 'meteor-defense', 'stellar-quiz']) {
+  it('提供 27 个模块且覆盖核心功能', () => {
+    expect(LAUNCH_MODULES).toHaveLength(27);
+    for (const id of ['preset', 'timeline', 'special', 'analysis', 'physics', 'view', 'init', 'config', 'collab', 'simulate', 'presentation', 'fewbody', 'slingshot', 'scale-ruler', 'constellation', 'blackhole', 'kepler', 'lagrange', 'lensing', 'ux-polish', 'lunar-lander', 'meteor-defense', 'stellar-quiz', 'game-hub', 'warp-runner', 'docking', 'rogue-voyage']) {
       expect(LAUNCH_MODULES.some((m) => m.id === id)).toBe(true);
     }
   });

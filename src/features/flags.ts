@@ -30,6 +30,14 @@ export const FEATURES = {
   meteorDefense: true,
   /** 期 7：恒星光谱速配 */
   stellarQuiz: true,
+  /** 期 8：曲速穿行 */
+  warpRunner: true,
+  /** 期 8：轨道对接 */
+  docking: true,
+  /** 期 8：深空远征 Roguelike */
+  rogueVoyage: true,
+  /** 期 8：游戏厅成就系统 */
+  gameHub: true,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;
