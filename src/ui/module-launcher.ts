@@ -64,6 +64,10 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   ...(FEATURES.lensing
     ? [{ id: 'lensing', icon: '◎', name: '引力透镜', desc: '光线弯曲与爱因斯坦环', action: 'lensing', color: '#f9a8d4' } as const]
     : []),
+  // 期 6：体验增强（原创，对应增强用户体验提示词）
+  ...(FEATURES.uxPolish
+    ? [{ id: 'ux-polish', icon: '✦', name: '体验增强', desc: '波纹 · 变化箭头 · 呼吸灯 · 动效', action: 'ux-polish', color: '#fbbf24' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {

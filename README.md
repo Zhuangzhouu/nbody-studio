@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.0.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.0.0)
-[![Tests](https://img.shields.io/badge/tests-500%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-506%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -178,7 +178,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 500 项单元测试（66 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 506 项单元测试（67 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -602,7 +602,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  500 项测试（66 个文件）
+tests/                  506 项测试（67 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -610,7 +610,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **500 项单元测试全部通过**（66 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **506 项单元测试全部通过**（67 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
@@ -754,9 +754,9 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 `src/features/flags.ts` 的 `FEATURES.scaleRuler` / `FEATURES.slingshot` 单独开关，
 关闭后模块卡与面板完全消失，不碰物理内核、渲染器或存档。
 
-### 原创趣味功能（期 3 星座连线 + 期 4 黑洞吞噬 + 期 5 三定律）
+### 原创趣味功能（期 3 星座连线 + 期 4 黑洞吞噬 + 期 5 三定律 + 期 6 体验增强）
 
-按 `docs/FUN-GAMES-PLAN.md` 五期规划全部落地，均为原创、匹配深空物理风格：
+按 `docs/FUN-GAMES-PLAN.md` 六期规划全部落地，均为原创、匹配深空物理风格：
 
 - **✧ 星座连线**：6 星座（猎户/大熊/天鹅/仙后/天蝎/南十字），点击两星连线，
   提示、计时评分、完成后显示科普知识卡；光谱色复用 SPECTRAL_TABLE 口径。
@@ -768,6 +768,8 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
   质量比滑杆 + 真实系统预设；Routh 判据标注 L4/L5 稳定性，L1/L2 逃逸演示。
 - **◎ 引力透镜**：点质量薄透镜，爱因斯坦环、光线偏折与双像；
   质量/源距离滑杆，展示 θ_E∝√M、透镜方程 β=θ−θ_E²/θ 与微透镜。
+- **✦ 体验增强**：对应「增强用户体验」提示词——按钮点击波纹、HUD 数值增减 ▲▼ 箭头与高亮、
+  暂停呼吸灯、动效速度调节与「减少动效」无障碍开关；纯 CSS/DOM 层，设置持久化。
 
-七个功能统一由 `src/features/flags.ts` 的 `FEATURES` 开关控制，
-全部惰性加载、独立可回滚；模块页现为 19 张卡。
+八个功能统一由 `src/features/flags.ts` 的 `FEATURES` 开关控制，
+全部惰性加载、独立可回滚；模块页现为 20 张卡。

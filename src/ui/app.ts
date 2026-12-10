@@ -116,6 +116,7 @@ class App {
   private keplerPanel: import('../features/kepler/panel').KeplerLabPanel | null = null;
   private lagrangePanel: import('../features/lagrange/panel').LagrangePanel | null = null;
   private lensingPanel: import('../features/lensing/panel').LensingPanel | null = null;
+  private uxPolishPanel: import('../features/ux-polish/panel').UxPolishPanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -406,6 +407,13 @@ class App {
       this.startTutorialAfterEntry();
     } else {
       this.moduleLauncher.show();
+    }
+
+    // 期 6：体验增强——启动时恢复上次的动效/反馈设置（惰性，不建面板）
+    if (FEATURES.uxPolish) {
+      void import('../features/ux-polish/state').then(({ loadState, applyState }) => {
+        applyState(loadState());
+      }).catch(() => { /* 设置未加载不影响主界面 */ });
     }
 
     // 新手教程：由模块页回调启动，避免弹窗叠加
@@ -1069,7 +1077,7 @@ class App {
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
   /** 原创趣味功能：惰性加载并定位面板。 */
-  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing'): Promise<void> {
+  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing' | 'ux-polish'): Promise<void> {
     try {
       if (kind === 'slingshot') {
         if (!FEATURES.slingshot) return;
@@ -1119,7 +1127,7 @@ class App {
         }
         this.lagrangePanel.focus();
         this.notify('已进入：拉格朗日点探索');
-      } else {
+      } else if (kind === 'lensing') {
         if (!FEATURES.lensing) return;
         if (!this.lensingPanel) {
           const { LensingPanel } = await import('../features/lensing/panel');
@@ -1127,6 +1135,14 @@ class App {
         }
         this.lensingPanel.focus();
         this.notify('已进入：引力透镜');
+      } else {
+        if (!FEATURES.uxPolish) return;
+        if (!this.uxPolishPanel) {
+          const { UxPolishPanel } = await import('../features/ux-polish/panel');
+          this.uxPolishPanel = new UxPolishPanel(this.panelBody);
+        }
+        this.uxPolishPanel.focus();
+        this.notify('已进入：体验增强');
       }
     } catch {
       this.notify(`${kind} 加载失败`);
@@ -1148,7 +1164,8 @@ class App {
     // 原创趣味功能（可单独回滚，惰性加载）
     if (module.action === 'slingshot' || module.action === 'scale-ruler'
       || module.action === 'constellation' || module.action === 'blackhole'
-      || module.action === 'kepler' || module.action === 'lagrange' || module.action === 'lensing') {
+      || module.action === 'kepler' || module.action === 'lagrange' || module.action === 'lensing'
+      || module.action === 'ux-polish') {
       void this.openFeature(module.action);
       return;
     }

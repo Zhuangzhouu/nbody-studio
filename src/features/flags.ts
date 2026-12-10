@@ -22,6 +22,8 @@ export const FEATURES = {
   lagrange: true,
   /** 期 5：引力透镜 */
   lensing: true,
+  /** 期 6：体验增强（按钮波纹/HUD 箭头/呼吸灯/动效开关） */
+  uxPolish: true,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;

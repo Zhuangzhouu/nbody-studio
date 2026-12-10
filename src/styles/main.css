@@ -1858,3 +1858,38 @@ body.presentation-mode .topbar-meta { display: none !important; }
 #lg-chips .chip.active{color:#4ade80;border-color:#4ade80;background:rgba(74,222,128,.12)}
 #lg-presets .chip{cursor:pointer}
 #ln-presets .chip{cursor:pointer}
+
+/* ---------------- 第六期：体验增强（ux-polish） ---------------- */
+:root{--ux-motion-scale:1}
+/* 按钮点击波纹（AI8） */
+.ux-ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:5;transform:scale(0);opacity:.55;background:radial-gradient(circle,rgba(251,191,36,.55),rgba(251,191,36,0) 70%);animation:ux-ripple .55s ease-out forwards}
+@keyframes ux-ripple{to{transform:scale(1);opacity:0}}
+/* HUD 变化箭头与高亮（AK9/AK10） */
+.ux-arrow{font-size:9px;margin-left:4px;font-weight:700;animation:ux-arrow calc(.9s * var(--ux-motion-scale)) ease-out forwards}
+.ux-arrow.ux-up{color:#f87171}
+.ux-arrow.ux-down{color:#4ade80}
+@keyframes ux-arrow{0%{opacity:0;transform:translateY(3px)}25%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
+.hud-v.ux-flash-up{animation:ux-flash-up calc(.9s * var(--ux-motion-scale)) ease-out}
+.hud-v.ux-flash-down{animation:ux-flash-down calc(.9s * var(--ux-motion-scale)) ease-out}
+@keyframes ux-flash-up{0%{color:#f87171;text-shadow:0 0 8px rgba(248,113,113,.7)}100%{color:inherit;text-shadow:none}}
+@keyframes ux-flash-down{0%{color:#4ade80;text-shadow:0 0 8px rgba(74,222,128,.7)}100%{color:inherit;text-shadow:none}}
+/* 暂停呼吸灯（AL32） */
+#btn-play.ux-paused{animation:ux-breathe calc(1.6s * var(--ux-motion-scale)) ease-in-out infinite}
+@keyframes ux-breathe{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 10px 2px rgba(251,191,36,.35)}}
+/* 减少动效（AL59）：关闭装饰动画，保留功能 */
+body.reduce-motion .ux-ripple,body.reduce-motion .ux-arrow,
+body.reduce-motion #btn-play.ux-paused,body.reduce-motion .hud-v.ux-flash-up,
+body.reduce-motion .hud-v.ux-flash-down{animation:none!important}
+/* 面板 */
+.uxp-panel{display:flex;flex-direction:column;gap:9px;padding:10px 0}
+.uxp-hint{font-size:10px;line-height:1.6;color:var(--text-faint)}
+.uxp-list{display:flex;flex-direction:column;gap:5px}
+.uxp-row,.uxp-speed{display:flex;align-items:center;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.02);cursor:pointer}
+.uxp-row input[type=checkbox]{accent-color:#fbbf24;cursor:pointer}
+.uxp-row-text{display:flex;flex-direction:column;gap:1px;flex:1}
+.uxp-row-label{font-size:11px;color:var(--text-primary);font-weight:600}
+.uxp-row-hint{font-size:9.5px;color:var(--text-faint)}
+.uxp-speed input[type=range]{flex:0 0 130px;accent-color:#fbbf24;cursor:pointer}
+.uxp-speed .uxp-row-label:last-child{min-width:44px;text-align:right;color:#fbbf24;font-variant-numeric:tabular-nums}
+.uxp-demo{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;border:1px dashed var(--line);border-radius:9px;background:rgba(251,191,36,.03)}
+.uxp-demo .hud-item{gap:5px}
