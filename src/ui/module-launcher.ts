@@ -6,6 +6,8 @@
  */
 
 import { el } from './widgets';
+// star-route：二创功能开关，关闭时模块卡完全不出现
+import { STAR_ROUTE_ENABLED } from '../features/star-route/feature-flag';
 
 const KEY = 'nbody.module.selected';
 
@@ -34,6 +36,10 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   { id: 'collab', icon: '◎', name: '多人协作', desc: '房间、角色与实时同步', section: 'sec-分析诊断与性能', action: 'collab', color: '#67e8f9' },
   { id: 'simulate', icon: '▶', name: '自由模拟', desc: '直接进入主界面，不展开面板', color: '#e2e8f0' },
   { id: 'presentation', icon: '▣', name: '演示模式', desc: '隐藏编辑控件，只留画布', action: 'presentation', color: '#94a3b8' },
+  // star-route：二创功能（可回滚）
+  ...(STAR_ROUTE_ENABLED
+    ? [{ id: 'star-route', icon: '✧', name: '星途导航', desc: '星际航线规划 · 二创衍生', action: 'star-route', color: '#fbbf24' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {

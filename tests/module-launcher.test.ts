@@ -4,8 +4,8 @@ import { LAUNCH_MODULES, savedModule } from '../src/ui/module-launcher';
 
 describe('启动模块选择页', () => {
   it('提供 12 个模块且覆盖核心功能', () => {
-    expect(LAUNCH_MODULES).toHaveLength(12);
-    for (const id of ['preset', 'timeline', 'special', 'analysis', 'physics', 'view', 'init', 'config', 'collab', 'simulate', 'presentation', 'fewbody']) {
+    expect(LAUNCH_MODULES).toHaveLength(13);
+    for (const id of ['preset', 'timeline', 'special', 'analysis', 'physics', 'view', 'init', 'config', 'collab', 'simulate', 'presentation', 'fewbody', 'star-route']) {
       expect(LAUNCH_MODULES.some((m) => m.id === id)).toBe(true);
     }
   });
