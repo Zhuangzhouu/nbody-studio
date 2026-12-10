@@ -111,6 +111,8 @@ class App {
   private moduleLauncher!: ModuleLauncher;
   private slingshotPanel: import('../features/slingshot/panel').SlingshotPanel | null = null;
   private scaleRulerPanel: import('../features/scale-ruler/panel').ScaleRulerPanel | null = null;
+  private constellationPanel: import('../features/constellation/panel').ConstellationPanel | null = null;
+  private blackholePanel: import('../features/blackhole/panel').BlackHolePanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -1064,7 +1066,7 @@ class App {
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
   /** 原创趣味功能：惰性加载并定位面板。 */
-  private async openFeature(kind: 'slingshot' | 'scale-ruler'): Promise<void> {
+  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole'): Promise<void> {
     try {
       if (kind === 'slingshot') {
         if (!FEATURES.slingshot) return;
@@ -1074,7 +1076,7 @@ class App {
         }
         this.slingshotPanel.focus();
         this.notify('已进入：引力弹弓挑战');
-      } else {
+      } else if (kind === 'scale-ruler') {
         if (!FEATURES.scaleRuler) return;
         if (!this.scaleRulerPanel) {
           const { ScaleRulerPanel } = await import('../features/scale-ruler/panel');
@@ -1082,6 +1084,22 @@ class App {
         }
         this.scaleRulerPanel.focus();
         this.notify('已进入：宇宙尺度尺');
+      } else if (kind === 'constellation') {
+        if (!FEATURES.constellation) return;
+        if (!this.constellationPanel) {
+          const { ConstellationPanel } = await import('../features/constellation/panel');
+          this.constellationPanel = new ConstellationPanel(this.panelBody);
+        }
+        this.constellationPanel.focus();
+        this.notify('已进入：星座连线');
+      } else {
+        if (!FEATURES.blackhole) return;
+        if (!this.blackholePanel) {
+          const { BlackHolePanel } = await import('../features/blackhole/panel');
+          this.blackholePanel = new BlackHolePanel(this.panelBody);
+        }
+        this.blackholePanel.focus();
+        this.notify('已进入：黑洞吞噬模拟');
       }
     } catch {
       this.notify(`${kind} 加载失败`);
@@ -1101,7 +1119,8 @@ class App {
       return;
     }
     // 原创趣味功能（可单独回滚，惰性加载）
-    if (module.action === 'slingshot' || module.action === 'scale-ruler') {
+    if (module.action === 'slingshot' || module.action === 'scale-ruler'
+      || module.action === 'constellation' || module.action === 'blackhole') {
       void this.openFeature(module.action);
       return;
     }

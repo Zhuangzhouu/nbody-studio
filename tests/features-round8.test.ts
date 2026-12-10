@@ -6,11 +6,11 @@ import { simulate } from '../src/features/slingshot/sim';
 import { ANCHORS, MIN_LOG, MAX_LOG } from '../src/features/scale-ruler/data';
 
 describe('原创趣味功能（期 2 + 期 1）', () => {
-  it('统一开关默认开启期1/期2，关闭期3/期4', () => {
+  it('统一开关默认开启全部四期', () => {
     expect(FEATURES.slingshot).toBe(true);
     expect(FEATURES.scaleRuler).toBe(true);
-    expect(FEATURES.constellation).toBe(false);
-    expect(FEATURES.blackhole).toBe(false);
+    expect(FEATURES.constellation).toBe(true);
+    expect(FEATURES.blackhole).toBe(true);
   });
 
   it('尺度尺覆盖普朗克长度到可观测宇宙', () => {

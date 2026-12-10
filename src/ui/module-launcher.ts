@@ -44,6 +44,14 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   ...(FEATURES.scaleRuler
     ? [{ id: 'scale-ruler', icon: '⊕', name: '宇宙尺度尺', desc: '从普朗克长度到可观测宇宙', action: 'scale-ruler', color: '#c084fc' } as const]
     : []),
+  // 期 3：星座连线游戏（原创）
+  ...(FEATURES.constellation
+    ? [{ id: 'constellation', icon: '✧', name: '星座连线', desc: '6 个星座 · 计时评分与知识卡', action: 'constellation', color: '#67e8f9' } as const]
+    : []),
+  // 期 4：黑洞吞噬模拟（原创）
+  ...(FEATURES.blackhole
+    ? [{ id: 'blackhole', icon: '●', name: '黑洞吞噬', desc: '潮汐撕裂与吸积盘模拟', action: 'blackhole', color: '#fbbf24' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {

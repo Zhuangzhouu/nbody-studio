@@ -1830,3 +1830,22 @@ body.presentation-mode .topbar-meta { display: none !important; }
 .sling-status[data-status=win]{background:rgba(94,234,212,.12);color:#5eead4}
 .sling-status[data-status=crash]{background:rgba(248,113,113,.12);color:#f87171}
 .sling-best{font-size:10px;color:#fbbf24}
+
+/* ---------------- 星座连线游戏（独立命名空间 cons-） ---------------- */
+.cons-panel{display:flex;flex-direction:column;gap:9px;padding:10px 0}
+.cons-head{font-size:13px;font-weight:700;color:var(--text-primary)}
+.cons-canvas{border:1px solid var(--line);border-radius:10px}
+.cons-status{padding:7px 9px;border-radius:7px;background:rgba(255,255,255,.03);font-size:11px}
+.cons-status[data-status=win]{background:rgba(94,234,212,.12);color:#5eead4}
+.cons-time{font-size:10px;color:#fbbf24}
+.cons-knowledge{font-size:10px;color:var(--text-faint);line-height:1.6;padding:7px;border-left:2px solid #7dd3fc;background:rgba(125,211,252,.05)}
+
+/* ---------------- 黑洞吞噬模拟（独立命名空间 bh-） ---------------- */
+.bh-panel{display:flex;flex-direction:column;gap:9px;padding:10px 0}
+.bh-head{font-size:13px;font-weight:700;color:var(--text-primary)}
+.bh-canvas{border:1px solid var(--line);border-radius:10px}
+.bh-controls{display:flex;flex-direction:column;gap:7px}
+.bh-label{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-faint)}
+.bh-label input[type=range]{flex:1;accent-color:#fbbf24;cursor:pointer}
+.bh-val{min-width:32px;text-align:right;color:#fbbf24;font-variant-numeric:tabular-nums}
+.bh-stat{font-size:10px;color:var(--text-faint)}

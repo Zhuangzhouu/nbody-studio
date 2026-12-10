@@ -12,10 +12,10 @@ export const FEATURES = {
   slingshot: true,
   /** 期 2：宇宙尺度尺 */
   scaleRuler: true,
-  /** 期 3：星座连线游戏（未实现） */
-  constellation: false,
-  /** 期 4：黑洞吞噬模拟（未实现） */
-  blackhole: false,
+  /** 期 3：星座连线游戏 */
+  constellation: true,
+  /** 期 4：黑洞吞噬模拟 */
+  blackhole: true,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;
