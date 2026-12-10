@@ -24,6 +24,12 @@ export const FEATURES = {
   lensing: true,
   /** 期 6：体验增强（按钮波纹/HUD 箭头/呼吸灯/动效开关） */
   uxPolish: true,
+  /** 期 7：月面着陆器 */
+  lunarLander: true,
+  /** 期 7：陨石拦截 */
+  meteorDefense: true,
+  /** 期 7：恒星光谱速配 */
+  stellarQuiz: true,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;

@@ -68,6 +68,16 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   ...(FEATURES.uxPolish
     ? [{ id: 'ux-polish', icon: '✦', name: '体验增强', desc: '波纹 · 变化箭头 · 呼吸灯 · 动效', action: 'ux-polish', color: '#fbbf24' } as const]
     : []),
+  // 期 7：原创小游戏（真正可玩，有关卡/计分/胜负）
+  ...(FEATURES.lunarLander
+    ? [{ id: 'lunar-lander', icon: '🚀', name: '月面着陆器', desc: '控制推力与倾角，软着陆得分', action: 'lunar-lander', color: '#38bdf8' } as const]
+    : []),
+  ...(FEATURES.meteorDefense
+    ? [{ id: 'meteor-defense', icon: '☄️', name: '陨石拦截', desc: '点击发射脉冲，守护行星', action: 'meteor-defense', color: '#fb923c' } as const]
+    : []),
+  ...(FEATURES.stellarQuiz
+    ? [{ id: 'stellar-quiz', icon: '🌈', name: '光谱速配', desc: '60 秒 OBAFGKM 连击挑战', action: 'stellar-quiz', color: '#c084fc' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {

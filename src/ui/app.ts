@@ -117,6 +117,9 @@ class App {
   private lagrangePanel: import('../features/lagrange/panel').LagrangePanel | null = null;
   private lensingPanel: import('../features/lensing/panel').LensingPanel | null = null;
   private uxPolishPanel: import('../features/ux-polish/panel').UxPolishPanel | null = null;
+  private lunarLanderPanel: import('../features/lunar-lander/panel').LunarLanderPanel | null = null;
+  private meteorDefensePanel: import('../features/meteor-defense/panel').MeteorDefensePanel | null = null;
+  private stellarQuizPanel: import('../features/stellar-quiz/panel').StellarQuizPanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -1077,7 +1080,7 @@ class App {
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
   /** 原创趣味功能：惰性加载并定位面板。 */
-  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing' | 'ux-polish'): Promise<void> {
+  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing' | 'ux-polish' | 'lunar-lander' | 'meteor-defense' | 'stellar-quiz'): Promise<void> {
     try {
       if (kind === 'slingshot') {
         if (!FEATURES.slingshot) return;
@@ -1135,7 +1138,7 @@ class App {
         }
         this.lensingPanel.focus();
         this.notify('已进入：引力透镜');
-      } else {
+      } else if (kind === 'ux-polish') {
         if (!FEATURES.uxPolish) return;
         if (!this.uxPolishPanel) {
           const { UxPolishPanel } = await import('../features/ux-polish/panel');
@@ -1143,6 +1146,30 @@ class App {
         }
         this.uxPolishPanel.focus();
         this.notify('已进入：体验增强');
+      } else if (kind === 'lunar-lander') {
+        if (!FEATURES.lunarLander) return;
+        if (!this.lunarLanderPanel) {
+          const { LunarLanderPanel } = await import('../features/lunar-lander/panel');
+          this.lunarLanderPanel = new LunarLanderPanel(this.panelBody);
+        }
+        this.lunarLanderPanel.focus();
+        this.notify('已进入：月面着陆器');
+      } else if (kind === 'meteor-defense') {
+        if (!FEATURES.meteorDefense) return;
+        if (!this.meteorDefensePanel) {
+          const { MeteorDefensePanel } = await import('../features/meteor-defense/panel');
+          this.meteorDefensePanel = new MeteorDefensePanel(this.panelBody);
+        }
+        this.meteorDefensePanel.focus();
+        this.notify('已进入：陨石拦截');
+      } else {
+        if (!FEATURES.stellarQuiz) return;
+        if (!this.stellarQuizPanel) {
+          const { StellarQuizPanel } = await import('../features/stellar-quiz/panel');
+          this.stellarQuizPanel = new StellarQuizPanel(this.panelBody);
+        }
+        this.stellarQuizPanel.focus();
+        this.notify('已进入：恒星光谱速配');
       }
     } catch {
       this.notify(`${kind} 加载失败`);
@@ -1165,7 +1192,8 @@ class App {
     if (module.action === 'slingshot' || module.action === 'scale-ruler'
       || module.action === 'constellation' || module.action === 'blackhole'
       || module.action === 'kepler' || module.action === 'lagrange' || module.action === 'lensing'
-      || module.action === 'ux-polish') {
+      || module.action === 'ux-polish' || module.action === 'lunar-lander'
+      || module.action === 'meteor-defense' || module.action === 'stellar-quiz') {
       void this.openFeature(module.action);
       return;
     }
