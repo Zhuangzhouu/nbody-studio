@@ -113,6 +113,9 @@ class App {
   private scaleRulerPanel: import('../features/scale-ruler/panel').ScaleRulerPanel | null = null;
   private constellationPanel: import('../features/constellation/panel').ConstellationPanel | null = null;
   private blackholePanel: import('../features/blackhole/panel').BlackHolePanel | null = null;
+  private keplerPanel: import('../features/kepler/panel').KeplerLabPanel | null = null;
+  private lagrangePanel: import('../features/lagrange/panel').LagrangePanel | null = null;
+  private lensingPanel: import('../features/lensing/panel').LensingPanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -1066,7 +1069,7 @@ class App {
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
   /** 原创趣味功能：惰性加载并定位面板。 */
-  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole'): Promise<void> {
+  private async openFeature(kind: 'slingshot' | 'scale-ruler' | 'constellation' | 'blackhole' | 'kepler' | 'lagrange' | 'lensing'): Promise<void> {
     try {
       if (kind === 'slingshot') {
         if (!FEATURES.slingshot) return;
@@ -1092,7 +1095,7 @@ class App {
         }
         this.constellationPanel.focus();
         this.notify('已进入：星座连线');
-      } else {
+      } else if (kind === 'blackhole') {
         if (!FEATURES.blackhole) return;
         if (!this.blackholePanel) {
           const { BlackHolePanel } = await import('../features/blackhole/panel');
@@ -1100,6 +1103,30 @@ class App {
         }
         this.blackholePanel.focus();
         this.notify('已进入：黑洞吞噬模拟');
+      } else if (kind === 'kepler') {
+        if (!FEATURES.kepler) return;
+        if (!this.keplerPanel) {
+          const { KeplerLabPanel } = await import('../features/kepler/panel');
+          this.keplerPanel = new KeplerLabPanel(this.panelBody);
+        }
+        this.keplerPanel.focus();
+        this.notify('已进入：开普勒实验室');
+      } else if (kind === 'lagrange') {
+        if (!FEATURES.lagrange) return;
+        if (!this.lagrangePanel) {
+          const { LagrangePanel } = await import('../features/lagrange/panel');
+          this.lagrangePanel = new LagrangePanel(this.panelBody);
+        }
+        this.lagrangePanel.focus();
+        this.notify('已进入：拉格朗日点探索');
+      } else {
+        if (!FEATURES.lensing) return;
+        if (!this.lensingPanel) {
+          const { LensingPanel } = await import('../features/lensing/panel');
+          this.lensingPanel = new LensingPanel(this.panelBody);
+        }
+        this.lensingPanel.focus();
+        this.notify('已进入：引力透镜');
       }
     } catch {
       this.notify(`${kind} 加载失败`);
@@ -1120,7 +1147,8 @@ class App {
     }
     // 原创趣味功能（可单独回滚，惰性加载）
     if (module.action === 'slingshot' || module.action === 'scale-ruler'
-      || module.action === 'constellation' || module.action === 'blackhole') {
+      || module.action === 'constellation' || module.action === 'blackhole'
+      || module.action === 'kepler' || module.action === 'lagrange' || module.action === 'lensing') {
       void this.openFeature(module.action);
       return;
     }

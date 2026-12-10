@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { LAUNCH_MODULES, savedModule } from '../src/ui/module-launcher';
 
 describe('启动模块选择页', () => {
-  it('提供 12 个模块且覆盖核心功能', () => {
-    expect(LAUNCH_MODULES).toHaveLength(16);
-    for (const id of ['preset', 'timeline', 'special', 'analysis', 'physics', 'view', 'init', 'config', 'collab', 'simulate', 'presentation', 'fewbody', 'slingshot', 'scale-ruler', 'constellation', 'blackhole']) {
+  it('提供 19 个模块且覆盖核心功能', () => {
+    expect(LAUNCH_MODULES).toHaveLength(19);
+    for (const id of ['preset', 'timeline', 'special', 'analysis', 'physics', 'view', 'init', 'config', 'collab', 'simulate', 'presentation', 'fewbody', 'slingshot', 'scale-ruler', 'constellation', 'blackhole', 'kepler', 'lagrange', 'lensing']) {
       expect(LAUNCH_MODULES.some((m) => m.id === id)).toBe(true);
     }
   });

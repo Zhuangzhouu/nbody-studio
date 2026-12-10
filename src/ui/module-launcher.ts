@@ -52,6 +52,18 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   ...(FEATURES.blackhole
     ? [{ id: 'blackhole', icon: '●', name: '黑洞吞噬', desc: '潮汐撕裂与吸积盘模拟', action: 'blackhole', color: '#fbbf24' } as const]
     : []),
+  // 期 5：开普勒实验室（原创）
+  ...(FEATURES.kepler
+    ? [{ id: 'kepler', icon: '◉', name: '开普勒实验室', desc: '椭圆轨道与三大定律', action: 'kepler', color: '#7dd3fc' } as const]
+    : []),
+  // 期 5：拉格朗日点探索（原创）
+  ...(FEATURES.lagrange
+    ? [{ id: 'lagrange', icon: '⌖', name: '拉格朗日点', desc: '共转系五个平衡点探秘', action: 'lagrange', color: '#4ade80' } as const]
+    : []),
+  // 期 5：引力透镜（原创）
+  ...(FEATURES.lensing
+    ? [{ id: 'lensing', icon: '◎', name: '引力透镜', desc: '光线弯曲与爱因斯坦环', action: 'lensing', color: '#f9a8d4' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {

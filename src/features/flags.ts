@@ -16,6 +16,12 @@ export const FEATURES = {
   constellation: true,
   /** 期 4：黑洞吞噬模拟 */
   blackhole: true,
+  /** 期 5：开普勒实验室 */
+  kepler: true,
+  /** 期 5：拉格朗日点探索 */
+  lagrange: true,
+  /** 期 5：引力透镜 */
+  lensing: true,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;

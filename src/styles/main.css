@@ -1849,3 +1849,12 @@ body.presentation-mode .topbar-meta { display: none !important; }
 .bh-label input[type=range]{flex:1;accent-color:#fbbf24;cursor:pointer}
 .bh-val{min-width:32px;text-align:right;color:#fbbf24;font-variant-numeric:tabular-nums}
 .bh-stat{font-size:10px;color:var(--text-faint)}
+
+/* ---------------- 第五期原创功能：知识卡 + chip 选中态 ---------------- */
+.kp-laws{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:4px}
+.kp-law{font-size:10px;line-height:1.55;color:var(--text-faint);padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:rgba(125,211,252,.04)}
+.kp-law-title{font-weight:700;color:#7dd3fc;margin-bottom:4px}
+.kp-law-text{margin:0}
+#lg-chips .chip.active{color:#4ade80;border-color:#4ade80;background:rgba(74,222,128,.12)}
+#lg-presets .chip{cursor:pointer}
+#ln-presets .chip{cursor:pointer}
