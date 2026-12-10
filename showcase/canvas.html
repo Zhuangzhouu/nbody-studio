@@ -158,7 +158,8 @@
   }
 
   /** 离线渲染整段音轨：77 秒双声道，10 个分镜各一音 + 片尾和弦。 */
-  /** PhET 风格背景音乐：C-Am-F-G 循环，低音+和弦垫+琶音，压低音量不盖过音效。 */
+  /** PhET 风格背景音乐：C-Am-F-G 循环，低音+和弦垫+琶音。
+   *  音量约为分镜音效的 1/4～1/3：清晰可闻但不盖过分镜。 */
   function scheduleMusic(ctx, out, total) {
     const BEAT = 60 / 72, BAR = BEAT * 4;
     const chords = [
@@ -174,10 +175,10 @@
       const bar = Math.floor(step / 4), beat = step % 4;
       const ch = chords[bar % chords.length];
       if (beat === 0) {
-        offTone(ctx, out, f(ch.bass), BAR * 0.92, 'sine', 0.05, at);
-        for (const t of ch.tones) offTone(ctx, out, f(t), BAR * 0.9, 'triangle', 0.014, at);
+        offTone(ctx, out, f(ch.bass), BAR * 0.92, 'sine', 0.11, at);
+        for (const t of ch.tones) offTone(ctx, out, f(t), BAR * 0.9, 'triangle', 0.032, at);
       }
-      offTone(ctx, out, f(ch.tones[arp[beat]] + 12), BEAT * 0.72, 'sine', 0.022, at);
+      offTone(ctx, out, f(ch.tones[arp[beat]] + 12), BEAT * 0.72, 'sine', 0.05, at);
     }
   }
   async function buildAudioTrack() {
