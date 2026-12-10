@@ -1,0 +1,21 @@
+/**
+ * 原创趣味功能统一开关（详见 docs/FUN-GAMES-PLAN.md）。
+ *
+ * 每个功能独立目录 + 独立开关；关闭后模块卡不出现、面板不创建、
+ * 代码不被加载（动态 import），物理内核/渲染器/存档格式零改动。
+ *
+ * 回滚：把对应开关改为 false 即可，无需改动其它任何文件。
+ */
+
+export const FEATURES = {
+  /** 期 1：引力弹弓挑战 */
+  slingshot: true,
+  /** 期 2：宇宙尺度尺 */
+  scaleRuler: true,
+  /** 期 3：星座连线游戏（未实现） */
+  constellation: false,
+  /** 期 4：黑洞吞噬模拟（未实现） */
+  blackhole: false,
+} as const;
+
+export type FeatureKey = keyof typeof FEATURES;

@@ -739,3 +739,17 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
   不盖过分镜音效）。
 - 音乐为纯 Web Audio 合成，零音频文件、无版权问题。
 
+
+### 原创趣味功能（期 2 宇宙尺度尺 + 期 1 引力弹弓挑战）
+
+按 `docs/FUN-GAMES-PLAN.md` 落地前两期，均为原创、匹配深空物理风格：
+
+- **⊕ 宇宙尺度尺**：对数刻度 10⁻³⁵ → 10²⁶ m，拖动/滚轮缩放，
+  22 个尺度锚点（普朗克长度 → 可观测宇宙），点击锚点跳转，与当前模拟尺度联动标注。
+- **🎯 引力弹弓挑战**：3 关（近距掠过 / 双星接力 / 避开深渊），
+  调发射角度与速度借引力抵达目标；独立测试粒子物理，命中判定、重试、
+  最佳成绩存 localStorage。三关均经参数扫描验证有可通关解。
+
+**独立可回滚**：代码在 `src/features/scale-ruler/` 与 `src/features/slingshot/`，
+`src/features/flags.ts` 的 `FEATURES.scaleRuler` / `FEATURES.slingshot` 单独开关，
+关闭后模块卡与面板完全消失，不碰物理内核、渲染器或存档。

@@ -55,6 +55,8 @@ import { WelcomeOverlay, type WelcomeMode } from './welcome';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
 import { ModuleLauncher, LAUNCH_MODULES, savedModule, type LaunchModule } from './module-launcher';
+// 原创趣味功能：统一开关与惰性加载
+import { FEATURES } from '../features/flags';
 const LAUNCH_MODULE_BY_ID = new Map(LAUNCH_MODULES.map((m) => [m.id, m]));
 import { BodyLabels } from './body-labels';
 
@@ -107,6 +109,8 @@ class App {
   private welcome!: WelcomeOverlay;
   private welcomeMode: WelcomeMode = 'guest';
   private moduleLauncher!: ModuleLauncher;
+  private slingshotPanel: import('../features/slingshot/panel').SlingshotPanel | null = null;
+  private scaleRulerPanel: import('../features/scale-ruler/panel').ScaleRulerPanel | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -1059,6 +1063,31 @@ class App {
 
   /** 单体演化模式：按质量生成一颗恒星并载入，时间轴同步到该质量。 */
   /** 登录状态变化：开发者解锁实验控制（面板里插入一个 dev 分区）。 */
+  /** 原创趣味功能：惰性加载并定位面板。 */
+  private async openFeature(kind: 'slingshot' | 'scale-ruler'): Promise<void> {
+    try {
+      if (kind === 'slingshot') {
+        if (!FEATURES.slingshot) return;
+        if (!this.slingshotPanel) {
+          const { SlingshotPanel } = await import('../features/slingshot/panel');
+          this.slingshotPanel = new SlingshotPanel(this.panelBody);
+        }
+        this.slingshotPanel.focus();
+        this.notify('已进入：引力弹弓挑战');
+      } else {
+        if (!FEATURES.scaleRuler) return;
+        if (!this.scaleRulerPanel) {
+          const { ScaleRulerPanel } = await import('../features/scale-ruler/panel');
+          this.scaleRulerPanel = new ScaleRulerPanel(this.panelBody);
+        }
+        this.scaleRulerPanel.focus();
+        this.notify('已进入：宇宙尺度尺');
+      }
+    } catch {
+      this.notify(`${kind} 加载失败`);
+    }
+  }
+
   /** 模块页选中后：进入主界面并定位到对应模块。 */
   private enterModule(module: LaunchModule): void {
     this.applyModule(module);
@@ -1069,6 +1098,11 @@ class App {
   private applyModule(module: LaunchModule): void {
     if (module.action === 'presentation') {
       togglePresentation();
+      return;
+    }
+    // 原创趣味功能（可单独回滚，惰性加载）
+    if (module.action === 'slingshot' || module.action === 'scale-ruler') {
+      void this.openFeature(module.action);
       return;
     }
     if (module.section) {

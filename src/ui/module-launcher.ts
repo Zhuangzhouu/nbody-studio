@@ -6,6 +6,8 @@
  */
 
 import { el } from './widgets';
+// 原创趣味功能开关（可单独回滚）
+import { FEATURES } from '../features/flags';
 
 const KEY = 'nbody.module.selected';
 
@@ -34,6 +36,14 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   { id: 'collab', icon: '◎', name: '多人协作', desc: '房间、角色与实时同步', section: 'sec-分析诊断与性能', action: 'collab', color: '#67e8f9' },
   { id: 'simulate', icon: '▶', name: '自由模拟', desc: '直接进入主界面，不展开面板', color: '#e2e8f0' },
   { id: 'presentation', icon: '▣', name: '演示模式', desc: '隐藏编辑控件，只留画布', action: 'presentation', color: '#94a3b8' },
+  // 期 1：引力弹弓挑战（原创）
+  ...(FEATURES.slingshot
+    ? [{ id: 'slingshot', icon: '🎯', name: '引力弹弓', desc: '借引力抵达目标 · 3 关挑战', action: 'slingshot', color: '#5eead4' } as const]
+    : []),
+  // 期 2：宇宙尺度尺（原创）
+  ...(FEATURES.scaleRuler
+    ? [{ id: 'scale-ruler', icon: '⊕', name: '宇宙尺度尺', desc: '从普朗克长度到可观测宇宙', action: 'scale-ruler', color: '#c084fc' } as const]
+    : []),
 ];
 
 export function savedModule(): string | null {
