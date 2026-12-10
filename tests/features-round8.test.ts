@@ -21,8 +21,8 @@ describe('原创趣味功能（期 2 + 期 1）', () => {
     expect(ANCHORS[ANCHORS.length - 1].id).toBe('observable');
   });
 
-  it('弹弓三关均有可通关解', () => {
-    expect(LEVELS).toHaveLength(3);
+  it('弹弓全部关卡均有可通关解', () => {
+    expect(LEVELS).toHaveLength(11);
     for (const lv of LEVELS) {
       let wins = 0;
       for (let a = lv.angleRange[0]; a <= lv.angleRange[1]; a += 4) {

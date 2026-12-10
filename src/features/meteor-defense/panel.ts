@@ -6,8 +6,9 @@
 
 import { el } from '../../ui/widgets';
 import {
-  awardWave, createState, firePulse, spawnWave, step, waveCleared,
-  type GameState,
+  awardWave, firePulse, step,
+  DEFENSE_STAGES, createStageState, spawnStageWave, stageCleared,
+  advanceStage, allStagesCleared, type GameState,
 } from './sim';
 
 const BEST_KEY = 'nbody.meteor-defense.best';
@@ -24,7 +25,7 @@ export class MeteorDefensePanel {
   readonly root: HTMLElement;
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D | null;
-  private s: GameState = createState();
+  private s: GameState = createStageState(0);
   private hud!: HTMLElement;
   private status!: HTMLElement;
   private bestEl!: HTMLElement;
@@ -36,6 +37,8 @@ export class MeteorDefensePanel {
   private pulses: Array<{ x: number; y: number; t: number }> = [];
   private flashes: Array<{ x: number; y: number; t: number }> = [];
   private seed = 20261210;
+  private stageIdx = 0;
+  private levelChips!: HTMLElement;
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'md-panel');
@@ -49,8 +52,26 @@ export class MeteorDefensePanel {
   focus(): void { this.root.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   dispose(): void { this.running = false; }
 
+  private renderLevels(): void {
+    this.levelChips.replaceChildren();
+    DEFENSE_STAGES.forEach((st, i) => {
+      const b = el('button', 'chip md-level', `${i + 1}. ${st.name}`) as HTMLButtonElement;
+      b.type = 'button';
+      b.dataset.defenseStage = String(i);
+      b.title = `${st.desc} · ${st.waves} 波`;
+      b.classList.toggle('is-active', i === this.stageIdx);
+      b.addEventListener('click', () => { this.stageIdx = i; this.renderLevels(); this.reset(); });
+      this.levelChips.append(b);
+    });
+  }
+
   private render(): void {
     this.root.append(el('div', 'md-head', '☄️ 陨石拦截 · 点击空白处发射脉冲，保护行星'));
+
+    this.levelChips = el('div', 'chips md-levels');
+    this.levelChips.id = 'md-levels';
+    this.root.append(this.levelChips);
+    this.renderLevels();
 
     this.canvas = el('canvas', 'md-canvas') as HTMLCanvasElement;
     this.canvas.id = 'md-canvas';
@@ -65,8 +86,8 @@ export class MeteorDefensePanel {
     const startBtn = el('button', 'btn btn--apply', '▶ 开始游戏') as HTMLButtonElement;
     startBtn.type = 'button'; startBtn.id = 'md-start';
     startBtn.addEventListener('click', () => {
-      if (this.s.status === 'gameover') this.reset();
-      if (this.s.status === 'ready') this.s = spawnWave(this.s, this.seed);
+      if (this.s.status === 'gameover' || (this.s.stage ?? 0) !== this.stageIdx) this.reset();
+      if (this.s.status === 'ready') this.s = spawnStageWave(this.s, this.seed);
     });
     const pauseBtn = el('button', 'chip', '⏸ 暂停/继续') as HTMLButtonElement;
     pauseBtn.type = 'button'; pauseBtn.id = 'md-pause';
@@ -112,11 +133,12 @@ export class MeteorDefensePanel {
   }
 
   private reset(): void {
-    this.s = createState();
+    this.s = createStageState(this.stageIdx);
     this.cooldown = 0;
     this.pulses = [];
     this.flashes = [];
-    this.status.textContent = '点击「开始游戏」，然后点画布发射脉冲拦截陨石';
+    const st = DEFENSE_STAGES[this.stageIdx];
+    this.status.textContent = `第 ${this.stageIdx + 1} 关 · ${st.name}：守住 ${st.waves} 波（${st.desc}）`;
     this.status.dataset.status = '';
   }
 
@@ -142,10 +164,30 @@ export class MeteorDefensePanel {
             try { localStorage.setItem(BEST_KEY, String(this.best)); } catch { /* 忽略 */ }
             this.updateBest();
           }
-        } else if (waveCleared(this.s)) {
+        } else if (stageCleared(this.s)) {
+          if (allStagesCleared(this.s)) {
+            this.s = { ...this.s, status: 'gameover' };
+            this.status.textContent = `🏆 全部 ${DEFENSE_STAGES.length} 关通关！最终得分 ${this.s.score}`;
+            this.status.dataset.status = 'ok';
+            if (this.s.score > this.best) {
+              this.best = this.s.score;
+              try { localStorage.setItem(BEST_KEY, String(this.best)); } catch { /* 忽略 */ }
+              this.updateBest();
+            }
+          } else {
+            const prev = this.stageIdx;
+            this.s = advanceStage(this.s);
+            this.stageIdx = this.s.stage ?? 0;
+            this.renderLevels();
+            this.s = spawnStageWave(this.s, this.seed);
+            this.status.textContent = `✅ 第 ${prev + 1} 关通关 · 进入第 ${this.stageIdx + 1} 关「${DEFENSE_STAGES[this.stageIdx].name}」`;
+            this.status.dataset.status = 'wave';
+          }
+        } else if (this.s.meteors.length === 0 && (this.s.stageWave ?? 0) < DEFENSE_STAGES[this.stageIdx].waves) {
+          // 本关波数未到，继续下一波
           this.s = awardWave(this.s);
-          this.s = spawnWave(this.s, this.seed);
-          this.status.textContent = `✅ 第 ${this.s.wave - 1} 波清空 · 进入第 ${this.s.wave} 波`;
+          this.s = spawnStageWave(this.s, this.seed);
+          this.status.textContent = `✅ 第 ${this.s.wave - 1} 波清空 · 本关进度 ${this.s.stageWave}/${DEFENSE_STAGES[this.stageIdx].waves}`;
           this.status.dataset.status = 'wave';
         }
       }
@@ -229,7 +271,9 @@ export class MeteorDefensePanel {
     ctx.fillRect(16, h - 24, 100 * ratio, 8);
 
     this.hud.textContent =
-      `第 ${Math.max(1, this.s.wave)} 波 · 得分 ${this.s.score} · 生命 ${'❤️'.repeat(Math.max(0, this.s.lives))} · `
-      + `连击 ${this.s.combo} · 陨石 ${this.s.meteors.length} · ${this.s.status === 'playing' ? (ratio >= 1 ? '脉冲就绪' : '冷却中') : this.s.status === 'gameover' ? '已结束' : '待机'}`;
+      `第 ${this.stageIdx + 1}/${DEFENSE_STAGES.length} 关「${DEFENSE_STAGES[this.stageIdx].name}」 · `
+      + `本关 ${this.s.stageWave ?? 0}/${DEFENSE_STAGES[this.stageIdx].waves} 波 · 得分 ${this.s.score} · `
+      + `生命 ${'❤️'.repeat(Math.max(0, this.s.lives))} · 连击 ${this.s.combo} · 陨石 ${this.s.meteors.length} · `
+      + `${this.s.status === 'playing' ? (ratio >= 1 ? '脉冲就绪' : '冷却中') : this.s.status === 'gameover' ? '已结束' : '待机'}`;
   }
 }

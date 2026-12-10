@@ -109,11 +109,12 @@ describe('轨道对接 · 物理与资源', () => {
 });
 
 describe('轨道对接 · 关卡与星级', () => {
-  it('五关难度参数随关卡递进', () => {
-    expect(DOCK_LEVELS).toHaveLength(5);
-    for (let i = 1; i < DOCK_LEVELS.length; i++) {
-      expect(DOCK_LEVELS[i].tolerance).toBeLessThanOrEqual(DOCK_LEVELS[i - 1].tolerance);
-    }
+  it('十二关难度参数整体递进', () => {
+    expect(DOCK_LEVELS).toHaveLength(12);
+    // 容差整体收紧（允许个别关为可通关性微调放宽）
+    expect(DOCK_LEVELS[DOCK_LEVELS.length - 1].tolerance).toBeLessThan(DOCK_LEVELS[0].tolerance);
+    // 后期关卡燃料更紧张或目标更难
+    expect(DOCK_LEVELS[DOCK_LEVELS.length - 1].fuel).toBeLessThanOrEqual(DOCK_LEVELS[0].fuel);
   });
 
   it('每关都能在燃料耗尽前自动驾驶对接成功', () => {

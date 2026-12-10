@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_CONFIG, SAFE_VY, SAFE_VX, createState, step, autopilot, runAuto,
+  LANDER_LEVELS, createLevelState, runAutoLevel,
 } from '../src/features/lunar-lander/sim';
 
 describe('月面着陆器核心', () => {
@@ -72,5 +73,42 @@ describe('月面着陆器核心', () => {
     expect(SAFE_VY).toBeGreaterThan(0);
     expect(SAFE_VX).toBeGreaterThan(0);
     expect(SAFE_VY).toBeGreaterThan(SAFE_VX);
+  });
+});
+
+describe('月面着陆器 · 关卡', () => {
+  it('提供 8 个关卡且配置/初始状态合法', () => {
+    expect(LANDER_LEVELS).toHaveLength(8);
+    for (const lv of LANDER_LEVELS) {
+      expect(lv.config.fuel).toBeGreaterThan(0);
+      expect(lv.config.maxThrust).toBeGreaterThan(lv.config.gravity);
+      expect(lv.config.padHalf).toBeGreaterThan(0);
+      expect(lv.name.length).toBeGreaterThan(0);
+      const s = createLevelState(LANDER_LEVELS.indexOf(lv));
+      expect(s.status).toBe('flying');
+      expect(s.y).toBeGreaterThan(0);
+    }
+  });
+
+  it('每关都能自动驾驶软着陆（关卡可通关）', () => {
+    for (let i = 0; i < LANDER_LEVELS.length; i++) {
+      const { final } = runAutoLevel(i);
+      expect(final.status, `第 ${i + 1} 关 ${LANDER_LEVELS[i].name} 应可软着陆`).toBe('landed');
+    }
+  });
+
+  it('createLevelState 覆盖可选初始状态', () => {
+    const farPad = LANDER_LEVELS.find((l) => l.id === 'far-pad')!;
+    const idx = LANDER_LEVELS.indexOf(farPad);
+    const s = createLevelState(idx);
+    expect(s.x).toBe(farPad.start![0]);
+    expect(s.vx).toBe(farPad.start![2]);
+  });
+
+  it('关卡难度递进：后期关卡配置更苛刻', () => {
+    const early = LANDER_LEVELS[0].config;
+    const finale = LANDER_LEVELS[LANDER_LEVELS.length - 1].config;
+    expect(finale.padHalf).toBeLessThan(early.padHalf);
+    expect(finale.gravity).toBeGreaterThan(early.gravity);
   });
 });

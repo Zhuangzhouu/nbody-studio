@@ -5,11 +5,12 @@
 
 import { el } from '../../ui/widgets';
 import {
-  DEFAULT_CONFIG, SAFE_VX, SAFE_VY, autopilot, createState, step,
-  type LanderState,
+  LANDER_LEVELS, SAFE_VX, SAFE_VY, autopilot, createLevelState, step,
+  type LanderState, type LanderConfig,
 } from './sim';
 
 const BEST_KEY = 'nbody.lunar-lander.best';
+const STAR_KEY = 'nbody.lunar-lander.stars';
 
 function loadBest(): number {
   try {
@@ -19,11 +20,22 @@ function loadBest(): number {
   } catch { return 0; }
 }
 
+function loadStars(): number[] {
+  try {
+    const raw = localStorage.getItem(STAR_KEY);
+    if (raw) {
+      const a = JSON.parse(raw);
+      if (Array.isArray(a)) return LANDER_LEVELS.map((_, i) => Math.max(0, Math.min(3, Number(a[i]) || 0)));
+    }
+  } catch { /* 忽略 */ }
+  return LANDER_LEVELS.map(() => 0);
+}
+
 export class LunarLanderPanel {
   readonly root: HTMLElement;
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D | null;
-  private s: LanderState = createState();
+  private s: LanderState = createLevelState(0);
   private thrustInput!: HTMLInputElement;
   private angleInput!: HTMLInputElement;
   private thrustVal!: HTMLElement;
@@ -37,6 +49,12 @@ export class LunarLanderPanel {
   private auto = false;
   private lastTs = 0;
   private history: Array<{ x: number; y: number }> = [];
+  private levelIdx = 0;
+  private stars = loadStars();
+  private levelChips!: HTMLElement;
+
+  /** 当前关卡配置 */
+  private get cfg(): LanderConfig { return LANDER_LEVELS[this.levelIdx].config; }
 
   constructor(parent: HTMLElement) {
     this.root = el('div', 'll-panel');
@@ -50,8 +68,26 @@ export class LunarLanderPanel {
   focus(): void { this.root.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   dispose(): void { this.running = false; }
 
+  private renderLevels(): void {
+    this.levelChips.replaceChildren();
+    LANDER_LEVELS.forEach((lv, i) => {
+      const b = el('button', 'chip ll-level', `${i + 1}. ${lv.name} ${'★'.repeat(this.stars[i])}${'☆'.repeat(3 - this.stars[i])}`) as HTMLButtonElement;
+      b.type = 'button';
+      b.dataset.landerLevel = String(i);
+      b.classList.toggle('is-active', i === this.levelIdx);
+      b.title = lv.desc;
+      b.addEventListener('click', () => { this.levelIdx = i; this.renderLevels(); this.reset(); });
+      this.levelChips.append(b);
+    });
+  }
+
   private render(): void {
     this.root.append(el('div', 'll-head', '🚀 月面着陆器 · 控制推力与倾角，软着陆到坪区'));
+
+    this.levelChips = el('div', 'chips ll-levels');
+    this.levelChips.id = 'll-levels';
+    this.root.append(this.levelChips);
+    this.renderLevels();
 
     this.canvas = el('canvas', 'll-canvas') as HTMLCanvasElement;
     this.canvas.id = 'll-canvas';
@@ -109,14 +145,14 @@ export class LunarLanderPanel {
   }
 
   private reset(): void {
-    this.s = createState(DEFAULT_CONFIG);
+    this.s = createLevelState(this.levelIdx);
     this.history = [{ x: this.s.x, y: this.s.y }];
     this.auto = false;
     this.thrustInput.value = '0';
     this.angleInput.value = '0';
     this.thrustVal.textContent = '0%';
     this.angleVal.textContent = '0°';
-    this.status.textContent = '';
+    this.status.textContent = `第 ${this.levelIdx + 1} 关 · ${LANDER_LEVELS[this.levelIdx].name}：${LANDER_LEVELS[this.levelIdx].hint}`;
     this.status.dataset.status = '';
   }
 
@@ -129,14 +165,14 @@ export class LunarLanderPanel {
         let thrust = Number(this.thrustInput.value) / 100;
         let angle = Number(this.angleInput.value);
         if (this.auto) {
-          const a = autopilot(this.s, DEFAULT_CONFIG);
+          const a = autopilot(this.s, this.cfg);
           thrust = a.thrust; angle = a.angle;
           this.thrustInput.value = String(Math.round(thrust * 100));
           this.angleInput.value = String(Math.round(angle));
           this.thrustVal.textContent = `${Math.round(thrust * 100)}%`;
           this.angleVal.textContent = `${Math.round(angle)}°`;
         }
-        this.s = step(this.s, DEFAULT_CONFIG, thrust, angle, dt);
+        this.s = step(this.s, this.cfg, thrust, angle, dt);
         if (this.history.length === 0 || Math.hypot(
           this.s.x - this.history[this.history.length - 1].x,
           this.s.y - this.history[this.history.length - 1].y) > 4) {
@@ -157,13 +193,23 @@ export class LunarLanderPanel {
     if (this.s.status === 'landed') {
       // 分数：剩余燃料越多越高
       const score = Math.round(1000 + this.s.fuel * 100);
+      // 星级：按剩余燃料占该关初始燃料的比例
+      const ratio = this.s.fuel / this.cfg.fuel;
+      const stars = ratio >= 0.5 ? 3 : ratio >= 0.25 ? 2 : 1;
+      const improved = stars > this.stars[this.levelIdx];
+      if (improved) {
+        this.stars[this.levelIdx] = stars;
+        try { localStorage.setItem(STAR_KEY, JSON.stringify(this.stars)); } catch { /* 忽略 */ }
+        this.renderLevels();
+      }
       if (score > this.best) {
         this.best = score;
         try { localStorage.setItem(BEST_KEY, String(score)); } catch { /* 忽略 */ }
-        this.status.textContent += ` · 得分 ${score} 🎉 新纪录！`;
+        this.status.textContent += ` · 得分 ${score} 🎉 新纪录`;
       } else {
         this.status.textContent += ` · 得分 ${score}`;
       }
+      this.status.textContent += ` · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}${improved ? ' 关卡新纪录！' : ''}`;
       this.updateBest();
     }
   }
@@ -181,7 +227,7 @@ export class LunarLanderPanel {
     const SX = w / 1000, SY = h / 620;
     const X = (x: number) => x * SX;
     const Y = (y: number) => h - y * SY;
-    const cfg = DEFAULT_CONFIG;
+    const cfg = this.cfg;
 
     ctx.fillStyle = '#050912'; ctx.fillRect(0, 0, w, h);
     // 星空

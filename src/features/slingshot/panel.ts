@@ -134,8 +134,9 @@ export class SlingshotPanel {
     this.speedInput.value = String(lv.defaultSpeed);
     this.angleVal.textContent = `${lv.defaultAngle}°`;
     this.speedVal.textContent = lv.defaultSpeed.toFixed(1);
-    for (const b of Array.from(this.root.querySelectorAll('[data-level]')) as HTMLElement[]) {
+    for (const b of Array.from(this.root.querySelectorAll('[data-sling-level]')) as HTMLElement[]) {
       b.classList.toggle('is-current', b.dataset.slingLevel === String(i));
+      b.classList.toggle('is-active', b.dataset.slingLevel === String(i));
     }
     // 描述 + 提示
     let desc = this.root.querySelector('.sling-desc') as HTMLElement | null;

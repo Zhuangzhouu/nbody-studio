@@ -101,14 +101,18 @@ export function autopilot(s: LanderState, cfg: LanderConfig): { thrust: number; 
   // 目标下降速度：按"剩余高度能否刹停"反推，高处快、近地慢。
   // 净刹车能力 = 满推力 - 重力；留 0.7 余量，落地目标速度略低于安全阈值。
   const brake = Math.max(1, (cfg.maxThrust - cfg.gravity) * 0.7);
-  const vAllowed = Math.sqrt(2 * brake * Math.max(0, s.y) + SAFE_VY * SAFE_VY * 0.36);
+  let vAllowed = Math.sqrt(2 * brake * Math.max(0, s.y) + SAFE_VY * SAFE_VY * 0.36);
+  // 近地时额外收紧目标速度，消除比例控制的稳态误差（否则落地速度卡在阈值边缘）
+  if (s.y < 80) vAllowed = Math.min(vAllowed, SAFE_VY * (0.28 + 0.45 * s.y / 80));
   const targetVy = -Math.min(72, vAllowed);
-  // 目标水平速度：朝着陆坪中心收敛
-  const targetVx = Math.max(-40, Math.min(40, (cfg.padX - s.x) * 0.7));
+  // 目标水平速度：朝着陆坪中心收敛；近地时强制归零以消除残余横速
+  const dxPad = cfg.padX - s.x;
+  let targetVx = Math.max(-40, Math.min(40, dxPad * 0.7));
+  if (s.y < 100) targetVx *= Math.max(0, s.y / 100);
 
   // 期望净加速度 = 速度误差 / 时间常数
   const aNetY = (targetVy - s.vy) / 0.55;
-  const aNetX = (targetVx - s.vx) / 0.9;
+  const aNetX = (targetVx - s.vx) / 0.5;
   // 由 aNet 反解推力与倾角：ax = T·max·sin, ay = T·max·cos - g
   const needAx = Math.max(-cfg.maxThrust * 0.8, Math.min(cfg.maxThrust * 0.8, aNetX));
   const needAyTotal = cfg.gravity + aNetY; // 需要的总竖直推力
@@ -131,4 +135,89 @@ export function runAuto(cfg: LanderConfig = DEFAULT_CONFIG): { final: LanderStat
     i++;
   }
   return { final: s, path };
+}
+
+/** 关卡：不同重力/推力/燃料/着陆坪 + 初始状态，难度递进。 */
+export interface LanderLevel {
+  id: string;
+  name: string;
+  desc: string;
+  hint: string;
+  config: LanderConfig;
+  /** 可选初始状态覆盖 [x, y, vx, vy]，默认用 createState 的标准起点。 */
+  start?: [number, number, number, number];
+}
+
+export const LANDER_LEVELS: readonly LanderLevel[] = [
+  {
+    id: 'tranquility', name: '静海基地', desc: '标准月面：宽阔着陆坪，燃料充足。',
+    hint: '先让下降速度稳定，再微调倾角对准坪区中心。',
+    config: { gravity: 9, maxThrust: 22, fuel: 14, padX: 500, padHalf: 100 },
+  },
+  {
+    id: 'crater', name: '环形山口', desc: '着陆坪偏左且变窄，需要更早修正横向位置。',
+    hint: '一开始就往左压倾角，别等到近地才修正。',
+    config: { gravity: 9, maxThrust: 22, fuel: 14, padX: 300, padHalf: 70 },
+  },
+  {
+    id: 'low-g', name: '低重力小行星', desc: '重力很弱，推力过猛容易反弹飞走。',
+    hint: '轻点推力，靠惯性慢慢下降。',
+    config: { gravity: 4, maxThrust: 16, fuel: 12, padX: 500, padHalf: 90 },
+  },
+  {
+    id: 'high-g', name: '重力学', desc: '重力强劲，必须果断给足推力才能刹停。',
+    hint: '别省燃料，早刹车；倾角保持小。',
+    config: { gravity: 13, maxThrust: 29, fuel: 20, padX: 600, padHalf: 110 },
+    start: [320, 520, 22, 0],
+  },
+  {
+    id: 'far-pad', name: '远岸着陆', desc: '着陆坪在最右侧，初始横速却朝左。',
+    hint: '全程向右压倾角，克服初始的反向横速。',
+    config: { gravity: 9, maxThrust: 26, fuel: 18, padX: 850, padHalf: 105 },
+    start: [340, 520, -24, 0],
+  },
+  {
+    id: 'thin-fuel', name: '极限燃料', desc: '燃料只够一次谈不上失败的降落。',
+    hint: '用最小推力维持缓慢下降，避免悬停浪费。',
+    config: { gravity: 9, maxThrust: 22, fuel: 10, padX: 500, padHalf: 95 },
+  },
+  {
+    id: 'windy', name: '侧风呼啸', desc: '初始横速很大，着陆坪居中偏窄。',
+    hint: '先把横向速度清零，再垂直下降。',
+    config: { gravity: 10, maxThrust: 24, fuel: 16, padX: 500, padHalf: 70 },
+    start: [180, 520, 55, 0],
+  },
+  {
+    id: 'finale', name: '终章 · 精准回收', desc: '高重力、窄坪、少燃料、带初始横速。',
+    hint: '综合考验：早刹、稳降、精修横位，一次成功。',
+    config: { gravity: 12, maxThrust: 30, fuel: 18, padX: 720, padHalf: 85 },
+    start: [300, 540, 24, 0],
+  },
+];
+
+/** 按关卡索引创建初始状态（覆盖可选 start）。 */
+export function createLevelState(levelIndex: number): LanderState {
+  const lv = LANDER_LEVELS[Math.max(0, Math.min(LANDER_LEVELS.length - 1, levelIndex))];
+  const s = createState(lv.config);
+  if (lv.start) {
+    const [x, y, vx, vy] = lv.start;
+    return { ...s, x, y, vx, vy };
+  }
+  return s;
+}
+
+/** 跑某关的自动驾驶（用于验证可通关与演示）。 */
+export function runAutoLevel(levelIndex: number): { final: LanderState; path: LanderStep[]; config: LanderConfig } {
+  const lv = LANDER_LEVELS[Math.max(0, Math.min(LANDER_LEVELS.length - 1, levelIndex))];
+  let s = createLevelState(levelIndex);
+  const path: LanderStep[] = [{ x: s.x, y: s.y }];
+  const dt = 1 / 60;
+  let i = 0;
+  while (s.status === 'flying' && i < 60 * 90) {
+    const { thrust, angle } = autopilot(s, lv.config);
+    s = step(s, lv.config, thrust, angle, dt);
+    if (i % 6 === 0) path.push({ x: s.x, y: s.y });
+    i++;
+  }
+  return { final: s, path, config: lv.config };
 }

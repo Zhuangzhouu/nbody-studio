@@ -1938,9 +1938,9 @@ body.reduce-motion .hud-v.ux-flash-down{animation:none!important}
 .wr-actions,.dk-actions,.rv-actions{margin:8px 0}
 
 /* ===== 期 8：轨道对接 dk- ===== */
-.dk-levels{margin:8px 0}
-.dk-level{font-size:11px;padding:5px 9px}
-.dk-level.is-active{border-color:#5eead4;color:#5eead4;box-shadow:0 0 0 1px rgba(94,234,212,.35)}
+.dk-levels,.ll-levels,.md-levels{margin:8px 0}
+.dk-level,.ll-level,.md-level{font-size:11px;padding:5px 9px}
+.dk-level.is-active,.ll-level.is-active,.md-level.is-active{border-color:#5eead4;color:#5eead4;box-shadow:0 0 0 1px rgba(94,234,212,.35)}
 .dk-hud[data-ready=1]{color:#4ade80;font-weight:700}
 .dk-hint{font-size:11px;color:var(--text-faint,#64748b);margin:4px 0 8px}
 

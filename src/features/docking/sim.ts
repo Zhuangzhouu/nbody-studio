@@ -47,6 +47,14 @@ export const DOCK_LEVELS: readonly DockLevel[] = [
   { name: '横向漂移', startX: 85, startY: 24, startVx: -3, startVy: -2, startTheta: 0.8, startOmega: 0.1, targetSpin: 0, drift: 4, fuel: 0.9, tolerance: 1.6 },
   { name: '自旋 + 漂移', startX: 90, startY: -28, startVx: -2.5, startVy: 2.5, startTheta: 1.1, startOmega: -0.15, targetSpin: -0.18, drift: 5, fuel: 0.88, tolerance: 1.45 },
   { name: '高速逼近', startX: 105, startY: 35, startVx: -5, startVy: -2.5, startTheta: -1.2, startOmega: 0.2, targetSpin: 0.22, drift: 6, fuel: 0.85, tolerance: 1.35 },
+  // ===== 进阶关卡（6–12）=====
+  { name: '逆行对接口', startX: 78, startY: -10, startVx: -1.8, startVy: 1.2, startTheta: 2.2, startOmega: -0.05, targetSpin: -0.12, drift: 3, fuel: 0.88, tolerance: 1.45 },
+  { name: '远端漂移', startX: 95, startY: 18, startVx: -3.5, startVy: -1.5, startTheta: 0.6, startOmega: 0, targetSpin: 0.1, drift: 10, fuel: 0.8, tolerance: 1.25 },
+  { name: '双重自旋', startX: 85, startY: -22, startVx: -2.4, startVy: 1.8, startTheta: -0.8, startOmega: -0.12, targetSpin: 0.18, drift: 4, fuel: 0.85, tolerance: 1.35 },
+  { name: '低燃料', startX: 75, startY: 12, startVx: -2.2, startVy: -0.8, startTheta: 0.4, startOmega: 0, targetSpin: 0.12, drift: 4, fuel: 0.55, tolerance: 1.15 },
+  { name: '高速自旋', startX: 92, startY: -28, startVx: -3, startVy: 2, startTheta: 1.1, startOmega: 0.08, targetSpin: -0.15, drift: 5, fuel: 0.9, tolerance: 1.4 },
+  { name: '窄门精配', startX: 82, startY: 20, startVx: -2.5, startVy: -2, startTheta: -0.5, startOmega: 0.05, targetSpin: 0.18, drift: 6, fuel: 0.72, tolerance: 1.0 },
+  { name: '终章 · 深空对接', startX: 100, startY: -34, startVx: -3.5, startVy: 2.5, startTheta: 1.6, startOmega: -0.1, targetSpin: 0.18, drift: 7, fuel: 0.92, tolerance: 1.35 },
 ];
 
 export const DOCK_CONFIG = {

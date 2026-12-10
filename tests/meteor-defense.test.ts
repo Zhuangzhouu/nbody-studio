@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   makeRng, createState, spawnWave, step, firePulse, waveCleared, awardWave,
+  DEFENSE_STAGES, createStageState, spawnStageWave, stageCleared, advanceStage, allStagesCleared,
 } from '../src/features/meteor-defense/sim';
 
 describe('陨石拦截核心', () => {
@@ -76,5 +77,54 @@ describe('陨石拦截核心', () => {
   it('ready/gameover 状态下 step 不推进', () => {
     const s = createState();
     expect(step(s, 1 / 60).state).toBe(s);
+  });
+});
+
+describe('陨石拦截 · 关卡阶段', () => {
+  it('提供 5 个关卡且参数递进', () => {
+    expect(DEFENSE_STAGES).toHaveLength(5);
+    for (let i = 1; i < DEFENSE_STAGES.length; i++) {
+      expect(DEFENSE_STAGES[i].waves).toBeGreaterThanOrEqual(DEFENSE_STAGES[i - 1].waves);
+      expect(DEFENSE_STAGES[i].speedMul).toBeGreaterThanOrEqual(DEFENSE_STAGES[i - 1].speedMul);
+    }
+  });
+
+  it('创建关卡状态时生命/行星半径按关卡设置', () => {
+    const s0 = createStageState(0);
+    const s4 = createStageState(4);
+    expect(s0.lives).toBe(DEFENSE_STAGES[0].lives);
+    expect(s4.lives).toBe(DEFENSE_STAGES[4].lives);
+    expect(s4.planetR).toBeLessThan(s0.planetR);
+    expect(s4.stage).toBe(4);
+  });
+
+  it('关卡波次生成确定性且应用倍率', () => {
+    const a = spawnStageWave(createStageState(2), 42);
+    const b = spawnStageWave(createStageState(2), 42);
+    expect(a.meteors.map((m) => [m.x, m.y])).toEqual(b.meteors.map((m) => [m.x, m.y]));
+    expect(a.stageWave).toBe(1);
+  });
+
+  it('达到目标波数且清空陨石才算过关', () => {
+    let s = createStageState(0);
+    s = { ...s, stageWave: DEFENSE_STAGES[0].waves - 1, status: 'playing' };
+    expect(stageCleared(s)).toBe(false);
+    s = { ...s, stageWave: DEFENSE_STAGES[0].waves };
+    expect(stageCleared(s)).toBe(true); // meteors 空
+  });
+
+  it('推进关卡保留分数并重置生命', () => {
+    const s = { ...createStageState(0), score: 5000, bestCombo: 20, lives: 1 };
+    const next = advanceStage(s);
+    expect(next.stage).toBe(1);
+    expect(next.score).toBe(5000);
+    expect(next.bestCombo).toBe(20);
+    expect(next.lives).toBe(DEFENSE_STAGES[1].lives);
+  });
+
+  it('最终关清空判定全部通关', () => {
+    const last = { ...createStageState(4), stageWave: DEFENSE_STAGES[4].waves, status: 'playing' as const };
+    expect(allStagesCleared(last)).toBe(true);
+    expect(allStagesCleared(createStageState(0))).toBe(false);
   });
 });
