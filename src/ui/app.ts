@@ -52,6 +52,7 @@ import { el } from './widgets';
 import { SoundEngine } from '../core/audio';
 import { Tutorial } from './tutorial';
 import { WelcomeOverlay, type WelcomeMode } from './welcome';
+import { attachStageButton } from '../features/game-stage/stage';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
 import { ModuleLauncher, LAUNCH_MODULES, savedModule, type LaunchModule } from './module-launcher';
@@ -1208,6 +1209,26 @@ class App {
         }
         this.rogueVoyagePanel.focus();
         this.notify('已进入：深空远征');
+      }
+      // 统一给可玩面板挂「⛶ 大屏」按钮（带 canvas 或内容面板）
+      const stageTargets: Array<[string, HTMLElement | null, string]> = [
+        ['slingshot', this.slingshotPanel?.root ?? null, '引力弹弓挑战'],
+        ['scale-ruler', this.scaleRulerPanel?.root ?? null, '宇宙尺度尺'],
+        ['constellation', this.constellationPanel?.root ?? null, '星座连线'],
+        ['blackhole', this.blackholePanel?.root ?? null, '黑洞吞噬'],
+        ['kepler', this.keplerPanel?.root ?? null, '开普勒实验室'],
+        ['lagrange', this.lagrangePanel?.root ?? null, '拉格朗日点探索'],
+        ['lensing', this.lensingPanel?.root ?? null, '引力透镜'],
+        ['lunar-lander', this.lunarLanderPanel?.root ?? null, '月面着陆器'],
+        ['meteor-defense', this.meteorDefensePanel?.root ?? null, '陨石拦截'],
+        ['stellar-quiz', this.stellarQuizPanel?.root ?? null, '光谱速配'],
+        ['warp-runner', this.warpRunnerPanel?.root ?? null, '曲速穿行'],
+        ['docking', this.dockingPanel?.root ?? null, '轨道对接'],
+        ['rogue-voyage', this.rogueVoyagePanel?.root ?? null, '深空远征'],
+        ['game-hub', this.gameHubPanel?.root ?? null, '星际游戏厅'],
+      ];
+      for (const [targetKind, root, title] of stageTargets) {
+        if (targetKind === kind && root) attachStageButton(root, title);
       }
     } catch {
       this.notify(`${kind} 加载失败`);

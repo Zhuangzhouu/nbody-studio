@@ -2004,3 +2004,34 @@ body.reduce-motion .hud-v.ux-flash-down{animation:none!important}
 .gh-daily-seed{font-size:12px;margin:4px 0}
 .gh-daily-hint{font-size:10px;color:var(--text-faint,#64748b)}
 @media(max-width:720px){.rv-nodes,.gh-grid,.gh-achievements{grid-template-columns:1fr 1fr}}
+
+/* ===== 游戏大屏舞台 gs- ===== */
+/* 面板 head 行内的按钮：靠右，弱化到 hover 才明显 */
+.gs-btn{margin-left:auto;font-size:11px;padding:4px 9px;opacity:.65;flex:0 0 auto}
+.gs-btn:hover{opacity:1;border-color:#5eead4;color:#5eead4}
+[class$="-head"]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* 全屏覆盖层 */
+.gs-overlay{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 50% 30%,#0b1424 0%,#050912 60%,#020409 100%)}
+.gs-overlay[style*="display: none"]{display:none}
+.gs-bar{flex:0 0 auto;display:flex;align-items:center;gap:14px;
+  padding:10px 22px;background:rgba(10,18,32,.85);border-bottom:1px solid var(--line,#243047)}
+.gs-title{font-size:15px;font-weight:800;color:#e2e8f0}
+.gs-tip{font-size:11px;color:var(--text-faint,#64748b)}
+.gs-exit{margin-left:auto;font-size:12px}
+.gs-body{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-start;padding:14px 20px 28px}
+/* 大屏中的面板：去掉侧栏卡片约束，铺满可用宽度 */
+.gs-body .gs-mounted{width:100%;max-width:none;background:transparent;border:0;
+  box-shadow:none;backdrop-filter:none;padding:0;margin:0}
+.gs-body .gs-mounted [class$="-head"]{font-size:16px;margin:4px 0 10px}
+/* 画布居中：JS 已按宽高比设 inline width/height，CSS 不再干预尺寸 */
+.gs-body .gs-mounted canvas{max-width:100%;margin:0 auto;display:block;
+  border:1px solid var(--line,#243047);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.gs-body .gs-mounted .wr-canvas,.gs-body .gs-mounted .dk-canvas,
+.gs-body .gs-mounted .md-canvas,.gs-body .gs-mounted .ll-canvas{touch-action:none}
+/* 大屏下 HUD/状态字号略增，读得更清 */
+.gs-body .gs-mounted [class$="-hud"],.gs-body .gs-mounted [class$="-status"]{font-size:14px}
+/* 大屏打开时隐藏底层滚动条抖动 */
+body.game-stage-open{overflow:hidden}
+@media(max-width:720px){.gs-bar{padding:8px 12px;gap:8px}.gs-title{font-size:13px}.gs-tip{display:none}}

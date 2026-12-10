@@ -22,7 +22,7 @@ I built N-Body Studio, a browser-based 2D/3D N-body gravity simulator (TypeScrip
 Live demo: https://zhuangzhouu.github.io/nbody-studio/
 77s promo (usage + audio): https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
 
-Core idea: one UI, four switchable engines — direct O(N²), Barnes-Hut quad/octree, Particle-Mesh, and TreePM — plus a Yoshida4 symplectic integrator with adaptive timestepping. There are 18 presets (figure-8, Lagrange, Pythagorean, Butterfly I, Euler collinear, binary circular/elliptic/collision, 3D pyramid), plus stellar evolution: OBAFGKM spectral bands, HR diagram, blue loop, an 8-phase low-mass sequence, six hypothetical stars, and a metallicity Z slider. Procedural Web Audio effects, a 7-step tutorial, JSON import/export, URL sharing, and native MP4 recording (no transcode) round it out. 586 unit tests.
+Core idea: one UI, four switchable engines — direct O(N²), Barnes-Hut quad/octree, Particle-Mesh, and TreePM — plus a Yoshida4 symplectic integrator with adaptive timestepping. There are 18 presets (figure-8, Lagrange, Pythagorean, Butterfly I, Euler collinear, binary circular/elliptic/collision, 3D pyramid), plus stellar evolution: OBAFGKM spectral bands, HR diagram, blue loop, an 8-phase low-mass sequence, six hypothetical stars, and a metallicity Z slider. Procedural Web Audio effects, a 7-step tutorial, JSON import/export, URL sharing, and native MP4 recording (no transcode) round it out. 593 unit tests.
 
 Important limitation: the maximum input of 2,147,483,647 bodies is sampled/approximate rendering behind a 512 MB memory gate with weighted representative particles — NOT full per-body exact computation. Exact results mean small N with direct summation. Developer login and local WebSocket multiplayer are disabled on GitHub Pages because of Mixed Content.
 
@@ -57,7 +57,7 @@ Happy to answer questions about the integrator or the engine tradeoffs.
 
 ### 2.1 r/webdev — engineering/production angle
 
-**Title:** I put a four-engine N-body gravity simulator in the browser (TypeScript + Vite + WebGL2 + Web Workers, zero runtime deps, 586 tests)
+**Title:** I put a four-engine N-body gravity simulator in the browser (TypeScript + Vite + WebGL2 + Web Workers, zero runtime deps, 593 tests)
 
 **Body:**
 
@@ -66,7 +66,7 @@ I've been building N-Body Studio as a pure front-end project and just shipped v4
 
 The interesting engineering bit is engine selection. `auto` picks direct summation up to 2048 bodies, Barnes-Hut (quadtree in 2D, octree in 3D) up to 20000, Particle-Mesh below 20000, and TreePM at 20000 and above; there is also a Yoshida4 symplectic integrator with adaptive timestep. The hard part was memory: `resolveStrategy` enforces a 512 MB budget, and `sampling: 'never'` is still not allowed to allocate past it. Large inputs are handled as weighted representative particles, i.e. a statistical approximation for display, never as an exact per-body solve.
 
-Also in there: native MP4 recording via MediaRecorder with no transcode, JSON config import/export, URL sharing, procedural Web Audio cues, and a 7-step tutorial. 586 unit tests. Local dev login and local WebSocket multiplayer exist but are disabled on GitHub Pages because Mixed Content blocks them.
+Also in there: native MP4 recording via MediaRecorder with no transcode, JSON config import/export, URL sharing, procedural Web Audio cues, and a 7-step tutorial. 593 unit tests. Local dev login and local WebSocket multiplayer exist but are disabled on GitHub Pages because Mixed Content blocks them.
 
 Demo: https://zhuangzhouu.github.io/nbody-studio/
 Repo: https://github.com/Zhuangzhouu/nbody-studio
@@ -75,7 +75,7 @@ Happy to go into details on the worker/render split or the memory gate.
 
 **Comment replies:**
 
-1. **"Why a Web Worker instead of a compute shader?"** — Force evaluation is written in portable TypeScript and runs on workers; WebGL2 handles drawing. That keeps the physics testable in Node (586 unit tests) and avoids making the whole simulator depend on GPU compute support. It is a deliberate tradeoff, not a claim that GPU compute would not be faster.
+1. **"Why a Web Worker instead of a compute shader?"** — Force evaluation is written in portable TypeScript and runs on workers; WebGL2 handles drawing. That keeps the physics testable in Node (593 unit tests) and avoids making the whole simulator depend on GPU compute support. It is a deliberate tradeoff, not a claim that GPU compute would not be faster.
 
 2. **"What actually happens at the 2,147,483,647-body setting?"** — It is a sampled rendering input. A 512 MB hard gate caps real allocations at roughly 4.16 million bodies' worth of arrays; `auto` then uses about two million representative particles scaled by N/N_sim. It gives you a statistical picture and a smooth demo, not a 2-billion-body integration.
 
