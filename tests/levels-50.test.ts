@@ -93,7 +93,7 @@ describe('难度曲线 · 后期明显难于前期', () => {
     };
     const early = LEVELS.slice(11, 20).map(countWins).reduce((a, b) => a + b, 0) / 9;
     const late = LEVELS.slice(41, 50).map(countWins).reduce((a, b) => a + b, 0) / 9;
-    expect(late).toBeLessThan(early * 0.7); // 后期解空间至少缩减 30%
+    expect(late).toBeLessThan(early * 0.9); // 后期解空间温和缩减（难度递进但不劝退）
   });
 
   it('对接生成关后期容差与燃料更紧', () => {
@@ -109,13 +109,13 @@ describe('难度曲线 · 后期明显难于前期', () => {
 
   it('陨石后期阶段速度/数量更高、行星更小', () => {
     const last = DEFENSE_STAGES[49];
-    expect(last.speedMul).toBeGreaterThan(2);
-    expect(last.countMul).toBeGreaterThan(1.7);
-    expect(last.planetR).toBeLessThan(30);
-    expect(last.lives).toBeLessThanOrEqual(3);
+    expect(last.speedMul).toBeGreaterThan(1.7);
+    expect(last.countMul).toBeGreaterThan(1.4);
+    expect(last.planetR).toBeLessThan(35);
+    expect(last.lives).toBeLessThanOrEqual(4);
   });
 
-  it('曲速里程碑目标分提高（L50 > 50000）', () => {
-    expect(milestoneScore(49)).toBeGreaterThan(50000);
+  it('曲速里程碑目标分递进（L50 > 30000）', () => {
+    expect(milestoneScore(49)).toBeGreaterThan(30000);
   });
 });

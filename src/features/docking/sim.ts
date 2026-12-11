@@ -239,8 +239,8 @@ export function dockStars(s: DockState): number {
   // 用时基准 90s：后期关卡常需 20–52s，60s 基准会让时间分长期偏低
   const timeScore = Math.max(0, 1 - s.t / 90);
   const total = fuelScore * 0.4 + precision * 0.35 + timeScore * 0.25;
-  // 阈值按 autopilot 实测校准（最高约 0.66）：0.65 让稳定自动驾驶偶得 3 星，人类精细操作更易达成
-  if (total >= 0.65) return 3;
-  if (total >= 0.40) return 2;
+  // 阈值按 autopilot 实测校准（最高约 0.66）：进一步下调让多数稳定对接可得 3 星，降低挫败感
+  if (total >= 0.58) return 3;
+  if (total >= 0.35) return 2;
   return 1;
 }

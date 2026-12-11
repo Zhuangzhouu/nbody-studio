@@ -102,18 +102,18 @@ export function buildLevel(index: number): Level {
     best = { angle: 20, speed: 7, pts };
   }
 
-  // 目标半径随难度缩小：从 1.5（接续手工关末段的 1.6）降到 0.65
-  const targetR = Math.max(0.65, 1.5 - tier * 0.85);
+  // 目标半径：1.9 → 1.15（此前 1.5→0.65 过小，后期解空间仅个位数，玩家几乎无法手动命中）
+  const targetR = Math.max(1.3, 1.9 - tier * 0.6);
 
   // 难度核心：目标从"解轨迹"上偏移，玩家必须找到一条略不同的弹道，而非照抄默认解。
   // 偏移越大，能命中的参数组合越少。用搜索确认偏移后仍存在解，否则退小偏移。
   const lo = Math.floor(best.pts.length * 0.35);
   const hi = Math.floor(best.pts.length * 0.75);
-  const basePt = best.pts[Math.floor((lo + hi) / 2)];
+  let basePt = best.pts[Math.floor((lo + hi) / 2)];
   let target: [number, number] = basePt;
   let solveAngle = best.angle, solveSpeed = best.speed;
   for (let offStep = 5; offStep >= 0; offStep--) {
-    const off = offStep * tier * 0.34;
+    const off = offStep * tier * 0.16; // 偏移减半，避免偏离标准弹道太远导致解空间塌陷
     const ang = offStep % 2 ? 0.7 : -0.9;
     const cand: [number, number] = [basePt[0] + Math.cos(ang) * off, basePt[1] + Math.sin(ang) * off];
     // 搜索能命中偏移目标的参数
@@ -140,8 +140,9 @@ export function buildLevel(index: number): Level {
   }
 
   // 解的滑杆区间：围绕搜索到的解，后期收窄到很小
-  const aPad = 14 - tier * 9;
-  const sPad = 1.1 - tier * 0.75;
+  // 滑杆范围放宽：后期仍收窄但不至于只剩个位数解
+  const aPad = 20 - tier * 8;
+  const sPad = 1.6 - tier * 0.7;
   const angleRange: [number, number] = [
     Math.max(-70, Math.floor(solveAngle - aPad) - 1),
     Math.min(95, Math.ceil(solveAngle + aPad) + 1),
@@ -164,6 +165,26 @@ export function buildLevel(index: number): Level {
   ];
   const name = names[index % names.length];
   const descTier = tier < 0.33 ? '入门' : tier < 0.66 ? '进阶' : '终局';
+
+  let finalR = targetR;
+  // 解空间自检：个别天体布局会遮挡目标导致解空间塌陷（<8 组），放大目标保证手动可玩
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const probe: Level = {
+      id: 'probe', name: '', desc: '', hint: '', bodies, start,
+      target: [target[0], target[1], finalR], hazards: bodies.map((_, i) => i),
+      angleRange, speedRange, defaultAngle: solveAngle, defaultSpeed: solveSpeed, maxSteps,
+    };
+    let count = 0;
+    for (let a = Math.ceil(angleRange[0]); a <= angleRange[1] && count < 8; a += 1) {
+      for (let k = 0; speedRange[0] + k * 0.2 <= speedRange[1] + 1e-9 && count < 8; k++) {
+        const s = Math.round((speedRange[0] + k * 0.2) * 10) / 10;
+        if (simulate(probe, a, s).status === 'win') count++;
+      }
+    }
+    if (count >= 8 || finalR >= 3.2) break;
+    finalR += 0.55;
+  }
+
   return {
     id: `gen-${index}`,
     name: `${name}`,
@@ -171,7 +192,7 @@ export function buildLevel(index: number): Level {
     hint: `目标很小且偏离"标准弹道"，需在 ${Math.round(solveAngle)}° / ${solveSpeed.toFixed(1)} 附近精细微调角度与速度。`,
     bodies,
     start,
-    target: [target[0], target[1], targetR],
+    target: [target[0], target[1], finalR],
     hazards: bodies.map((_, i) => i),
     angleRange,
     speedRange,

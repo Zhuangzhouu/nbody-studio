@@ -128,9 +128,9 @@ function withLog(s: VoyageState, msg: string): VoyageState {
 
 function enemyFor(node: VoyageNode, layer: number): Enemy {
   // 层数缩放封顶 14（提高后期难度，但仍避免强度爆炸导致必死）
-  const scale = Math.min(layer, 11);
-  const hull = 30 + scale * 9 + node.danger * 6;
-  return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack: 7 + scale * 2 + node.danger };
+  const scale = Math.min(layer, 9);
+  const hull = 30 + scale * 8 + node.danger * 6;
+  return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack: 7 + scale * 1.8 + node.danger };
 }
 
 /** 选择一个节点：扣燃料、进入事件或战斗 */
