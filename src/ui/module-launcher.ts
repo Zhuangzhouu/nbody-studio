@@ -38,7 +38,7 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
   { id: 'presentation', icon: '▣', name: '演示模式', desc: '隐藏编辑控件，只留画布', action: 'presentation', color: '#94a3b8' },
   // 期 1：引力弹弓挑战（原创）
   ...(FEATURES.slingshot
-    ? [{ id: 'slingshot', icon: '🎯', name: '引力弹弓', desc: '借引力抵达目标 · 3 关挑战', action: 'slingshot', color: '#5eead4' } as const]
+    ? [{ id: 'slingshot', icon: '🎯', name: '引力弹弓', desc: '借引力抵达目标 · 50 关挑战', action: 'slingshot', color: '#5eead4' } as const]
     : []),
   // 期 2：宇宙尺度尺（原创）
   ...(FEATURES.scaleRuler
@@ -46,7 +46,7 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
     : []),
   // 期 3：星座连线游戏（原创）
   ...(FEATURES.constellation
-    ? [{ id: 'constellation', icon: '✧', name: '星座连线', desc: '6 个星座 · 计时评分与知识卡', action: 'constellation', color: '#67e8f9' } as const]
+    ? [{ id: 'constellation', icon: '✧', name: '星座连线', desc: '51 个星座 · 计时评分与知识卡', action: 'constellation', color: '#67e8f9' } as const]
     : []),
   // 期 4：黑洞吞噬模拟（原创）
   ...(FEATURES.blackhole

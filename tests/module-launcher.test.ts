@@ -37,3 +37,12 @@ describe('启动模块选择页', () => {
     expect(savedModule()).toBeNull();
   });
 });
+
+describe('模块描述与实际关卡数一致', () => {
+  it('引力弹弓/星座连线描述中的关卡数与实际数据同步', () => {
+    const sling = LAUNCH_MODULES.find((m) => m.id === 'slingshot');
+    const cons = LAUNCH_MODULES.find((m) => m.id === 'constellation');
+    expect(sling?.desc).toContain('50 关');
+    expect(cons?.desc).toContain('51 个星座');
+  });
+});
