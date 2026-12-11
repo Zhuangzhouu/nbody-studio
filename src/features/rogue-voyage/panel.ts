@@ -104,9 +104,11 @@ export class RogueVoyagePanel {
   private refresh(): void {
     const s = this.s;
     const r = s.resources;
+    // 资源经多次 clamp/伤害计算会带浮点尾数（如 90.99999999999999），显示需取整
+    const num = (v: number) => String(Math.round(v));
     this.hud.textContent =
       `第 ${Math.min(s.layer + 1, VOYAGE_CONFIG.layers)}/${VOYAGE_CONFIG.layers} 层 · `
-      + `⛽ 燃料 ${r.fuel} · ❤️ 船体 ${r.hull} · 🛡 护盾 ${r.shield} · 💰 ${r.credits} · 分 ${s.score}`
+      + `⛽ 燃料 ${num(r.fuel)} · ❤️ 船体 ${num(r.hull)} · 🛡 护盾 ${num(r.shield)} · 💰 ${r.credits} · 分 ${s.score}`
       + (s.upgrades.length ? ` · 升级：${s.upgrades.join('、')}` : '');
     this.hud.dataset.status = s.status;
     this.updateBest();
@@ -144,7 +146,7 @@ export class RogueVoyagePanel {
       this.stage.append(
         el('div', 'rv-result-title', '🏆 远征成功'),
         el('div', 'rv-result-score', `最终得分 ${s.score}`),
-        el('div', 'rv-result-sub', `seed ${s.seed} · 用时 ${s.turns} 回合 · 剩余船体 ${s.resources.hull}`),
+        el('div', 'rv-result-sub', `seed ${s.seed} · 用时 ${s.turns} 回合 · 剩余船体 ${Math.round(s.resources.hull)}`),
       );
       this.sfx.play('phase');
       return;

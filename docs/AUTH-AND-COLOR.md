@@ -182,7 +182,7 @@ uStellar == 0 → 按速度/质量/距离渐变取色
 ### 4.1 自动化
 
 ```bash
-npm test                              # 623 项测试，含 3 项认证服务真启动集成测试
+npm test                              # 624 项测试，含 3 项认证服务真启动集成测试
 node tools/verify-auth.mjs            # 9 项浏览器验收（登录 + 假想星着色）
 node tools/verify-evolution-ui.mjs    # 40 项演化/预设验收
 npm run build                         # 类型检查 + 生产构建

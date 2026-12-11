@@ -154,3 +154,25 @@ describe('深空远征 · 终局与确定性', () => {
     expect(applyVoyageAction(chosen, { type: 'event', choice: 0 }).turns).toBeDefined();
   });
 });
+
+describe('深空远征 · 资源数值精度', () => {
+  it('敌人攻击力与战斗后资源均为整数（避免船体出现浮点尾数）', () => {
+    // 找一个 battle 节点进入战斗
+    let battleState: VoyageState | null = null;
+    for (let seed = 1; seed <= 20 && !battleState; seed++) {
+      const g = generateLayer(seed, 8); // 后期层，缩放系数大
+      const node = g.nodes.find((n) => n.kind === 'battle');
+      if (!node) continue;
+      const base = createVoyage(seed);
+      const s = chooseNode({ ...base, layer: 8, seed, nodes: g.nodes, rng: g.rng, status: 'choosing' }, node.id);
+      if (s.status === 'battle' && s.enemy) battleState = s;
+    }
+    expect(battleState).not.toBeNull();
+    const s = battleState as VoyageState;
+    expect(Number.isInteger(s.enemy!.attack)).toBe(true);
+    const after = battleTurn(s, 'defend');
+    for (const [k, v] of Object.entries(after.resources)) {
+      expect(Number.isInteger(v), `${k} 应为整数，实际 ${v}`).toBe(true);
+    }
+  });
+});

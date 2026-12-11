@@ -130,7 +130,9 @@ function enemyFor(node: VoyageNode, layer: number): Enemy {
   // 层数缩放封顶 14（提高后期难度，但仍避免强度爆炸导致必死）
   const scale = Math.min(layer, 9);
   const hull = 30 + scale * 8 + node.danger * 6;
-  return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack: 7 + scale * 1.8 + node.danger };
+  // attack 取整：小数伤害会让船体出现 90.99999999999999 这类浮点尾数
+  const attack = Math.round(7 + scale * 1.8 + node.danger);
+  return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack };
 }
 
 /** 选择一个节点：扣燃料、进入事件或战斗 */
