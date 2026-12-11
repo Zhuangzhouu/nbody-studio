@@ -30,6 +30,7 @@ export class ConstellationPanel {
   private wrong = new Set<string>();
   private selected: number | null = null;
   private hints = 0;
+  private completed = false;
   private startTime = 0;
   private timer: number | null = null;
   private statusEl!: HTMLElement;
@@ -100,6 +101,7 @@ export class ConstellationPanel {
     this.wrong.clear();
     this.selected = null;
     this.hints = 0;
+    this.completed = false;
     const c = this.constellation;
     for (const b of Array.from(this.root.querySelectorAll('[data-constellation]')) as HTMLElement[]) {
       b.classList.toggle('is-current', b.dataset.constellation === String(i));
@@ -119,6 +121,7 @@ export class ConstellationPanel {
   }
 
   private onClick(e: MouseEvent): void {
+    if (this.completed) return; // 完成后锁定交互，避免重复结算/改分
     const rect = this.canvas.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
@@ -143,6 +146,7 @@ export class ConstellationPanel {
   }
 
   private useHint(): void {
+    if (this.completed) return;
     const next = this.constellation.edges.find(([u, v]) => !this.drawn.has(edgeKey(u, v)));
     if (!next) return;
     this.drawn.add(edgeKey(next[0], next[1]));
@@ -155,6 +159,8 @@ export class ConstellationPanel {
     const total = this.constellation.edges.length;
     const done = this.drawn.size;
     if (done === total) {
+      if (this.completed) return; // 幂等：结算只执行一次
+      this.completed = true;
       const sec = (performance.now() - this.startTime) / 1000;
       const score = Math.max(0, Math.round(1000 - sec * 10 - this.hints * 80));
       const prevBest = loadBest();

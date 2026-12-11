@@ -14,7 +14,12 @@ type BestMap = Record<string, { steps: number; angle: number; speed: number }>;
 function loadBest(): BestMap {
   try {
     const raw = localStorage.getItem(BEST_KEY);
-    return raw ? JSON.parse(raw) as BestMap : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    // 脏数据兜底：JSON.parse 可能返回 null/数字/数组（旧版格式或损坏），
+    // 直接当对象用会在写入 this.best[lv.id] 时抛错导致面板崩溃。
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as BestMap;
   } catch { return {}; }
 }
 
