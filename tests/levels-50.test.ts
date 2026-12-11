@@ -21,8 +21,10 @@ describe('50 关扩充 · 结构完整性', () => {
     for (const lv of LEVELS.slice(11)) {
       let wins = 0;
       const [a0, a1] = lv.angleRange, [s0, s1] = lv.speedRange;
-      for (let a = a0; a <= a1 && wins === 0; a += 3) {
-        for (let s = s0; s <= s1; s += 0.4) {
+      // 与反向设计生成器一致的对齐网格（角度 1°、速度 0.2）
+      for (let a = Math.ceil(a0); a <= a1 && wins === 0; a += 1) {
+        for (let k = 0; s0 + k * 0.2 <= s1 + 1e-9; k++) {
+          const s = Math.round((s0 + k * 0.2) * 10) / 10;
           if (simulate(lv, a, s).status === 'win') { wins++; break; }
         }
       }
@@ -73,5 +75,47 @@ describe('50 关扩充 · 结构完整性', () => {
     expect(milestoneLevel(0)).toBe(0);
     expect(milestoneLevel(1e9)).toBe(49);
     expect(milestoneRemain(1e9)).toBe(0);
+  });
+});
+
+describe('难度曲线 · 后期明显难于前期', () => {
+  it('引力弹弓生成关后期解空间小于前期', () => {
+    const countWins = (lv: (typeof LEVELS)[number]): number => {
+      let n = 0;
+      const [a0, a1] = lv.angleRange, [s0, s1] = lv.speedRange;
+      for (let a = Math.ceil(a0); a <= a1; a += 1) {
+        for (let k = 0; s0 + k * 0.2 <= s1 + 1e-9; k++) {
+          const s = Math.round((s0 + k * 0.2) * 10) / 10;
+          if (simulate(lv, a, s).status === 'win') n++;
+        }
+      }
+      return n;
+    };
+    const early = LEVELS.slice(11, 20).map(countWins).reduce((a, b) => a + b, 0) / 9;
+    const late = LEVELS.slice(41, 50).map(countWins).reduce((a, b) => a + b, 0) / 9;
+    expect(late).toBeLessThan(early * 0.7); // 后期解空间至少缩减 30%
+  });
+
+  it('对接生成关后期容差与燃料更紧', () => {
+    const early = DOCK_LEVELS[12], late = DOCK_LEVELS[37];
+    expect(late.tolerance).toBeLessThan(early.tolerance);
+    expect(late.fuel).toBeLessThan(early.fuel);
+  });
+
+  it('着陆器生成关后期着陆坪更窄', () => {
+    const early = LANDER_LEVELS[8].config, late = LANDER_LEVELS[49].config;
+    expect(late.padHalf).toBeLessThanOrEqual(early.padHalf);
+  });
+
+  it('陨石后期阶段速度/数量更高、行星更小', () => {
+    const last = DEFENSE_STAGES[49];
+    expect(last.speedMul).toBeGreaterThan(2);
+    expect(last.countMul).toBeGreaterThan(1.7);
+    expect(last.planetR).toBeLessThan(30);
+    expect(last.lives).toBeLessThanOrEqual(3);
+  });
+
+  it('曲速里程碑目标分提高（L50 > 50000）', () => {
+    expect(milestoneScore(49)).toBeGreaterThan(50000);
   });
 });

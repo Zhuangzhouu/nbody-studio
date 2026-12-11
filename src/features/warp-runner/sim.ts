@@ -211,7 +211,7 @@ export function finalScore(s: RunnerState): number {
 /** 第 i 关所需累计得分（0-based）。目标分随关卡递增但增速放缓，保证前期快速进阶。 */
 export function milestoneScore(levelIndex: number): number {
   const i = Math.max(0, Math.min(49, levelIndex));
-  return Math.round(200 * (i + 1) + 12 * i * i);
+  return Math.round(260 * (i + 1) + 16 * i * i);
 }
 
 /** 当前累计分对应的关卡序号（0-based）。 */

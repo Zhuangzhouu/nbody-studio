@@ -127,8 +127,8 @@ function withLog(s: VoyageState, msg: string): VoyageState {
 }
 
 function enemyFor(node: VoyageNode, layer: number): Enemy {
-  // 层数缩放封顶（50 层模式下避免敌人强度爆炸导致必死），后期靠危险度/事件多样性体现难度
-  const scale = Math.min(layer, 8);
+  // 层数缩放封顶 14（提高后期难度，但仍避免强度爆炸导致必死）
+  const scale = Math.min(layer, 11);
   const hull = 30 + scale * 9 + node.danger * 6;
   return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack: 7 + scale * 2 + node.danger };
 }
@@ -238,7 +238,7 @@ export function battleTurn(s: VoyageState, move: 'attack' | 'defend' | 'retreat'
     }
     msg = '撤退失败，敌人追击';
   } else {
-    const dmg = Math.round(12 + r.v * 10 + (move === 'defend' ? -4 : 0));
+    const dmg = Math.round(15 + r.v * 11 + (move === 'defend' ? -4 : 0));
     enemy.hull -= dmg;
     msg = `对 ${enemy.name} 造成 ${dmg} 伤害`;
     if (enemy.hull <= 0) {
@@ -252,7 +252,7 @@ export function battleTurn(s: VoyageState, move: 'attack' | 'defend' | 'retreat'
   }
 
   // 敌方回合
-  const hit = Math.max(2, enemy.attack - (move === 'defend' ? 7 : 0));
+  const hit = Math.max(2, enemy.attack - (move === 'defend' ? 10 : 0));
   if (res.shield > 0) {
     const absorbed = Math.min(res.shield, hit);
     res.shield -= absorbed;
@@ -279,7 +279,7 @@ function advance(s: VoyageState): VoyageState {
   // 每 5 层里程碑补给：防止 50 层长跑因资源枯竭变成必死局
   const milestone = nextLayer > 0 && nextLayer % 5 === 0 && nextLayer < VOYAGE_CONFIG.layers;
   const res = milestone
-    ? { ...s.resources, fuel: clamp(s.resources.fuel + 10), hull: clamp(s.resources.hull + 15), shield: clamp(s.resources.shield + 15) }
+    ? { ...s.resources, fuel: clamp(s.resources.fuel + 10), hull: clamp(s.resources.hull + 22), shield: clamp(s.resources.shield + 22) }
     : s.resources;
   let next: VoyageState = {
     ...s,

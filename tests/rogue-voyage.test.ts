@@ -112,10 +112,10 @@ describe('深空远征 · 节点与事件', () => {
     const battleNode = { id: 'B', layer: 0, slot: 0, kind: 'battle' as const, label: '战斗', danger: 1 };
     const base: VoyageState = {
       ...createVoyage(3), status: 'battle', current: battleNode,
-      enemy: { name: '强敌', hull: 999, maxHull: 999, attack: 20 },
+      enemy: { name: '强敌', hull: 999, maxHull: 999, attack: 23 },
       resources: { fuel: 100, hull: 100, shield: 10, credits: 0 },
     };
-    const next = battleTurn(base, 'defend'); // 伤害 20-7=13，护盾 10 吸收，溢出 3
+    const next = battleTurn(base, 'defend'); // 伤害 23-10=13，护盾 10 吸收，溢出 3
     expect(next.resources.shield).toBe(0);
     expect(next.resources.hull).toBe(97);
   });

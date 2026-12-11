@@ -7,6 +7,7 @@
  */
 
 import type { Level } from './levels';
+import { simulate } from './sim';
 
 const G = 1;
 const SOFT = 0.35;
@@ -67,7 +68,7 @@ function trace(
 /** 生成第 index 关（0-based，用于第 12 关及以后）。 */
 export function buildLevel(index: number): Level {
   const rng = makeRng(0xA11CE + index * 7919);
-  const tier = Math.min(1, index / 48); // 0..1 难度进度
+  const tier = Math.min(1, index / 38); // 0..1 难度进度（39 个生成关覆盖完整难度谱）
 
   // 天体数量：1→4 随难度；后期有黑洞（大质量）
   const nBodies = 1 + Math.floor(tier * 3.2 + rng() * 0.8);
@@ -101,27 +102,55 @@ export function buildLevel(index: number): Level {
     best = { angle: 20, speed: 7, pts };
   }
 
-  // 取轨迹中点作为目标中心（离起点足够远，离所有天体足够远）
+  // 目标半径随难度缩小：从 1.5（接续手工关末段的 1.6）降到 0.65
+  const targetR = Math.max(0.65, 1.5 - tier * 0.85);
+
+  // 难度核心：目标从"解轨迹"上偏移，玩家必须找到一条略不同的弹道，而非照抄默认解。
+  // 偏移越大，能命中的参数组合越少。用搜索确认偏移后仍存在解，否则退小偏移。
   const lo = Math.floor(best.pts.length * 0.35);
   const hi = Math.floor(best.pts.length * 0.75);
-  let target: [number, number] = best.pts[Math.floor((lo + hi) / 2)];
-  for (const [tx, ty] of best.pts.slice(lo, hi)) {
-    const clear = bodies.every(([bx, by, , br]) => Math.hypot(tx - bx, ty - by) > br + 0.9);
-    if (clear) { target = [tx, ty]; break; }
+  const basePt = best.pts[Math.floor((lo + hi) / 2)];
+  let target: [number, number] = basePt;
+  let solveAngle = best.angle, solveSpeed = best.speed;
+  for (let offStep = 5; offStep >= 0; offStep--) {
+    const off = offStep * tier * 0.34;
+    const ang = offStep % 2 ? 0.7 : -0.9;
+    const cand: [number, number] = [basePt[0] + Math.cos(ang) * off, basePt[1] + Math.sin(ang) * off];
+    // 搜索能命中偏移目标的参数
+    const probe: Level = {
+      id: 'probe', name: '', desc: '', hint: '', bodies, start,
+      target: [cand[0], cand[1], targetR], hazards: bodies.map((_, i) => i),
+      angleRange: [best.angle - 30, best.angle + 30],
+      speedRange: [Math.max(0.5, best.speed - 3), best.speed + 3],
+      defaultAngle: best.angle, defaultSpeed: best.speed, maxSteps,
+    };
+    let found = false;
+    // 网格起点对齐到整数度 / 0.1 倍速度，保证解坐落在标准验证网格上
+    const aStart = Math.ceil(probe.angleRange[0]);
+    const sStart = Math.ceil(probe.speedRange[0] * 10) / 10;
+    for (let a = aStart; a <= probe.angleRange[1] && !found; a += 1) {
+      for (let k = 0; sStart + k * 0.2 <= probe.speedRange[1]; k++) {
+        const s = Math.round((sStart + k * 0.2) * 10) / 10;
+        if (simulate(probe, a, s).status === 'win') {
+          target = cand; solveAngle = a; solveSpeed = s; found = true; break;
+        }
+      }
+    }
+    if (found) break;
   }
-  // 目标半径随难度缩小
-  const targetR = Math.max(0.85, 2.0 - tier * 1.15);
 
-  // 解的滑杆区间：包含解参数但留出调整空间（后期区间收窄）
-  const aPad = 26 - tier * 12;
-  const sPad = 2.0 - tier * 0.7;
+  // 解的滑杆区间：围绕搜索到的解，后期收窄到很小
+  const aPad = 14 - tier * 9;
+  const sPad = 1.1 - tier * 0.75;
   const angleRange: [number, number] = [
-    Math.max(-70, Math.floor(best.angle - aPad)),
-    Math.min(95, Math.ceil(best.angle + aPad)),
+    Math.max(-70, Math.floor(solveAngle - aPad) - 1),
+    Math.min(95, Math.ceil(solveAngle + aPad) + 1),
   ];
+  // 下界与解相差 0.2 的整数倍，保证 0.2 步长的验证网格必然经过解
+  const sSteps = Math.max(1, Math.floor(sPad / 0.2));
   const speedRange: [number, number] = [
-    Math.max(0.5, Math.floor(best.speed - sPad)),
-    Math.min(11, Math.ceil(best.speed + sPad)),
+    Math.max(0.5, Math.round((solveSpeed - sSteps * 0.2) * 10) / 10),
+    Math.min(11, Math.round((solveSpeed + sSteps * 0.2) * 10) / 10),
   ];
 
   const names = [
@@ -139,15 +168,15 @@ export function buildLevel(index: number): Level {
     id: `gen-${index}`,
     name: `${name}`,
     desc: `${descTier}关卡：借 ${nBodies} 个天体的引力，把探测器送达目标区。`,
-    hint: `目标变小了，微调发射角度（约 ${Math.round(best.angle)}°）与速度（约 ${best.speed.toFixed(1)}）附近寻找弹道。`,
+    hint: `目标很小且偏离"标准弹道"，需在 ${Math.round(solveAngle)}° / ${solveSpeed.toFixed(1)} 附近精细微调角度与速度。`,
     bodies,
     start,
     target: [target[0], target[1], targetR],
     hazards: bodies.map((_, i) => i),
     angleRange,
     speedRange,
-    defaultAngle: Math.round(best.angle - 8),
-    defaultSpeed: Number((best.speed - 0.8).toFixed(1)),
+    defaultAngle: Math.round(solveAngle - 10),
+    defaultSpeed: Number((solveSpeed - 1).toFixed(1)),
     maxSteps,
   };
 }

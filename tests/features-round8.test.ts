@@ -25,8 +25,11 @@ describe('原创趣味功能（期 2 + 期 1）', () => {
     expect(LEVELS).toHaveLength(50);
     for (const lv of LEVELS) {
       let wins = 0;
-      for (let a = lv.angleRange[0]; a <= lv.angleRange[1]; a += 2) {
-        for (let s = lv.speedRange[0]; s <= lv.speedRange[1]; s += 0.3) {
+      const [a0, a1] = lv.angleRange, [s0, s1] = lv.speedRange;
+      // 网格与生成器对齐：角度整数起步长 1，速度 0.2 步长
+      for (let a = Math.ceil(a0); a <= a1; a += 1) {
+        for (let k = 0; s0 + k * 0.2 <= s1 + 1e-9; k++) {
+          const s = Math.round((s0 + k * 0.2) * 10) / 10;
           if (simulate(lv, a, s).status === 'win') wins++;
         }
       }
