@@ -112,3 +112,25 @@ describe('月面着陆器 · 关卡', () => {
     expect(finale.gravity).toBeGreaterThan(early.gravity);
   });
 });
+
+describe('月面着陆器 · 触地姿态判定', () => {
+  it('无推力自由落体时，倾角滑杆不影响软着陆判定', () => {
+    // 物理上无推力时姿态不改变运动；此前实现会把 angle=60 误判为"姿态倾斜"
+    const cfg = { gravity: 9, maxThrust: 22, fuel: 10, padX: 500, padHalf: 100 };
+    // y 很低 + 初始下降速度在 SAFE_VY 内，自由落体触地时仍安全
+    const start = { ...createState(cfg), x: 500, y: 6, vx: 0, vy: -8, fuel: 0 };
+    // 用 step 推进到触地：推力 0、倾角 60
+    let s = start;
+    for (let i = 0; i < 120 && s.status === 'flying'; i++) s = step(s, cfg, 0, 60, 1 / 60);
+    expect(s.status).toBe('landed');
+  });
+
+  it('有推力且倾角过大仍判坠毁', () => {
+    const cfg = { gravity: 9, maxThrust: 22, fuel: 10, padX: 500, padHalf: 100 };
+    const start = { ...createState(cfg), x: 500, y: 20, vx: 0, vy: -10, fuel: 5 };
+    let s = start;
+    for (let i = 0; i < 120 && s.status === 'flying'; i++) s = step(s, cfg, 0.5, 50, 1 / 60);
+    // 推力存在时 50° 超阈值（或由此产生的横速超限），必须坠毁而非自动放行
+    expect(s.status).toBe('crashed');
+  });
+});

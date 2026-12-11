@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.1.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.1.0)
-[![Tests](https://img.shields.io/badge/tests-620%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-623%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -183,7 +183,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 620 项单元测试（77 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 623 项单元测试（77 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -607,7 +607,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  620 项测试（77 个文件）
+tests/                  623 项测试（77 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -615,7 +615,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **620 项单元测试全部通过**（77 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **623 项单元测试全部通过**（77 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
@@ -811,6 +811,12 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 后期解空间比前期缩减 30% 以上；对接容差/燃料曲线递降；着陆器着陆坪收窄至 78%；
 陨石末关 11 波/速度 2.2×/数量 1.8×/行星半径 26；远征敌人强度上限提升且保留失败可能（4 seed 中 1 个失败）；
 曲速里程碑目标提高 30%。难度曲线测试固化在 `tests/levels-50.test.ts`。
+
+**体验与 bug 修复**：着陆器修正"推力为 0 时仍按倾角判姿态倾斜"的物理错误（无推力时滑杆角度不影响着陆）；
+生成关燃料 +20%，autopilot 星级从 24 个 1 星改善为 15 个 3 星 / 21 个 2 星 / 14 个 1 星。
+对接修正星级精度分恒为 0 的评分 bug（压线成功也应有精度分），按实测校准 3 星阈值，
+autopilot 星级从 0 个 3 星变为 1 个 3 星 / 39 个 2 星 / 10 个 1 星。时长基准 60s→90s。
+以上均有回归测试覆盖。
 
 **50 关扩充**：针对"每个游戏至少 50 关"，七个可玩游戏全部达标——引力弹弓 **50** 关、
 轨道对接 **50** 关、月面着陆器 **50** 关、陨石拦截 **50** 阶段、星座连线 **51** 星座、

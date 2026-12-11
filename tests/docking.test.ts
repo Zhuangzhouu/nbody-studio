@@ -135,3 +135,22 @@ describe('轨道对接 · 关卡与星级', () => {
     expect(dockStars(createDock(0))).toBe(0); // 未完成不给星
   });
 });
+
+describe('轨道对接 · 精度评分边界', () => {
+  it('压线成功的对接仍获得精度分（修复 precision 恒为 0）', () => {
+    // 构造距离接近容差上限的合法对接：旧公式 1 - dist/(cap) - speed项 会变负被 clamp 到 0，
+    // 导致只有压线成功永远拿不到 3 星；新公式在容差内线性映射，压线也能拿 2 星以上。
+    const s = atPort(0);
+    const cap = DOCK_CONFIG.portDistance * DOCK_LEVELS[0].tolerance;
+    const nearLimit = {
+      ...s,
+      x: s.x + cap * 0.92,
+      status: 'docked' as const, fuel: 1, t: 2,
+    };
+    const precise = { ...s, status: 'docked' as const, fuel: 1, t: 2 };
+    // 两者都合法对接；精确对接 3 星，压线对接至少 2 星（精度分不再归零）
+    expect(dockStars(precise)).toBe(3);
+    expect(dockStars(nearLimit)).toBeGreaterThanOrEqual(2);
+    expect(dockStars(nearLimit)).toBeLessThanOrEqual(dockStars(precise));
+  });
+});

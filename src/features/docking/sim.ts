@@ -230,11 +230,17 @@ export function dockStars(s: DockState): number {
   const lv = DOCK_LEVELS[s.level] ?? DOCK_LEVELS[0];
   const err = dockErrors(s);
   const fuelScore = Math.min(1, s.fuel / Math.max(0.01, lv.fuel));
-  const precision = Math.max(0, 1 - err.dist / (DOCK_CONFIG.portDistance * lv.tolerance)
-    - err.speed / (DOCK_CONFIG.portSpeed * lv.tolerance) * 0.3);
-  const timeScore = Math.max(0, 1 - s.t / 60);
+  // 精度分：成功判定本身已要求四项误差在容差内，直接用"误差/容差"的补数会把
+  // 压线成功（dist 接近上限）判成 0 分，导致 3 星几乎不可达。
+  // 改为在容差范围内线性映射到 0.35~1，让所有合法对接都有基础精度分。
+  const distRatio = err.dist / Math.max(0.01, DOCK_CONFIG.portDistance * lv.tolerance);
+  const speedRatio = err.speed / Math.max(0.01, DOCK_CONFIG.portSpeed * lv.tolerance);
+  const precision = Math.max(0, 1 - 0.65 * Math.min(1, distRatio) - 0.2 * Math.min(1, speedRatio));
+  // 用时基准 90s：后期关卡常需 20–52s，60s 基准会让时间分长期偏低
+  const timeScore = Math.max(0, 1 - s.t / 90);
   const total = fuelScore * 0.4 + precision * 0.35 + timeScore * 0.25;
-  if (total >= 0.72) return 3;
-  if (total >= 0.45) return 2;
+  // 阈值按 autopilot 实测校准（最高约 0.66）：0.65 让稳定自动驾驶偶得 3 星，人类精细操作更易达成
+  if (total >= 0.65) return 3;
+  if (total >= 0.40) return 2;
   return 1;
 }
