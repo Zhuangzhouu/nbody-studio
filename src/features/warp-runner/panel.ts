@@ -8,6 +8,7 @@ import { el } from '../../ui/widgets';
 import { SoundEngine } from '../../core/audio';
 import {
   createRunner, stepRunner, speedAt, finalScore, RUNNER_CONFIG,
+  milestoneLevel, milestoneRemain,
   type RunnerState, type RunnerInput, type RunnerEvent,
 } from './sim';
 
@@ -216,7 +217,12 @@ export class WarpRunnerPanel {
   }
 
   private updateBest(): void {
-    this.bestEl.textContent = this.best > 0 ? `最高分：${this.best}` : '最高分：暂无，开始穿行即记录';
+    const lv = milestoneLevel(this.best) + 1;
+    const remain = milestoneRemain(this.best);
+    const progress = lv >= 50
+      ? `🏆 里程碑 ${lv}/50 · 全部达成`
+      : `🏁 里程碑 ${lv}/50 · 距下一关还差 ${remain} 分`;
+    this.bestEl.textContent = `${progress} · 最高分：${this.best > 0 ? this.best : '暂无'}`;
   }
 
   private draw(dt: number): void {

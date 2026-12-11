@@ -7,16 +7,24 @@ import {
 function play(seed: number, strategy: 'first' | 'safe' = 'first'): VoyageState {
   let s = createVoyage(seed);
   let guard = 0;
-  while (s.status !== 'won' && s.status !== 'lost' && guard++ < 200) {
+  // 50 层长跑：优先补给/商人/遗迹，避开战斗；保守策略全程防御并优先维修
+  const order: string[] = ['supply', 'merchant', 'relic', 'star', 'storm', 'battle'];
+  while (s.status !== 'won' && s.status !== 'lost' && guard++ < 900) {
     if (s.status === 'choosing') {
       const node = strategy === 'safe'
-        ? (s.nodes.find((n) => n.kind === 'supply' || n.kind === 'merchant') ?? s.nodes[0])
+        ? (order.map((k) => s.nodes.find((n) => n.kind === k)).find(Boolean) ?? s.nodes[0])
         : s.nodes[0];
       s = chooseNode(s, node.id);
     } else if (s.status === 'event') {
-      s = resolveEvent(s, 0);
+      const k = s.current?.kind;
+      let c = 0;
+      if (strategy === 'safe') {
+        if (k === 'supply') c = 1; // 燃料充足，优先维修
+        else if (k !== 'merchant') c = 1; // 其余事件选稳健分支
+      }
+      s = resolveEvent(s, c);
     } else if (s.status === 'battle') {
-      s = battleTurn(s, 'attack');
+      s = battleTurn(s, strategy === 'safe' ? 'defend' : 'attack');
     }
   }
   return s;
@@ -115,7 +123,7 @@ describe('深空远征 · 节点与事件', () => {
 
 describe('深空远征 · 终局与确定性', () => {
   it('能走到胜利终局并获得结算分', () => {
-    const s = play(20261210);
+    const s = play(20261210, "safe");
     expect(s.status).toBe('won');
     expect(s.layer).toBe(VOYAGE_CONFIG.layers);
     expect(s.score).toBeGreaterThan(500);

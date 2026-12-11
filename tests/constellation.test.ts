@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { CONSTELLATIONS, starColor } from '../src/features/constellation/data';
 
 describe('星座连线 · 数据完整性', () => {
-  it('提供 12 个星座且 id 唯一', () => {
-    expect(CONSTELLATIONS).toHaveLength(12);
-    expect(new Set(CONSTELLATIONS.map((c) => c.id)).size).toBe(12);
+  it('提供 51 个星座且 id 唯一', () => {
+    expect(CONSTELLATIONS).toHaveLength(51);
+    expect(new Set(CONSTELLATIONS.map((c) => c.id)).size).toBe(51);
   });
 
   it('每个星座的星点/边/提示合法', () => {

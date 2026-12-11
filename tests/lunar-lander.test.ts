@@ -77,8 +77,8 @@ describe('月面着陆器核心', () => {
 });
 
 describe('月面着陆器 · 关卡', () => {
-  it('提供 8 个关卡且配置/初始状态合法', () => {
-    expect(LANDER_LEVELS).toHaveLength(8);
+  it('提供 50 个关卡且配置/初始状态合法', () => {
+    expect(LANDER_LEVELS).toHaveLength(50);
     for (const lv of LANDER_LEVELS) {
       expect(lv.config.fuel).toBeGreaterThan(0);
       expect(lv.config.maxThrust).toBeGreaterThan(lv.config.gravity);

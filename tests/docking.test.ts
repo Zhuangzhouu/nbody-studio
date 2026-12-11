@@ -109,8 +109,8 @@ describe('轨道对接 · 物理与资源', () => {
 });
 
 describe('轨道对接 · 关卡与星级', () => {
-  it('十二关难度参数整体递进', () => {
-    expect(DOCK_LEVELS).toHaveLength(12);
+  it('五十关难度参数整体递进', () => {
+    expect(DOCK_LEVELS).toHaveLength(50);
     // 容差整体收紧（允许个别关为可通关性微调放宽）
     expect(DOCK_LEVELS[DOCK_LEVELS.length - 1].tolerance).toBeLessThan(DOCK_LEVELS[0].tolerance);
     // 后期关卡燃料更紧张或目标更难

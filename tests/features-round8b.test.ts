@@ -15,8 +15,8 @@ describe('原创趣味功能（期 3 + 期 4）', () => {
     expect(mod).toContain('FEATURES.blackhole');
   });
 
-  it('星座数据含 12 星座且连线合法', () => {
-    expect(CONSTELLATIONS).toHaveLength(12);
+  it('星座数据含 51 星座且连线合法', () => {
+    expect(CONSTELLATIONS).toHaveLength(51);
     for (const c of CONSTELLATIONS) {
       expect(c.edges.length).toBeGreaterThan(0);
       expect(c.hintStars.length).toBeGreaterThan(0);

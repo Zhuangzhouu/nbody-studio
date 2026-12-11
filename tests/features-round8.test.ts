@@ -22,11 +22,11 @@ describe('原创趣味功能（期 2 + 期 1）', () => {
   });
 
   it('弹弓全部关卡均有可通关解', () => {
-    expect(LEVELS).toHaveLength(11);
+    expect(LEVELS).toHaveLength(50);
     for (const lv of LEVELS) {
       let wins = 0;
-      for (let a = lv.angleRange[0]; a <= lv.angleRange[1]; a += 4) {
-        for (let s = lv.speedRange[0]; s <= lv.speedRange[1]; s += 0.4) {
+      for (let a = lv.angleRange[0]; a <= lv.angleRange[1]; a += 2) {
+        for (let s = lv.speedRange[0]; s <= lv.speedRange[1]; s += 0.3) {
           if (simulate(lv, a, s).status === 'win') wins++;
         }
       }

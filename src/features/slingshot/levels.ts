@@ -27,7 +27,8 @@ export interface Level {
   maxSteps: number;
 }
 
-export const LEVELS: readonly Level[] = [
+/** 手工设计的前 11 关（已验证可通关） */
+const HANDMADE: readonly Level[] = [
   {
     id: 'flyby', name: '近距掠过', desc: '借一颗恒星的引力，把探测器送到侧后方的目标区。',
     hint: '瞄准恒星侧上方，让引力把轨迹弯向目标；太快会直飞、太慢会被捕获。',
@@ -172,4 +173,12 @@ export const LEVELS: readonly Level[] = [
     defaultSpeed: 8,
     maxSteps: 7000,
   },
+];
+
+import { buildLevel } from './level-gen';
+
+/** 50 关：11 个手工关 + 39 个反向设计生成关（每关保证有解）。 */
+export const LEVELS: readonly Level[] = [
+  ...HANDMADE,
+  ...Array.from({ length: 50 - HANDMADE.length }, (_, i) => buildLevel(i)),
 ];

@@ -2,7 +2,7 @@
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
 [![Release](https://img.shields.io/badge/release-v4.1.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.1.0)
-[![Tests](https://img.shields.io/badge/tests-608%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-615%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -183,7 +183,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 608 项单元测试（76 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 615 项单元测试（77 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -607,7 +607,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  608 项测试（76 个文件）
+tests/                  615 项测试（77 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -615,7 +615,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **608 项单元测试全部通过**（76 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **615 项单元测试全部通过**（77 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →
@@ -754,7 +754,7 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 - **🎯 引力弹弓挑战**：11 关（近距掠过 / 双星接力 / 避开深渊 + 8 个进阶关：高位投递、
   双星夹缝、反向弹射、三星迷宫、针眼目标、黑洞与伴星、远岸快递、终章引力舞），
   调发射角度与速度借引力抵达目标；独立测试粒子物理，命中判定、重试、
-  最佳成绩存 localStorage。全部 11 关经参数扫描验证有可通关解。
+  最佳成绩存 localStorage。全部 50 关经参数扫描验证有可通关解。
 
 **独立可回滚**：代码在 `src/features/scale-ruler/` 与 `src/features/slingshot/`，
 `src/features/flags.ts` 的 `FEATURES.scaleRuler` / `FEATURES.slingshot` 单独开关，
@@ -764,7 +764,7 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 
 按 `docs/FUN-GAMES-PLAN.md` 七期规划全部落地，均为原创、匹配深空物理风格：
 
-- **✧ 星座连线**：12 星座（猎户/大熊/天鹅/仙后/天蝎/南十字 + 天琴/天鹰/英仙/仙女/御夫/大犬），点击两星连线，
+- **✧ 星座连线**：51 星座（12 个手工 + 39 个生成：猎户/大熊/天鹅/天龙/武仙/飞马/孔雀等），点击两星连线，
   提示、计时评分、完成后显示科普知识卡；光谱色复用 SPECTRAL_TABLE 口径。
 - **● 黑洞吞噬**：可调黑洞质量与恒星粒子数，粒子受引力运动、进入视界被吞噬，
   吸积盘旋转、潮汐撕裂闪光与吞噬计数；全景/近观视角、暂停/重置。
@@ -791,10 +791,10 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 - **🛩️ 曲速穿行**：透视隧道跑酷，←→ 躲避小行星、收集晶体；连击倍率、护盾模块、
   难度随时间递增；接入程序化音效、命中屏幕震动 + 粒子 + 飘字，最高分持久化。
 - **🛰️ 轨道对接**：控制飞船主推/侧推/姿态（空格/W、←→、Q/E），与目标空间站对接；
-  距离/相对速度/姿态/角速度四项同时达标判定成功，12 关递进（自转+漂移+高速逼近等），
+  距离/相对速度/姿态/角速度四项同时达标判定成功，50 关递进（自转+漂移+高速逼近等），
   撞击损毁与燃料耗尽失败，三星评分与关卡星级持久化。
 - **🛸 深空远征**：Roguelike 星图冒险，每层选节点、管理燃料/船体/护盾/金币；
-  补给/战斗/遗迹/风暴/商人/未知星体六类事件、回合制战斗、5 层终局；
+  补给/战斗/遗迹/风暴/商人/未知星体六类事件、回合制战斗、50 层终局；
   种子确定性可复现（含每日挑战），得分与升级持久化。
 - **🏆 星际游戏厅**：跨游戏成绩墙 + 8 枚成就勋章 + 六档段位进度 + 每日挑战种子；
   自动读取各游戏最高分，把零散单局串成长期成长目标。
@@ -807,8 +807,9 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 纯 DOM 节点移动，事件监听/画布上下文/动画循环全部保留；`src/features/game-stage/`，
 与玩法解耦、不属于 `FEATURES` 开关（无开关也可安全使用）。
 
-**关卡扩充**：针对"游戏内关卡太少"，五个可玩游戏大幅加关——引力弹弓 3→**11** 关、
-轨道对接 5→**12** 关、月面着陆器 1→**8** 关（新增关卡表/关卡选择/星级存档）、
-陨石拦截 1→**5** 关（每关 N 波+生命/速度/行星半径递进）、星座连线 6→**12** 星座。
-每关均用参数扫描或自动驾驶脚本验证可通关；着陆器/陨石/对接关卡选择与星级持久化，
-全部关卡切换经浏览器验收（13 项 PASS，零报错）。顺带修复弹弓关卡高亮选择器失配的旧 bug。
+**50 关扩充**：针对"每个游戏至少 50 关"，七个可玩游戏全部达标——引力弹弓 **50** 关、
+轨道对接 **50** 关、月面着陆器 **50** 关、陨石拦截 **50** 阶段、星座连线 **51** 星座、
+深空远征 **50** 层（里程碑补给防必死局）、曲速穿行 **50** 里程碑。
+采用程序化生成 + 自动验证：弹弓用"反向设计"（先模拟轨迹再放目标）保证每关有解，
+对接/着陆器生成后用自动驾驶自检、不过关自动放宽重试；50 关列表限高滚动，
+远征星图改为当前层±2 的窗口显示。浏览器验收 15 项 PASS、零报错。

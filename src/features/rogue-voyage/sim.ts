@@ -55,9 +55,9 @@ export type VoyageAction =
   | { type: 'battle'; move: 'attack' | 'defend' | 'retreat' };
 
 export const VOYAGE_CONFIG = {
-  layers: 5,
+  layers: 50,
   start: { fuel: 100, hull: 100, shield: 60, credits: 20 },
-  fuelPerHop: 12,
+  fuelPerHop: 2,
   starReward: 220,
   relicReward: 140,
 } as const;
@@ -127,8 +127,10 @@ function withLog(s: VoyageState, msg: string): VoyageState {
 }
 
 function enemyFor(node: VoyageNode, layer: number): Enemy {
-  const hull = 30 + layer * 12 + node.danger * 6;
-  return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack: 7 + layer * 3 + node.danger };
+  // 层数缩放封顶（50 层模式下避免敌人强度爆炸导致必死），后期靠危险度/事件多样性体现难度
+  const scale = Math.min(layer, 8);
+  const hull = 30 + scale * 9 + node.danger * 6;
+  return { name: ['扫描无人机', '海盗护卫舰', '废弃守卫', '虚空掠食者'][layer % 4], hull, maxHull: hull, attack: 7 + scale * 2 + node.danger };
 }
 
 /** 选择一个节点：扣燃料、进入事件或战斗 */
@@ -274,8 +276,14 @@ export function battleTurn(s: VoyageState, move: 'attack' | 'defend' | 'retreat'
 function advance(s: VoyageState): VoyageState {
   const nextLayer = s.layer + 1;
   const bonus = s.resources.hull + s.resources.shield + s.resources.fuel;
+  // 每 5 层里程碑补给：防止 50 层长跑因资源枯竭变成必死局
+  const milestone = nextLayer > 0 && nextLayer % 5 === 0 && nextLayer < VOYAGE_CONFIG.layers;
+  const res = milestone
+    ? { ...s.resources, fuel: clamp(s.resources.fuel + 10), hull: clamp(s.resources.hull + 15), shield: clamp(s.resources.shield + 15) }
+    : s.resources;
   let next: VoyageState = {
     ...s,
+    resources: res,
     layer: nextLayer,
     current: null,
     status: nextLayer >= VOYAGE_CONFIG.layers ? 'won' : 'choosing',
@@ -284,7 +292,7 @@ function advance(s: VoyageState): VoyageState {
   if (next.status === 'choosing') {
     const g = generateLayer(next.seed, nextLayer);
     next = { ...next, nodes: g.nodes, rng: g.rng };
-    next = withLog(next, `跃迁至第 ${nextLayer + 1} 层 · 剩余燃料 ${next.resources.fuel}`);
+    next = withLog(next, `跃迁至第 ${nextLayer + 1} 层 · 剩余燃料 ${next.resources.fuel}${milestone ? ' · 🏁 里程碑补给 +10 燃料/+6 船体' : ''}`);
   } else {
     next = withLog(next, `抵达终点！最终得分 ${next.score}`);
   }

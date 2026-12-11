@@ -81,12 +81,12 @@ describe('陨石拦截核心', () => {
 });
 
 describe('陨石拦截 · 关卡阶段', () => {
-  it('提供 5 个关卡且参数递进', () => {
-    expect(DEFENSE_STAGES).toHaveLength(5);
-    for (let i = 1; i < DEFENSE_STAGES.length; i++) {
-      expect(DEFENSE_STAGES[i].waves).toBeGreaterThanOrEqual(DEFENSE_STAGES[i - 1].waves);
-      expect(DEFENSE_STAGES[i].speedMul).toBeGreaterThanOrEqual(DEFENSE_STAGES[i - 1].speedMul);
-    }
+  it('提供 50 个关卡且参数整体递进', () => {
+    expect(DEFENSE_STAGES).toHaveLength(50);
+    const first = DEFENSE_STAGES[0], last = DEFENSE_STAGES[DEFENSE_STAGES.length - 1];
+    expect(last.waves).toBeGreaterThan(first.waves);
+    expect(last.speedMul).toBeGreaterThan(first.speedMul);
+    expect(last.planetR).toBeLessThan(first.planetR);
   });
 
   it('创建关卡状态时生命/行星半径按关卡设置', () => {
@@ -123,7 +123,8 @@ describe('陨石拦截 · 关卡阶段', () => {
   });
 
   it('最终关清空判定全部通关', () => {
-    const last = { ...createStageState(4), stageWave: DEFENSE_STAGES[4].waves, status: 'playing' as const };
+    const li = DEFENSE_STAGES.length - 1;
+    const last = { ...createStageState(li), stageWave: DEFENSE_STAGES[li].waves, status: 'playing' as const };
     expect(allStagesCleared(last)).toBe(true);
     expect(allStagesCleared(createStageState(0))).toBe(false);
   });

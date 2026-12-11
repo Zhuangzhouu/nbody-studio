@@ -206,3 +206,23 @@ export function stepRunner(s: RunnerState, input: RunnerInput, dtIn: number): Ru
 export function finalScore(s: RunnerState): number {
   return s.score + s.collected * 5 + s.bestCombo * 20;
 }
+
+// ===== 里程碑关卡（50 关）：按累计得分递进，不改核心物理 =====
+/** 第 i 关所需累计得分（0-based）。目标分随关卡递增但增速放缓，保证前期快速进阶。 */
+export function milestoneScore(levelIndex: number): number {
+  const i = Math.max(0, Math.min(49, levelIndex));
+  return Math.round(200 * (i + 1) + 12 * i * i);
+}
+
+/** 当前累计分对应的关卡序号（0-based）。 */
+export function milestoneLevel(totalScore: number): number {
+  let lv = 0;
+  for (let i = 0; i < 50; i++) if (totalScore >= milestoneScore(i)) lv = i;
+  return lv;
+}
+
+/** 距下一关还差多少分（满级返回 0）。 */
+export function milestoneRemain(totalScore: number): number {
+  const lv = milestoneLevel(totalScore);
+  return lv >= 49 ? 0 : milestoneScore(lv + 1) - totalScore;
+}

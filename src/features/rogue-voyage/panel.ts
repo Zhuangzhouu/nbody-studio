@@ -117,7 +117,10 @@ export class RogueVoyagePanel {
 
   private renderMap(): void {
     this.map.replaceChildren();
-    for (let i = 0; i < VOYAGE_CONFIG.layers; i++) {
+    // 50 层模式下只显示当前层附近的窗口（前后各 2 层），避免 50 列撑爆布局
+    const lo = Math.max(0, this.s.layer - 2);
+    const hi = Math.min(VOYAGE_CONFIG.layers - 1, this.s.layer + 2);
+    for (let i = lo; i <= hi; i++) {
       const col = el('div', 'rv-layer');
       col.append(el('div', 'rv-layer-label', `第 ${i + 1} 层`));
       const reached = i < this.s.layer;

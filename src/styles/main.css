@@ -2035,3 +2035,20 @@ body.reduce-motion .hud-v.ux-flash-down{animation:none!important}
 /* 大屏打开时隐藏底层滚动条抖动 */
 body.game-stage-open{overflow:hidden}
 @media(max-width:720px){.gs-bar{padding:8px 12px;gap:8px}.gs-title{font-size:13px}.gs-tip{display:none}}
+
+/* ===== 50 关列表：限高滚动，避免撑爆侧栏 ===== */
+.sling-levels,.dk-levels,.ll-levels,.md-levels,.cons-levels{
+  max-height:118px;overflow-y:auto;overscroll-behavior:contain;
+  padding:4px;scrollbar-width:thin;scrollbar-color:rgba(125,170,230,.35) transparent;
+  border:1px solid rgba(120,160,220,.12);border-radius:10px;
+  background:rgba(6,12,24,.35)
+}
+.sling-levels::-webkit-scrollbar,.dk-levels::-webkit-scrollbar,
+.ll-levels::-webkit-scrollbar,.md-levels::-webkit-scrollbar,
+.cons-levels::-webkit-scrollbar{width:6px}
+.sling-levels::-webkit-scrollbar-thumb,.dk-levels::-webkit-scrollbar-thumb,
+.ll-levels::-webkit-scrollbar-thumb,.md-levels::-webkit-scrollbar-thumb,
+.cons-levels::-webkit-scrollbar-thumb{background:rgba(125,170,230,.3);border-radius:3px}
+/* 深空远征 50 层星图：横向滚动窗口 */
+.rv-map{max-height:150px;overflow-x:auto;overflow-y:hidden}
+.rv-layer{min-width:52px}
