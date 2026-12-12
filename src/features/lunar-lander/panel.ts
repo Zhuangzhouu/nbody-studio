@@ -109,6 +109,8 @@ export class LunarLanderPanel {
     tl.append(this.thrustInput, this.thrustVal);
     this.thrustInput.addEventListener('input', () => {
       this.auto = false;
+      this.thrustInput.classList.remove('is-auto');
+      this.angleInput.classList.remove('is-auto');
       this.thrustVal.textContent = `${this.thrustInput.value}%`;
     });
 
@@ -122,6 +124,8 @@ export class LunarLanderPanel {
     al.append(this.angleInput, this.angleVal);
     this.angleInput.addEventListener('input', () => {
       this.auto = false;
+      this.thrustInput.classList.remove('is-auto');
+      this.angleInput.classList.remove('is-auto');
       this.angleVal.textContent = `${this.angleInput.value}°`;
     });
     controls.append(tl, al);
@@ -148,6 +152,8 @@ export class LunarLanderPanel {
     this.s = createLevelState(this.levelIdx);
     this.history = [{ x: this.s.x, y: this.s.y }];
     this.auto = false;
+    this.thrustInput.classList.remove('is-auto');
+    this.angleInput.classList.remove('is-auto');
     this.thrustInput.value = '0';
     this.angleInput.value = '0';
     this.thrustVal.textContent = '0%';
@@ -167,10 +173,13 @@ export class LunarLanderPanel {
         if (this.auto) {
           const a = autopilot(this.s, this.cfg);
           thrust = a.thrust; angle = a.angle;
+          // 自动演示时实时拉动滑杆展示正解操作，并高亮以便观察
           this.thrustInput.value = String(Math.round(thrust * 100));
           this.angleInput.value = String(Math.round(angle));
           this.thrustVal.textContent = `${Math.round(thrust * 100)}%`;
           this.angleVal.textContent = `${Math.round(angle)}°`;
+          this.thrustInput.classList.add('is-auto');
+          this.angleInput.classList.add('is-auto');
         }
         this.s = step(this.s, this.cfg, thrust, angle, dt);
         if (this.history.length === 0 || Math.hypot(
@@ -264,20 +273,23 @@ export class LunarLanderPanel {
       ctx.stroke();
     }
 
-    // 着陆器
+    // 着陆器：机身与火焰一起旋转。
+    // 物理约定：angle>0 → ax>0（向右推），推力方向 (sin a, cos a)。
+    // canvas 的 y 轴向下，头部默认朝上 (0,-1)；ctx.rotate(+a) 顺时针旋转后头部指向
+    // (sin a, -cos a)，与屏幕上的推力方向一致。火焰在机身坐标系里恒向尾部（+y）喷。
     const lx = X(this.s.x), ly = Y(this.s.y);
+    const thrust = this.auto ? autopilot(this.s, cfg).thrust : Number(this.thrustInput.value) / 100;
+    const angle = this.auto ? autopilot(this.s, cfg).angle : Number(this.angleInput.value);
     ctx.save();
     ctx.translate(lx, ly);
+    ctx.rotate(angle * Math.PI / 180);
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(-6, -10, 12, 14);
     ctx.fillStyle = '#7dd3fc';
     ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(0, -18); ctx.lineTo(6, -10); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#94a3b8'; ctx.fillRect(-9, 2, 5, 3); ctx.fillRect(4, 2, 5, 3);
-    // 火焰
-    const thrust = this.auto ? autopilot(this.s, cfg).thrust : Number(this.thrustInput.value) / 100;
-    const angle = this.auto ? autopilot(this.s, cfg).angle : Number(this.angleInput.value);
+    // 火焰从尾部（canvas 下方）喷出，与推力方向相反——符合反作用力直觉
     if (thrust > 0.02 && this.s.fuel > 0 && this.s.status === 'flying') {
-      ctx.rotate(-angle * Math.PI / 180);
       const flame = 8 + thrust * 22 + Math.random() * 8;
       ctx.fillStyle = 'rgba(251,146,60,0.9)';
       ctx.beginPath(); ctx.moveTo(-4, 5); ctx.lineTo(0, 5 + flame); ctx.lineTo(4, 5); ctx.closePath(); ctx.fill();
@@ -286,9 +298,11 @@ export class LunarLanderPanel {
     }
     ctx.restore();
 
-    // HUD
+    // HUD：横速带方向（此前用 abs 隐藏了方向，玩家无法判断该往哪边修正）
+    const vxDir = this.s.vx > 0.5 ? '→' : this.s.vx < -0.5 ? '←' : '·';
+    const vyDir = this.s.vy > 0.5 ? '↑' : this.s.vy < -0.5 ? '↓' : '·';
     this.hud.textContent =
-      `高度 ${Math.max(0, this.s.y).toFixed(0)} · 下降 ${Math.abs(this.s.vy).toFixed(0)}/${SAFE_VY} · `
-      + `横速 ${Math.abs(this.s.vx).toFixed(0)}/${SAFE_VX} · 燃料 ${this.s.fuel.toFixed(1)} · ${this.s.t.toFixed(1)}s`;
+      `高度 ${Math.max(0, this.s.y).toFixed(0)} · 升降 ${vyDir}${Math.abs(this.s.vy).toFixed(0)}/${SAFE_VY} · `
+      + `横速 ${vxDir}${Math.abs(this.s.vx).toFixed(0)}/${SAFE_VX} · 燃料 ${this.s.fuel.toFixed(1)} · ${this.s.t.toFixed(1)}s`;
   }
 }

@@ -161,7 +161,8 @@ export const LANDER_LEVELS: readonly LanderLevel[] = [
   {
     id: 'tranquility', name: '静海基地', desc: '标准月面：宽阔着陆坪，燃料充足。',
     hint: '先让下降速度稳定，再微调倾角对准坪区中心。',
-    config: { gravity: 9, maxThrust: 22, fuel: 14, padX: 500, padHalf: 100 },
+    config: { gravity: 9, maxThrust: 22, fuel: 14, padX: 500, padHalf: 110 },
+    start: [300, 520, 12, 0], // 入门关：距离缩短、横速减半，留出学习刹车的时间
   },
   {
     id: 'crater', name: '环形山口', desc: '着陆坪偏左且变窄，需要更早修正横向位置。',
