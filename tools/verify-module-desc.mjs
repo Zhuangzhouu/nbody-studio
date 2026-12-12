@@ -1,0 +1,21 @@
+/** 验证模块启动器描述与实际关卡数一致。 */
+import { chromium } from 'playwright';
+import { findDevServer } from './dev-server.mjs';
+import { dismissWelcomeAndTutorial } from './welcome-helper.mjs';
+const URL=process.env.URL||await findDevServer();
+const b=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:1600,height:900}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const ck=(n,ok,d='')=>console.log(`${ok?'PASS':'FAIL'} ${n}${d?' · '+d:''}`);
+const wait=ms=>p.waitForTimeout(ms);
+await p.goto(URL+'?t='+Date.now(),{waitUntil:'networkidle'});
+await p.waitForSelector('#evo-timeline');
+await p.locator('[data-module="simulate"]').evaluate(el=>el.click());await wait(1000);
+await dismissWelcomeAndTutorial(p);
+await p.locator('#btn-modules').evaluate(el=>el.click());await wait(250);
+const body=await p.locator('#module-launcher').innerText();
+ck('引力弹弓描述 50 关',/引力弹弓[\s\S]{0,40}50 关/.test(body));
+ck('星座连线描述 51 星座',/星座连线[\s\S]{0,40}51 个星座/.test(body));
+ck('无过时 3 关/6 星座',!/3 关挑战|6 个星座/.test(body));
+ck('控制台零报错',errs.length===0,errs.slice(0,2).join(' | '));
+await b.close();
