@@ -175,4 +175,9 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`N-Body Studio 启动器已打开：http://localhost:${PORT}`);
   console.log('在浏览器打开上面的地址，点按钮即可启停服务。Ctrl+C 退出并关闭所有服务。');
+  // 开机自启用：AUTOSTART=1 时立即拉起全部服务，无需手动点按钮
+  if (process.env.AUTOSTART === '1') {
+    Object.keys(SERVICES).forEach(start);
+    console.log(`[AUTOSTART] 已自动启动全部服务：${Object.keys(SERVICES).join(', ')}`);
+  }
 });
