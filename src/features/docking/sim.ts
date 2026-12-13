@@ -42,19 +42,20 @@ export interface DockLevel {
 }
 
 export const DOCK_LEVELS: readonly DockLevel[] = [
-  { name: '近地停泊', startX: 60, startY: 8, startVx: -2, startVy: 0, startTheta: 0.3, startOmega: 0, targetSpin: 0, drift: 0, fuel: 1, tolerance: 1.8 },
-  { name: '缓慢自转', startX: 70, startY: -14, startVx: -1.5, startVy: 1, startTheta: -0.6, startOmega: 0, targetSpin: 0.15, drift: 0, fuel: 0.95, tolerance: 1.7 },
-  { name: '横向漂移', startX: 85, startY: 24, startVx: -3, startVy: -2, startTheta: 0.8, startOmega: 0.1, targetSpin: 0, drift: 4, fuel: 0.9, tolerance: 1.6 },
-  { name: '自旋 + 漂移', startX: 90, startY: -28, startVx: -2.5, startVy: 2.5, startTheta: 1.1, startOmega: -0.15, targetSpin: -0.18, drift: 5, fuel: 0.88, tolerance: 1.45 },
-  { name: '高速逼近', startX: 105, startY: 35, startVx: -5, startVy: -2.5, startTheta: -1.2, startOmega: 0.2, targetSpin: 0.22, drift: 6, fuel: 0.85, tolerance: 1.35 },
+  // ===== 教学关（1–12）：大幅放宽，保证人类操作可通关，主题递进 =====
+  { name: '近地停泊', startX: 50, startY: 6, startVx: -1.2, startVy: 0, startTheta: 0.2, startOmega: 0, targetSpin: 0, drift: 0, fuel: 1, tolerance: 2.0 },
+  { name: '缓慢自转', startX: 58, startY: -10, startVx: -1.0, startVy: 0.6, startTheta: -0.4, startOmega: 0, targetSpin: 0.08, drift: 0, fuel: 1, tolerance: 1.9 },
+  { name: '横向漂移', startX: 68, startY: 16, startVx: -1.8, startVy: -1.2, startTheta: 0.5, startOmega: 0.04, targetSpin: 0, drift: 2.5, fuel: 0.98, tolerance: 1.85 },
+  { name: '自旋 + 漂移', startX: 72, startY: -20, startVx: -1.6, startVy: 1.5, startTheta: 0.7, startOmega: -0.08, targetSpin: -0.1, drift: 3, fuel: 0.96, tolerance: 1.75 },
+  { name: '高速逼近', startX: 82, startY: 26, startVx: -2.2, startVy: -1.4, startTheta: -0.8, startOmega: 0.08, targetSpin: 0.12, drift: 3.5, fuel: 0.95, tolerance: 1.7 },
   // ===== 进阶关卡（6–12）=====
-  { name: '逆行对接口', startX: 78, startY: -10, startVx: -1.8, startVy: 1.2, startTheta: 2.2, startOmega: -0.05, targetSpin: -0.12, drift: 3, fuel: 0.88, tolerance: 1.45 },
-  { name: '远端漂移', startX: 95, startY: 18, startVx: -3.5, startVy: -1.5, startTheta: 0.6, startOmega: 0, targetSpin: 0.1, drift: 10, fuel: 0.8, tolerance: 1.25 },
-  { name: '双重自旋', startX: 85, startY: -22, startVx: -2.4, startVy: 1.8, startTheta: -0.8, startOmega: -0.12, targetSpin: 0.18, drift: 4, fuel: 0.85, tolerance: 1.35 },
-  { name: '低燃料', startX: 75, startY: 12, startVx: -2.2, startVy: -0.8, startTheta: 0.4, startOmega: 0, targetSpin: 0.12, drift: 4, fuel: 0.55, tolerance: 1.15 },
-  { name: '高速自旋', startX: 92, startY: -28, startVx: -3, startVy: 2, startTheta: 1.1, startOmega: 0.08, targetSpin: -0.15, drift: 5, fuel: 0.9, tolerance: 1.4 },
-  { name: '窄门精配', startX: 82, startY: 20, startVx: -2.5, startVy: -2, startTheta: -0.5, startOmega: 0.05, targetSpin: 0.18, drift: 6, fuel: 0.72, tolerance: 1.0 },
-  { name: '终章 · 深空对接', startX: 100, startY: -34, startVx: -3.5, startVy: 2.5, startTheta: 1.6, startOmega: -0.1, targetSpin: 0.18, drift: 7, fuel: 0.92, tolerance: 1.35 },
+  { name: '逆行对接口', startX: 62, startY: -8, startVx: -1.2, startVy: 0.8, startTheta: 1.4, startOmega: -0.03, targetSpin: -0.08, drift: 2, fuel: 0.96, tolerance: 1.75 },
+  { name: '远端漂移', startX: 76, startY: 14, startVx: -2.0, startVy: -1.0, startTheta: 0.4, startOmega: 0, targetSpin: 0.06, drift: 6, fuel: 0.94, tolerance: 1.65 },
+  { name: '双重自旋', startX: 70, startY: -18, startVx: -1.6, startVy: 1.2, startTheta: -0.6, startOmega: -0.08, targetSpin: 0.12, drift: 3, fuel: 0.95, tolerance: 1.7 },
+  { name: '低燃料', startX: 60, startY: 10, startVx: -1.4, startVy: -0.6, startTheta: 0.3, startOmega: 0, targetSpin: 0.08, drift: 2.5, fuel: 0.85, tolerance: 1.6 },
+  { name: '高速自旋', startX: 74, startY: -22, startVx: -2.0, startVy: 1.3, startTheta: 0.8, startOmega: 0.05, targetSpin: -0.1, drift: 3.5, fuel: 0.95, tolerance: 1.68 },
+  { name: '窄门精配', startX: 66, startY: 16, startVx: -1.7, startVy: -1.2, startTheta: -0.4, startOmega: 0.03, targetSpin: 0.1, drift: 3.5, fuel: 0.92, tolerance: 1.6 },
+  { name: '终章 · 深空对接', startX: 80, startY: -26, startVx: -2.2, startVy: 1.6, startTheta: 1.1, startOmega: -0.06, targetSpin: 0.12, drift: 4.5, fuel: 0.95, tolerance: 1.55 },
   // ===== 深空对接 13–50（提难度版：容差/燃料曲线收紧 + 自动驾驶自检）=====
   { name: '近轨精配 13', startX: 74.0, startY: 12.0, startVx: -2.00, startVy: 1.00, startTheta: 0.50, startOmega: 0.03, targetSpin: 0.00, drift: 2.0, fuel: 0.90, tolerance: 1.54 },
   { name: '自旋校准 14', startX: 77.8, startY: -12.8, startVx: -2.05, startVy: -1.06, startTheta: -0.54, startOmega: -0.03, targetSpin: -0.01, drift: 2.2, fuel: 0.89, tolerance: 1.53 },

@@ -198,10 +198,10 @@ export const LANDER_LEVELS: readonly LanderLevel[] = [
     start: [180, 520, 55, 0],
   },
   {
-    id: 'finale', name: '终章 · 精准回收', desc: '高重力、窄坪、少燃料、带初始横速。',
+    id: 'finale', name: '终章 · 精准回收', desc: '前段综合考验：稳降、对准、一次成功。',
     hint: '综合考验：早刹、稳降、精修横位，一次成功。',
-    config: { gravity: 12, maxThrust: 30, fuel: 18, padX: 720, padHalf: 85 },
-    start: [300, 540, 24, 0],
+    config: { gravity: 10.5, maxThrust: 30, fuel: 18, padX: 700, padHalf: 95 },
+    start: [340, 540, 16, 0], // 降低重力与横速、加宽坪，消除前段难度尖峰
   },
   // ===== 着陆器 9–50（参数化生成 + autopilot 自检）=====
   {
