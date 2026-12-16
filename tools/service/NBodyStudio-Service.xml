@@ -1,0 +1,26 @@
+<service>
+  <id>NBodyStudio</id>
+  <name>N-Body Studio Local Server</name>
+  <description>N-Body Studio local services: launcher(4777) + dev(5173) + collab(3001) + auth(3101)</description>
+
+  <!-- WinSW runs powershell wrapper; wrapper finds node and runs launcher in foreground -->
+  <executable>powershell.exe</executable>
+  <arguments>-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "E:\hd system\nbody-studio\tools\service\service-wrapper.ps1"</arguments>
+  <workingdirectory>E:\hd system\nbody-studio</workingdirectory>
+
+  <env name="AUTOSTART" value="1" />
+
+  <!-- auto start at boot, and restart on crash -->
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec" />
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="30 sec" />
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- logs: E:\hd system\nbody-studio\logs\service-* -->
+  <logpath>E:\hd system\nbody-studio\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>2048</sizeThreshold>
+    <keepFiles>3</keepFiles>
+  </log>
+</service>

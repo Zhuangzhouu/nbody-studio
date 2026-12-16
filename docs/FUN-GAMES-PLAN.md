@@ -320,3 +320,15 @@ export const FEATURES = {
 
 关闭后：模块页不出现对应卡片、面板不创建、代码不被加载（动态 import），
 物理内核、渲染器与存档格式零改动。
+
+---
+
+## 运维补充（2026-12-16）
+
+**本地访问 IP 记录**：四个本地服务统一记录访问到 `logs/access.log`（JSONL，2MB 轮转），
+命令行查看 `node tools/access-log.mjs [N] [--summary] [--clear]`。按用户要求不建网站界面。
+
+**开机自启改为 Windows 系统服务（WinSW，用户："用系统服务重新做"）**：
+`tools/service/install-service.bat`（管理员运行）一键下载 WinSW、注册服务 `NBodyStudio`、
+开机自启并崩溃自动重启；`uninstall-service.bat` 卸载。因当前环境无管理员权限且 sc.exe 被安全策略禁，
+脚本需用户手动以管理员运行一次。详见 `tools/service/README.md`。旧的计划任务方案（子进程被会话回收）已弃用。

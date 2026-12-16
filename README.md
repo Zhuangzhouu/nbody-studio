@@ -812,6 +812,12 @@ npm run launcher        # 打开 http://localhost:4777，点按钮启停 dev / c
 陨石末关 11 波/速度 2.2×/数量 1.8×/行星半径 26；远征敌人强度上限提升且保留失败可能（4 seed 中 1 个失败）；
 曲速里程碑目标提高 30%。难度曲线测试固化在 `tests/levels-50.test.ts`。
 
+**开机自启改为 Windows 系统服务（WinSW）**：`tools/service/` 提供一键安装脚本——
+`install-service.bat`（管理员运行）下载 WinSW、注册服务 `NBodyStudio`、开机自动启动并崩溃重启；
+`uninstall-service.bat` 卸载；`service-wrapper.ps1` 前台运行 launcher。旧的计划任务方案因
+Start-Process 子进程在任务会话结束被回收而失效，已弃用。因当前环境无管理员权限且 sc.exe 被禁，
+需用户手动以管理员身份运行安装脚本一次。详见 `tools/service/README.md`。
+
 **本地访问 IP 记录（无网站界面）**：四个本地服务（dev/launcher/collab/auth）统一记录访问到
 `logs/access.log`（JSONL，2MB 轮转），含时间/服务/IP/方法/路径/状态/UA；dev 仅记页面文档请求。
 IP 归一化（::ffff 与 ::1 → IPv4）。命令行查看 `node tools/access-log.mjs [N] [--summary] [--clear]`。
