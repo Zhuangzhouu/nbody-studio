@@ -12,6 +12,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { recordAccess } from '../server/access-log.mjs';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const PORT = Number(process.env.LAUNCHER_PORT || 4777);
@@ -132,6 +133,7 @@ setInterval(refresh, 1500); refresh();
 }
 
 const server = http.createServer(async (req, res) => {
+  res.once('finish', () => recordAccess(req, res, 'launcher'));
   const url = req.url?.split('?')[0];
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

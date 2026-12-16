@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite';
+// 访问 IP 记录：dev server 挂中间件，仅记录页面文档请求（跳过海量静态资源）
+import { recordAccess } from './server/access-log.mjs';
 
 /**
  * 生产构建默认关闭 sourcemap：
@@ -7,6 +9,15 @@ import { defineConfig } from 'vite';
  */
 export default defineConfig({
   base: './',
+  plugins: [{
+    name: 'access-ip-log',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        res.once('finish', () => recordAccess(req, res, 'dev', { onlyHtml: true }));
+        next();
+      });
+    },
+  }],
   server: {
     port: 5173,
     strictPort: false,

@@ -1,6 +1,8 @@
 # N-Body Studio autostart (PowerShell)
-# Find node -> skip if 4777 listening -> start launcher with AUTOSTART=1
+# Find node -> skip if 4777 listening -> run launcher in FOREGROUND with AUTOSTART=1.
 # ASCII-only to avoid Windows PowerShell 5.1 ANSI/UTF-8 parsing issues.
+# NOTE: run launcher in foreground (not Start-Process) so its lifetime is bound
+# to the scheduled-task session; detached children get reaped when session ends.
 $ErrorActionPreference = 'SilentlyContinue'
 $Root = 'E:\hd system\nbody-studio'
 $LogDir = Join-Path $Root 'logs'
@@ -22,9 +24,11 @@ if (-not $node) { W 'node.exe not found'; exit 1 }
 if (Get-NetTCPConnection -LocalPort 4777 -State Listen -ErrorAction SilentlyContinue) { W 'launcher already running, skip'; exit 0 }
 
 $env:AUTOSTART = '1'
+W "starting launcher in foreground: $node (AUTOSTART=1, dev/collab/auth)"
+Set-Location $Root
 try {
-  $p = Start-Process -FilePath $node -ArgumentList 'tools/launcher.mjs' -WorkingDirectory $Root -WindowStyle Hidden -PassThru -ErrorAction Stop
-  W "started launcher pid=$($p.Id) (AUTOSTART=1, dev/collab/auth)"
+  & $node 'tools/launcher.mjs'
+  W 'launcher exited'
 } catch {
   W "start failed: $_"
 }

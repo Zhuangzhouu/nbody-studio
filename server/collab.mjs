@@ -10,6 +10,7 @@
 
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { recordAccess } from './access-log.mjs';
 
 const PORT = Number(process.env.COLLAB_PORT || 3001);
 const HOST = process.env.COLLAB_HOST || '0.0.0.0';
@@ -244,6 +245,7 @@ function handleMessage(client, raw) {
 const COLORS = ['#5eead4', '#7dd3fc', '#fbbf24', '#f472b6', '#a78bfa', '#4ade80', '#fb923c', '#f87171'];
 
 const server = http.createServer((req, res) => {
+  res.once('finish', () => recordAccess(req, res, 'collab'));
   if (req.url === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, rooms: rooms.size, clients: [...rooms.values()].reduce((a, r) => a + r.size, 0) }));
@@ -259,6 +261,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.on('upgrade', (req, socket) => {
+  recordAccess(req, null, 'collab', { ws: true });
   const key = req.headers['sec-websocket-key'];
   if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') {
     socket.destroy();

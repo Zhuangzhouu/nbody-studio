@@ -26,6 +26,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { recordAccess } from './access-log.mjs';
 
 const PORT = Number(process.env.AUTH_PORT || 3101);
 const HOST = process.env.AUTH_HOST || '127.0.0.1';
@@ -184,6 +185,7 @@ function issueToken(acct) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.once('finish', () => recordAccess(req, res, 'auth'));
   const url = req.url?.split('?')[0];
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (url === '/health') {

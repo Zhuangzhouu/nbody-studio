@@ -89,3 +89,6 @@ server/users.json
 
 # 部署配置生成物（含域名，不入库）
 deploy/
+
+# 运行时日志（含访问 IP，不入库）
+logs/
