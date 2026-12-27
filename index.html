@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#04070e" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -36,6 +36,7 @@
             <p>多星引力运动模拟器</p>
           </div>
         </div>
+        <select id="mobile-quick-select" class="mobile-quick" aria-label="快捷切换模块 / 参数分区" title="快捷切换模块"></select>
         <div class="topbar-meta">
           <button id="btn-help" class="badge badge--help" type="button" title="快捷键帮助 (?)">⌘ 快捷键</button>
           <button id="btn-presentation" class="badge badge--help" type="button" title="演示模式：隐藏编辑控件，只留画布 (P)">▣ 演示</button>
@@ -45,6 +46,10 @@
       </header>
 
       <aside id="panel" class="panel" aria-label="模拟参数面板">
+        <div class="panel-grip-row">
+          <button id="panel-grip" class="panel-grip" type="button" title="切换控制台高度" aria-label="切换控制台高度">⇕ 控制台</button>
+          <select id="console-section-select" class="console-section-select" aria-label="跳转到参数分区" title="跳转参数分区"></select>
+        </div>
         <div class="panel-scroll" id="panel-body"></div>
         <div class="panel-foot">
           <div class="transport">

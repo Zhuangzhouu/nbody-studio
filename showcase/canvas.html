@@ -62,12 +62,12 @@
   const MONO = "'Cascadia Code','Consolas',monospace";
   const CYAN = '#5eead4', BLUE = '#7dd3fc', VIOLET = '#a78bfa', GOLD = '#fbbf24', DIM = '#94a3b8', INK = '#e8f0fa';
 
-  // 10 镜：第 10 镜展示新手教程 + 音效（使用方法）
-  const durations = [6.5, 7, 7.5, 8, 9, 8, 9, 7, 6, 8];
+  // 11 镜：第 9 镜展示 50 关小游戏与手机端，第 10 镜展示新手教程 + 音效
+  const durations = [6.5, 7, 7.5, 8, 9, 8, 9, 7, 7.5, 6, 8];
   const starts = [];
   durations.reduce((a, d, i) => { starts[i] = a; return a + d; }, 0);
   const TOTAL = durations.reduce((a, b) => a + b, 0);
-  const SCENE_NAMES = ['片头', '规模上限', '四档引擎', '主界面', '演示流程', '1–10 体工作台', '恒星演化', '工程能力', '三步上手', '片尾'];
+  const SCENE_NAMES = ['片头', '规模上限', '四档引擎', '主界面', '演示流程', '1–10 体工作台', '恒星演化', '工程能力', '小游戏与手机端', '三步上手', '片尾'];
 
   // 图片
   const images = {};
@@ -152,12 +152,13 @@
       case 5: offTone(ctx,out,880,.1,'sine',.3,at); offTone(ctx,out,1174,.14,'sine',.26,at+.1); break;
       case 6: offSweep(ctx,out,1400,70,.55,'sawtooth',.45,at); offNoise(ctx,out,.5,.32,at); break;
       case 7: [523,659,784,1047].forEach((f,j)=>offTone(ctx,out,f,.15,'triangle',.3,at+j*.08)); break;
-      case 8: [440,554,659,880].forEach((f,j)=>offTone(ctx,out,f,.14,'triangle',.3,at+j*.09)); break;
-      case 9: [784,659,523].forEach((f,j)=>offTone(ctx,out,f,.22,'sine',.32,at+j*.18)); break;
+      case 8: [659,784,988,1319].forEach((f,j)=>offTone(ctx,out,f,.13,'square',.2,at+j*.07)); break;
+      case 9: [440,554,659,880].forEach((f,j)=>offTone(ctx,out,f,.14,'triangle',.3,at+j*.09)); break;
+      case 10: [784,659,523].forEach((f,j)=>offTone(ctx,out,f,.22,'sine',.32,at+j*.18)); break;
     }
   }
 
-  /** 离线渲染整段音轨：77 秒双声道，10 个分镜各一音 + 片尾和弦。 */
+  /** 离线渲染整段音轨：约 84 秒双声道，11 个分镜各一音 + 片尾和弦。 */
   /** PhET 风格背景音乐：C-Am-F-G 循环，低音+和弦垫+琶音。
    *  音量约为分镜音效的 1/4～1/3：清晰可闻但不盖过分镜。 */
   function scheduleMusic(ctx, out, total) {
@@ -498,7 +499,7 @@
     gradientTitle('不只是模拟器', W / 2, 225, 66);
     const feats = [
       ['▤', 'JSON 完整配置导入导出'], ['↗', 'URL 一键分享场景'], ['●', 'MP4 画面录制'],
-      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '627 项自动化测试'],
+      ['⌘', '63 项快捷键'], ['↶', '配置撤销 / 重做'], ['✓', '631 项自动化测试'],
     ];
     feats.forEach(([ico, label], i) => {
       const appear = ease((p - .1 - i * .08) / .28);
@@ -508,6 +509,68 @@
       panel(x, y, 360, 100, 'rgba(15,22,40,.78)', 'rgba(167,139,250,.3)');
       text(ico, x + 30, y + 50, 26, VIOLET, 'center', 400, MONO);
       text(label, x + 62, y + 50, 18, INK, 'left');
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  /** 第 9 镜：50 关小游戏 + 手机端重做（比例 / 下拉框 / 图层）。 */
+  function sGamesMobile(t, p) {
+    ctx.save(); ctx.globalAlpha = ease(p / .5);
+    eyebrow('GAMES & MOBILE', 120);
+    gradientTitle('50 关小游戏 · 手机也能玩', W / 2, 186, 52);
+    text('8 个原创玩法 · 420+ 关卡与层 · 移动端交互重做', W / 2, 240, 18, DIM);
+
+    const games = [
+      ['🎯 引力弹弓', '50 关'], ['🛰️ 轨道对接', '50 关'],
+      ['🚀 月面着陆器', '50 关'], ['☄️ 陨石拦截', '50 关'],
+      ['✧ 星座连线', '51 星座'], ['🛸 深空远征', '50 层'],
+      ['🛩️ 曲速穿行', '50 里程碑'], ['🏆 星际游戏厅', '成绩 · 勋章'],
+    ];
+    games.forEach(([name, count], i) => {
+      const a = ease((p - .15 - i * .07) / .3);
+      ctx.save(); ctx.globalAlpha = a;
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 110 + col * 340, y = 290 + row * 100;
+      panel(x, y, 320, 82, 'rgba(15,22,40,.78)', 'rgba(94,234,212,.26)');
+      text(name, x + 20, y + 30, 17, INK, 'left', 600);
+      text(count, x + 20, y + 58, 13, CYAN, 'left', 400, MONO);
+      ctx.restore();
+    });
+
+    // 手机示意：单行顶栏下拉 + 自适应画布 + 底部抽屉三档
+    ctx.save(); ctx.globalAlpha = ease((p - .6) / .8);
+    const mx = 860, my = 270, mw = 230, mh = 420;
+    panel(mx, my, mw, mh, 'rgba(7,12,22,.98)', 'rgba(125,211,252,.5)');
+    ctx.fillStyle = 'rgba(94,234,212,.08)';
+    roundRect(ctx, mx + 10, my + 10, mw - 20, 36, 8); ctx.fill();
+    text('▶ 自由模拟 ▾', mx + 22, my + 28, 11, CYAN, 'left', 600);
+    ctx.save();
+    roundRect(ctx, mx + 10, my + 54, mw - 20, 175, 8); ctx.clip();
+    const g = ctx.createRadialGradient(mx + mw / 2, my + 140, 4, mx + mw / 2, my + 140, 90);
+    g.addColorStop(0, 'rgba(186,230,253,.95)');
+    g.addColorStop(.35, 'rgba(94,234,212,.35)');
+    g.addColorStop(1, 'rgba(94,234,212,0)');
+    ctx.fillStyle = g; ctx.fillRect(mx + 10, my + 54, mw - 20, 175);
+    ctx.restore();
+    panel(mx + 10, my + 238, mw - 20, 170, 'rgba(15,22,40,.94)', 'rgba(167,139,250,.35)');
+    text('⇕ 标准   ▾ 跳转参数分区', mx + 20, my + 260, 10, VIOLET, 'left', 600);
+    ['暂停', '单步', '重置'].forEach((s, i) => {
+      text(s, mx + 45 + i * 68, my + 368, 11, INK, 'center', 600);
+    });
+    ctx.restore();
+
+    const notes = [
+      ['单行顶栏 + 常驻下拉', '随时切换模块 / 参数分区'],
+      ['抽屉三档高度', '收起 / 标准 / 展开，比例可控'],
+      ['画布自适应取景', '相机避让抽屉，天体居中'],
+      ['统一图层层级', '覆盖层不再遮挡顶栏与控件'],
+    ];
+    notes.forEach(([k, v], i) => {
+      ctx.save(); ctx.globalAlpha = ease((p - 1.1 - i * .2) / .5);
+      const y = 300 + i * 96;
+      text('◆ ' + k, 1120, y, 15, BLUE, 'left', 650);
+      text(v, 1120, y + 24, 12, DIM, 'left');
       ctx.restore();
     });
     ctx.restore();
@@ -532,9 +595,9 @@
     ctx.restore();
   }
 
-  /** 第 10 镜：新手教程 + 音效 + 登录 —— 怎么上手。 */
+  /** 第 10 镜（整体第 11 镜）：新手教程 + 音效 + 登录 —— 怎么上手。 */
   function sOnboard(t, p) {
-    ctx.save(); ctx.globalAlpha = sceneAlpha(t, 9);
+    ctx.save(); ctx.globalAlpha = sceneAlpha(t, 10);
     const x = 100;
     eyebrow('GET STARTED IN 3 STEPS', 235);
     text('三步上手', x, 300, 52, INK, 'left', 680);
@@ -575,7 +638,7 @@
     ctx.restore();
   }
 
-  const draws = [s1, s2, s3, s4, sDemo, s5, s6, s7, sOnboard, s8];
+  const draws = [s1, s2, s3, s4, sDemo, s5, s6, s7, sGamesMobile, sOnboard, s8];
 
   function render(t) {
     background(t);
@@ -675,7 +738,7 @@
         mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
       }
       this.mime = mime;
-      // 离线渲染完整音轨（含全部 10 个分镜音效），混入录制流
+      // 离线渲染完整音轨（含全部 11 个分镜音效），混入录制流
       let audioTracks = [];
       try {
         const astream = await buildAudioTrack();

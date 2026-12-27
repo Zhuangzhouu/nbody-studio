@@ -33,7 +33,7 @@ describe('修 bug 批次回归', () => {
 
   it('移动端：横屏面板不遮挡 HUD、演示模式隐藏面板', () => {
     const css = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'utf8');
-    expect(css).toContain('@media (max-height: 620px) and (max-width: 860px)');
+    expect(css).toContain('@media (max-width: 860px) and (max-height: 620px)');
     expect(css).toContain('body.presentation-mode .panel { display: none !important; }');
     expect(css).toContain('minmax(84px, 1fr)');
   });

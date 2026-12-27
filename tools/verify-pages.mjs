@@ -51,7 +51,7 @@ const bright = await page.evaluate(() => {
 check('宣传片真实截图正常绘制', bright > 300, `亮像素=${bright}`);
 
 // 4. 视频资源可访问
-const res = await page.request.get(new URL('showcase/nbody-studio-v4-promo.mp4', BASE).href);
+const res = await page.request.get(new URL('showcase/nbody-studio-v5-promo.mp4', BASE).href);
 check('含音效宣传片可下载', res.ok(), `HTTP ${res.status()}, ${(res.headers()['content-length'] / 1048576 || 0).toFixed(1)} MB`);
 
 check('控制台零报错', errors.length === 0, errors.join(' | '));

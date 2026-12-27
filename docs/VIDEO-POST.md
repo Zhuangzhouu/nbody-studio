@@ -1,9 +1,9 @@
 # 宣传片投稿信息（可直接复制）
 
-视频文件：`showcase/nbody-studio-v4-promo.mp4`（H.264 + 双声道音轨，1440×810，77 秒，12.5 MB）。
+视频文件：`showcase/nbody-studio-v5-promo.mp4`（H.264 + 双声道音轨，1440×810，约 83.5 秒，含 50 关小游戏与手机端分镜）。
 在线预览：`https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html`
 
-> 视频与仓库数字一致：均为 627 项自动化测试（由 `tools/check-consistency.mjs` 跨 README /
+> 视频与仓库数字一致：均为 631 项自动化测试（由 `tools/check-consistency.mjs` 跨 README /
 > RELEASE_NOTES / docs / showcase 统一校验）。后续测试数变化时重录：
 > `npm run dev` 后运行 `node tools/record-v4-mp4.mjs`。
 
@@ -32,7 +32,7 @@
 ## 3. 简介（B 站 / 抖音通用）
 
 ```text
-N-Body Studio v4 宣传片（77 秒，含音效）。
+N-Body Studio v5 宣传片（约 84 秒，含音效）。
 
 这是一个纯浏览器运行的 2D/3D 引力模拟器：TypeScript + WebGL2 + Web Worker，零运行时依赖，打开网页就能用。
 
@@ -45,8 +45,9 @@ N-Body Studio v4 宣传片（77 秒，含音效）。
 00:38 1–10 体工作台
 00:46 恒星演化：完整阶段谱系 + 蓝回圈 + OBAFGKM 色带
 00:55 工程能力：JSON 配置、URL 分享、MP4 录制、63 项快捷键
-01:02 新手教程、音效与开发者登录
-01:08 片尾
+01:02 50 关小游戏与手机端：8 玩法 420+ 关卡、常驻下拉控制台、抽屉三档高度
+01:09 新手教程、音效与开发者登录
+01:15 片尾
 
 在线演示：https://zhuangzhouu.github.io/nbody-studio/
 源码（MIT）：https://github.com/Zhuangzhouu/nbody-studio
@@ -68,7 +69,7 @@ N-Body Studio v4 宣传片（77 秒，含音效）。
 2) 想完整玩：在线版 https://zhuangzhouu.github.io/nbody-studio/ 已开放模拟、演化、预设、教程、音效和宣传片。
 开发者登录和多人协作需要本机服务（npm run auth / npm run collab），因为 HTTPS 页面不能访问 localhost。
 
-3) 想本地跑：git clone 后 npm i && npm run dev；测试 npm test（627 项）。
+3) 想本地跑：git clone 后 npm i && npm run dev；测试 npm test（631 项）。
 项目 MIT 开源，仓库：https://github.com/Zhuangzhouu/nbody-studio
 如果觉得有用，点个 star 就是最大的支持 ⭐
 ```

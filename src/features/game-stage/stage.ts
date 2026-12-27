@@ -106,7 +106,11 @@ class StageManager {
     if (!canvas) return;
     const logicalW = canvas.width || 1000;
     const logicalH = canvas.height || 600;
-    const size = fitCanvas(logicalW, logicalH, window.innerWidth, window.innerHeight);
+    const barH = this.bar.getBoundingClientRect().height || 44;
+    const compact = window.innerHeight < 620;
+    // 扣除全屏顶栏与面板内控件空间，避免画布溢出或被挤压变形
+    const reserveV = barH + (compact ? 118 : 168);
+    const size = fitCanvas(logicalW, logicalH, window.innerWidth, window.innerHeight, reserveV, compact ? 0.98 : 0.96);
     canvas.style.width = `${size.width}px`;
     canvas.style.height = `${size.height}px`;
   }

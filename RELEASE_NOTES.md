@@ -17,7 +17,10 @@
 | **体验增强** | 按钮点击波纹、HUD 数值变化箭头/高亮、暂停呼吸灯、动效速度与「减少动效」无障碍开关，设置本地持久化 |
 | **统一入口** | 三个新 lab + 体验增强接入模块页，16 → 27 张卡；各功能 `FEATURES` 开关独立可回滚、惰性加载 |
 
-> v4.1.0 共 627 项自动化测试通过，TypeScript 零错误，浏览器验收全部通过。
+> v4.1.0 共 631 项自动化测试通过，TypeScript 零错误，浏览器验收全部通过。
+> 2026-12-27 增量：移动端布局重做（单行顶栏 + 常驻下拉控制台 + 抽屉三档高度 + 画布自适应取景）、
+> 统一 z-index 图层层级、50 关小游戏扩充、本地访问 IP 记录与 WinSW 系统服务自启、
+> 宣传片 v5（新增「50 关小游戏与手机端」分镜，约 83.5 秒）。
 
 **在线版（GitHub Pages）**：`https://zhuangzhouu.github.io/nbody-studio/`，
 由 `.github/workflows/pages.yml` 在每次推送 `main` 后自动构建部署。
@@ -44,7 +47,7 @@
 |---|---|---|
 | `NBodyStudio-4.1.0-setup.exe`（**推荐**） | Releases / `dist-packages/` | Windows NSIS 安装版，含三定律实验室 + 体验增强（27 张卡） |
 | `NBodyStudio-4.0.0-setup.exe`（74 MB） | Releases / `dist-packages/` | v4.0.0 历史安装版（音效/教程/登录/完整演化） |
-| `nbody-studio-v4-promo.mp4`（12.5 MB，**发群首选**） | `showcase/` / Releases | 77 秒 H.264 **含音轨**，含使用方法与音效演示 |
+| `nbody-studio-v5-promo.mp4`（14.6 MB，**发群首选**） | `showcase/` / Releases | 约 83.5 秒 H.264 **含音轨**，含 50 关小游戏、手机端适配、使用方法与音效演示 |
 | `NBodyStudio-3.3.0-setup.exe`（74 MB） | `dist-packages/` | v3.3 历史安装版 |
 | `NBodyStudio-2.8.0-setup.exe`（73 MB） | Releases / `dist-packages/` | 历史安装版，可选安装目录、创建桌面与开始菜单快捷方式 |
 | `NBodyStudio-2.8.0-win-x64-portable.zip`（103 MB） | Releases / `dist-packages/` | Windows 便携绿色版，解压即用、无需安装 |
@@ -93,7 +96,7 @@
 - **安全防护**：分享 hash 长度闸（16K）、配置文本 12 MB / 导入 24 MB 上限、
   gzip 解压体积与 JSON 深度 64 层防护、250 ms 限流器、30 s Worker 看门狗、单消息 1 MB 上限。
 - **工程**：JSON 完整配置（gzip / 流式分块）、URL 分享、MP4 / WebM 录制、
-  撤销重做、性能面板、诊断 CSV 导出、**627 项测试（77 个测试文件）**。
+  撤销重做、性能面板、诊断 CSV 导出、**631 项测试（79 个测试文件）**。
 
 ## 性能参考
 
@@ -109,7 +112,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 627 项测试（77 个文件）
+npm test           # 631 项测试（79 个文件）
 npm run build      # 类型检查 + 生产构建
 npm run collab     # 可选：多人协作中继服务
 ```
@@ -143,4 +146,4 @@ npm run collab     # 可选：多人协作中继服务
 | v3.3.0 · 假想星演化 | 6 颗特殊/假想星改为多相位演化 + 四类筛选（矮星/简并/致密/奇异），点击以代理质量真正载入模拟；新增 6 个二体/三体预设（共 18 个）；37 项浏览器验收全过 |
 | v3.3.0 · bug 修复 | Butterfly I 步长 0.002→0.0005（原会飞散）；假想星相位事件打点 + 物理时间映射；切回真实星清除高亮；Z 变化重算代理寿命；39 项浏览器验收全过 |
 | v3.3.0 · 演化可见 | 修复单体/假想星演化时颜色大小不变：自动切恒星光谱配色（渲染层只读 starTypes），同步下拉框并推送 view；40 项浏览器验收全过 |
-| v3.3.0 · 登录与假想色 | 开发者登录（admin/adminpassword，本地 scrypt+HMAC 服务）+ 解锁控制台；假想星按自身相位着色（紫矮星紫色）；9 项登录浏览器验收 + 3 项认证服务测试；627 项测试 |
+| v3.3.0 · 登录与假想色 | 开发者登录（admin/adminpassword，本地 scrypt+HMAC 服务）+ 解锁控制台；假想星按自身相位着色（紫矮星紫色）；9 项登录浏览器验收 + 3 项认证服务测试；631 项测试 |

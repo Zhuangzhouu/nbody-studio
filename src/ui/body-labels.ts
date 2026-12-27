@@ -34,7 +34,7 @@ export class BodyLabels {
   constructor(host: HTMLElement) {
     this.canvas = document.createElement('canvas');
     this.canvas.id = 'body-label-layer';
-    this.canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:4';
+    this.canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:var(--z-label)';
     host.append(this.canvas);
     this.ctx = this.canvas.getContext('2d');
   }

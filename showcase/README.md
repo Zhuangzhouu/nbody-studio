@@ -1,12 +1,13 @@
 # N-Body Studio 宣传片
 
-交互页面与视频成片，内容一致（约 77 秒，10 个分镜，含使用方法与音效）：
+交互页面与视频成片，内容一致（约 83.5 秒，11 个分镜，含使用方法与音效）：
 
 | 文件 | 说明 | 打开方式 |
 |---|---|---|
 | `index.html` | **交互版**：CSS 动画分镜，可播放/暂停/跳转章节 | 浏览器直接打开，或经 dev server 访问 `http://localhost:5173/showcase/` |
-| `canvas.html` | **录制源**：Canvas 渲染版，与交互版画面一致 | 供 `tools/record-v4-mp4.mjs` 录制使用 |
-| `nbody-studio-v4-promo.mp4` | **v4 推荐成片**：H.264 + 音轨，1440×810，约 77 秒，含使用方法与音效；4 Mbps 码率便于手机加载 | 微信/QQ/任意播放器，**发群首选** |
+| `canvas.html` | **录制源**：Canvas 渲染版，与交互版画面一致 | 供 `tools/record-v5-mp4.mjs` 录制使用 |
+| `nbody-studio-v5-promo.mp4` | **v5 推荐成片**：H.264 + 音轨，1440×810，约 83.5 秒，含 50 关小游戏、手机端适配与使用方法 | 微信/QQ/任意播放器，**发群首选** |
+| `nbody-studio-v4-promo.mp4` | v4 旧版成片（无 50 关小游戏与手机端分镜） | 归档保留 |
 | `nbody-studio-promo.mp4` | v3 旧版成片（无音轨、无教程镜） | 归档保留 |
 | `nbody-studio-promo.webm` | 备用成片：VP9，1440×810，约 70 秒，39 MB | 支持 WebM 的浏览器 |
 
@@ -22,8 +23,9 @@
 | 6 | 38–46s | 1–10 体工作台 + 少体截图 |
 | 7 | 46–55s | 恒星演化：光谱色带 + 遗骸 + 事件流 |
 | 8 | 55–62s | 工程能力：JSON / 分享 / MP4 录制 / 快捷键 / 撤销 / 测试 |
-| 9 | 62–68s | **三步上手**：跟随教程 / 听声音看演化 / 登录开发者 |
-| 10 | 68–76s | 片尾：技术栈 + 零依赖 |
+| 9 | 62–69.5s | **50 关小游戏 + 手机端**：8 玩法 420+ 关卡 / 常驻下拉控制台 / 抽屉三档 / 自适应取景 / 图层统一 |
+| 10 | 69.5–75.5s | **三步上手**：跟随教程 / 听声音看演化 / 登录开发者 |
+| 11 | 75.5–83.5s | 片尾：技术栈 + 零依赖 |
 
 `canvas.html` 打开即自动播放，底部控制条可暂停/继续、拖动进度、按分镜跳转（空格暂停、←/→ 快退快进）。
 控制条是 DOM 覆盖层，不会进入画布录制流。
@@ -32,7 +34,8 @@
 
 ```bash
 npm run dev                        # 先启动服务器
-node tools/record-mp4.mjs          # 推荐：直接录制 MP4（H.264），输出 showcase/nbody-studio-promo.mp4
+node tools/record-v5-mp4.mjs       # 推荐：直接录制 MP4（H.264），输出 showcase/nbody-studio-v5-promo.mp4
+node tools/record-mp4.mjs          # 旧版：输出 showcase/nbody-studio-promo.mp4
 node tools/record-canvas.mjs       # 备用：录制 WebM（VP9）
 ```
 

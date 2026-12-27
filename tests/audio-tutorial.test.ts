@@ -151,10 +151,10 @@ describe('移动端交互回归', () => {
     expect(cancel).toBeLessThan(throttle);
   });
 
-  it('窄屏 HUD 下移到顶栏下方，不与换行顶栏重叠', () => {
+  it('窄屏 HUD 下移到单行顶栏下方，不与抽屉重叠', () => {
     const css = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'utf8');
-    expect(css).toContain('top: 100px');
-    expect(css).toContain('顶栏在窄屏换行后高约 91px');
+    expect(css).toContain('top: 62px');
+    expect(css).toContain('顶栏压缩为单行');
   });
 });
 

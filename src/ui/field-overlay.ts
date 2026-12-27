@@ -12,7 +12,7 @@ export class FieldOverlay {
     this.canvas.style.position = 'fixed';
     this.canvas.style.inset = '0';
     this.canvas.style.pointerEvents = 'none';
-    this.canvas.style.zIndex = '6';
+    this.canvas.style.zIndex = 'var(--z-field)';
     this.canvas.style.opacity = '0.38';
     this.canvas.style.mixBlendMode = 'screen';
     this.canvas.style.display = 'none';

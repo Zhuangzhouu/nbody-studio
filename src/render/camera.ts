@@ -31,6 +31,8 @@ export class Camera {
   zoom = 8;
   /** 为左侧面板预留的横向偏移（像素）。 */
   offsetX = 0;
+  /** 为底部抽屉/顶栏预留的纵向偏移（像素，正值=视口中心下移）。 */
+  offsetY = 0;
 
   /** 3D：绕竖直轴旋转。 */
   yaw = -0.65;
@@ -55,7 +57,8 @@ export class Camera {
     this.cx = (minX + maxX) * 0.5;
     this.cy = (minY + maxY) * 0.5;
     const usable = Math.max(160, width - Math.abs(this.offsetX) * 2);
-    this.zoom = Math.max(1e-4, Math.min(usable / w, height / h) * (1 - padding));
+    const usableH = Math.max(160, height - Math.abs(this.offsetY) * 2);
+    this.zoom = Math.max(1e-4, Math.min(usable / w, usableH / h) * (1 - padding));
   }
 
   /** 三维包围盒自适应取景。 */
@@ -72,7 +75,8 @@ export class Camera {
     const extent = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1e-6);
     this.distance = extent * 1.7;
     const usable = Math.max(160, width - Math.abs(this.offsetX) * 2);
-    this.zoom = Math.max(1e-4, (Math.min(usable, height) / (extent * 1.25)) * (1 - padding));
+    const usableH = Math.max(160, height - Math.abs(this.offsetY) * 2);
+    this.zoom = Math.max(1e-4, (Math.min(usable, usableH) / (extent * 1.25)) * (1 - padding));
   }
 
   /** 以指定中心做局部取景（A3 跟随时按 F）。 */
@@ -83,12 +87,14 @@ export class Camera {
       this.targetY = y;
       this.targetZ = z;
       this.distance = e * 1.7;
-      this.zoom = Math.max(1e-4, Math.min(width - Math.abs(this.offsetX) * 2, height) / (e * 1.25));
+      const usableH = Math.max(160, height - Math.abs(this.offsetY) * 2);
+      this.zoom = Math.max(1e-4, Math.min(width - Math.abs(this.offsetX) * 2, usableH) / (e * 1.25));
     } else {
       this.cx = x;
       this.cy = y;
       const usable = Math.max(160, width - Math.abs(this.offsetX) * 2);
-      this.zoom = Math.max(1e-4, Math.min(usable / e, height / e));
+      const usableH = Math.max(160, height - Math.abs(this.offsetY) * 2);
+      this.zoom = Math.max(1e-4, Math.min(usable / e, usableH / e));
     }
   }
 
@@ -129,7 +135,7 @@ export class Camera {
     if (this.dimensions === 2) {
       return {
         x: (wx - this.cx) * this.zoom + width * 0.5 + this.offsetX,
-        y: height * 0.5 - (wy - this.cy) * this.zoom,
+        y: height * 0.5 + this.offsetY - (wy - this.cy) * this.zoom,
         depth: 1,
         persp: 1,
         behind: false,
@@ -152,7 +158,7 @@ export class Camera {
     const persp = this.distance / depth;
     return {
       x: qx * this.zoom * persp + width * 0.5 + this.offsetX,
-      y: height * 0.5 - q2y * this.zoom * persp,
+      y: height * 0.5 + this.offsetY - q2y * this.zoom * persp,
       depth,
       persp,
       behind: rawDepth <= 0.1,
@@ -172,13 +178,13 @@ export class Camera {
     if (this.dimensions === 2) {
       return {
         x: (sx - width * 0.5 - this.offsetX) / this.zoom + this.cx,
-        y: (height * 0.5 - sy) / this.zoom + this.cy,
+        y: (height * 0.5 + this.offsetY - sy) / this.zoom + this.cy,
         z: 0,
       };
     }
     // 视平面 q2.z = 0 → depth = distance → persp = 1
     const q2x = (sx - width * 0.5 - this.offsetX) / this.zoom;
-    const q2y = (height * 0.5 - sy) / this.zoom;
+    const q2y = (height * 0.5 + this.offsetY - sy) / this.zoom;
     const cy = Math.cos(this.yaw);
     const syaw = Math.sin(this.yaw);
     const cp = Math.cos(this.pitch);

@@ -572,7 +572,30 @@ class App {
   private updateCameraOffset(): void {
     const panel = document.getElementById('panel');
     const wide = window.innerWidth > 860;
-    this.camera.offsetX = wide && panel ? (16 + panel.offsetWidth) / 2 : 0;
+    if (document.body.classList.contains('presentation-mode')) {
+      this.camera.offsetX = 0;
+      this.camera.offsetY = 0;
+      return;
+    }
+    if (wide) {
+      this.camera.offsetX = panel ? (16 + panel.offsetWidth) / 2 : 0;
+      this.camera.offsetY = 0;
+      return;
+    }
+    const topH = document.querySelector('.topbar')?.getBoundingClientRect().height ?? 54;
+    const p = panel?.getBoundingClientRect();
+    if (p && p.top > window.innerHeight * 0.4) {
+      // 竖屏底部抽屉：视口中心对齐可见画布区，避免天体被抽屉遮住
+      this.camera.offsetX = 0;
+      this.camera.offsetY = (topH + p.top) * 0.5 - window.innerHeight * 0.5;
+    } else if (p && p.left > window.innerWidth * 0.4) {
+      // 横屏右侧抽屉：视口中心左移，画布保持合理比例
+      this.camera.offsetX = p.left * 0.5 - window.innerWidth * 0.5;
+      this.camera.offsetY = topH * 0.5;
+    } else {
+      this.camera.offsetX = 0;
+      this.camera.offsetY = 0;
+    }
   }
 
   private fitView(): void {
@@ -644,6 +667,7 @@ class App {
     presentBtn?.addEventListener('click', () => {
       const on = togglePresentation();
       presentBtn.textContent = on ? '▣ 退出演示' : '▣ 演示';
+      this.updateCameraOffset();
       this.toast(on ? '演示模式：已隐藏编辑控件' : '已退出演示模式', 'info');
     });
 
@@ -672,6 +696,88 @@ class App {
 
     document.addEventListener('visibilitychange', () => { this.lastTime = performance.now(); });
     window.addEventListener('resize', () => this.updateCameraOffset());
+    this.setupQuickSelectors();
+    this.bindPanelGrip();
+  }
+
+  /** 运行时控制台下拉框：模块快捷切换 + 参数分区跳转（手机端常驻）。 */
+  private setupQuickSelectors(): void {
+    const quick = document.getElementById('mobile-quick-select') as HTMLSelectElement | null;
+    if (quick) {
+      quick.replaceChildren();
+      const placeholder = el('option', '', '☰ 快捷切换') as HTMLOptionElement;
+      placeholder.value = '';
+      quick.append(placeholder);
+      for (const m of LAUNCH_MODULES) {
+        const o = el('option', '', `${m.icon} ${m.name}`) as HTMLOptionElement;
+        o.value = m.id;
+        quick.append(o);
+      }
+      quick.addEventListener('change', () => {
+        const m = LAUNCH_MODULES.find((x) => x.id === quick.value);
+        if (!m) return;
+        this.applyModule(m);
+        this.syncQuickSelect(m.id);
+      });
+      const current = savedModule();
+      if (current) this.syncQuickSelect(current);
+    }
+
+    const secSel = document.getElementById('console-section-select') as HTMLSelectElement | null;
+    const panelBody = document.getElementById('panel-body');
+    if (secSel && panelBody) {
+      const refresh = () => {
+        const secs = [...panelBody.querySelectorAll('.section')] as HTMLElement[];
+        const current = secSel.value;
+        secSel.replaceChildren();
+        const ph = el('option', '', '▾ 跳转参数分区') as HTMLOptionElement;
+        ph.value = '';
+        secSel.append(ph);
+        for (const s of secs) {
+          const title = s.querySelector('.section-title')?.textContent?.trim();
+          if (!title || !s.id) continue;
+          const o = el('option', '', title) as HTMLOptionElement;
+          o.value = s.id;
+          secSel.append(o);
+        }
+        if (current && [...secSel.options].some((o) => o.value === current)) secSel.value = current;
+      };
+      refresh();
+      new MutationObserver(refresh).observe(panelBody, { childList: true });
+      secSel.addEventListener('change', () => {
+        const target = secSel.value ? document.getElementById(secSel.value) : null;
+        if (!target) return;
+        target.dataset.collapsed = 'false';
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        secSel.value = '';
+      });
+    }
+  }
+
+  /** 抽屉高度档位：收起 / 标准 / 展开，点击后重新对齐取景。 */
+  private bindPanelGrip(): void {
+    const panel = document.getElementById('panel');
+    const grip = document.getElementById('panel-grip');
+    if (!panel || !grip) return;
+    const order = ['normal', 'compact', 'expanded'];
+    const labels: Record<string, string> = { compact: '⇕ 收起', normal: '⇕ 标准', expanded: '⇕ 展开' };
+    const sync = () => { grip.textContent = labels[panel.dataset.mobileSize || 'normal'] ?? '⇕ 控制台'; };
+    panel.dataset.mobileSize = 'normal';
+    document.body.dataset.panelSize = 'normal';
+    sync();
+    grip.addEventListener('click', () => {
+      const idx = order.indexOf(panel.dataset.mobileSize || 'normal');
+      const size = order[(idx + 1) % order.length];
+      panel.dataset.mobileSize = size;
+      document.body.dataset.panelSize = size;
+      sync();
+      window.dispatchEvent(new Event('resize'));
+    });
+  }
+
+  private syncQuickSelect(id: string): void {
+    const quick = document.getElementById('mobile-quick-select') as HTMLSelectElement | null;
+    if (quick && LAUNCH_MODULES.some((m) => m.id === id)) quick.value = id;
   }
 
   // ------------------------------------------------------------ 快捷键
@@ -1243,6 +1349,7 @@ class App {
 
   /** 展开目标 section 并滚动定位；动作型模块执行对应操作。 */
   private applyModule(module: LaunchModule): void {
+    this.syncQuickSelect(module.id);
     if (module.action === 'presentation') {
       togglePresentation();
       return;

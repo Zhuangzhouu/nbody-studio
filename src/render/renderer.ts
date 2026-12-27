@@ -18,6 +18,7 @@ const BH_CODE = STAR_TYPE_CODES.indexOf('blackHole');
 const PROJECT = `
 uniform vec2 uResolution;
 uniform float uOffsetX;
+uniform float uOffsetY;
 uniform float uIs3D;
 uniform float uYaw;
 uniform float uPitch;
@@ -30,6 +31,7 @@ vec3 project(vec3 p) {
   if (uIs3D < 0.5) {
     vec2 clip = (r.xy * uZoom) / (uResolution * 0.5);
     clip.x += uOffsetX;
+    clip.y += uOffsetY;
     return vec3(clip, 1.0);
   }
   float cy = cos(uYaw), sy = sin(uYaw);
@@ -40,6 +42,7 @@ vec3 project(vec3 p) {
   float persp = uDistance / depth;
   vec2 clip = (q2.xy * uZoom * persp) / (uResolution * 0.5);
   clip.x += uOffsetX;
+  clip.y += uOffsetY;
   return vec3(clip, persp);
 }
 `;
@@ -191,6 +194,7 @@ void main() {
 const PROJ_UNIFORMS = [
   'uResolution',
   'uOffsetX',
+  'uOffsetY',
   'uIs3D',
   'uYaw',
   'uPitch',
@@ -416,6 +420,7 @@ export class Renderer {
     const gl = this.gl;
     gl.uniform2f(u.uResolution, this.width, this.height);
     gl.uniform1f(u.uOffsetX, (camera.offsetX * 2) / this.width);
+    gl.uniform1f(u.uOffsetY, -(camera.offsetY * 2) / this.height);
     gl.uniform1f(u.uIs3D, camera.dimensions === 3 ? 1 : 0);
     gl.uniform1f(u.uYaw, camera.yaw);
     gl.uniform1f(u.uPitch, camera.pitch);
