@@ -21,6 +21,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: false,
+    // 内网穿透域名（localhost.run / Cloudflare Quick Tunnel）放行，避免 Vite 403
+    allowedHosts: ['.lhr.life', '.trycloudflare.com'],
   },
   worker: {
     format: 'es',

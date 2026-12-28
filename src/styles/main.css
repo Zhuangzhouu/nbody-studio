@@ -40,12 +40,13 @@
   --z-help: 70;
   --z-module: 80;
   --z-game-stage: 9000;
-  /* 移动端抽屉高度档位 */
+  /* 移动端抽屉尺寸档位：直接按视口百分比 */
   --panel-mobile-h: 44dvh;
+  --panel-mobile-w: 40vw;
 }
-body[data-panel-size='compact'] { --panel-mobile-h: 148px; }
-body[data-panel-size='normal'] { --panel-mobile-h: 44dvh; }
-body[data-panel-size='expanded'] { --panel-mobile-h: 76dvh; }
+body[data-panel-size='compact'] { --panel-mobile-h: 20dvh; --panel-mobile-w: 28vw; }
+body[data-panel-size='normal'] { --panel-mobile-h: 44dvh; --panel-mobile-w: 40vw; }
+body[data-panel-size='expanded'] { --panel-mobile-h: 76dvh; --panel-mobile-w: 55vw; }
 
 * {
   box-sizing: border-box;
@@ -974,10 +975,9 @@ input[type='range']::-moz-range-thumb {
     right: 8px;
     top: 54px;
     bottom: 8px;
-    width: min(320px, 44vw);
+    width: var(--panel-mobile-w);
     height: auto;
   }
-  .panel[data-mobile-size='compact'] { width: min(250px, 34vw); }
   .hud { top: 54px; left: 10px; right: auto; transform-origin: top left; }
   .toast-host {
     top: 104px;
@@ -985,7 +985,7 @@ input[type='range']::-moz-range-thumb {
     left: 10px;
     right: auto;
     transform: none;
-    width: min(420px, calc(100vw - min(320px, 44vw) - 28px));
+    width: calc(100vw - var(--panel-mobile-w) - 28px);
     padding: 0;
   }
   .foot-hint { display: none; }
