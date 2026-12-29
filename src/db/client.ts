@@ -19,6 +19,12 @@ export class DbServiceClient {
   constructor(private readonly baseUrl: string = defaultDbApiUrl()) {}
 
   private async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    // HTTPS 静态站点访问本机 HTTP 服务会被浏览器 Private Network Access 拦截，
+    // 提前拒绝以避免产生控制台 CORS 报错，并交由工作台降级到 IndexedDB。
+    if (typeof location !== 'undefined' && location.protocol === 'https:' &&
+        /^http:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(this.baseUrl)) {
+      throw new Error('HTTPS 静态页面无法访问本地 HTTP 数据库服务（浏览器安全限制），请使用本地 dev server 或桌面版工作台');
+    }
     let res: Response;
     try {
       res = await fetch(`${this.baseUrl}${path}`, {
