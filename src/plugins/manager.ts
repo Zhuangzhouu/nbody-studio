@@ -5,6 +5,7 @@
 
 import { parseVersion, checkCompatibility, checkDependencies, checkPermissions, validateManifest } from './permissions';
 import { readPluginPackage } from './package';
+import { extractKernelFromRecords } from './physics-bridge';
 import { BrowserWorkerSandbox, FakeSandboxTransport } from './sandbox';
 import {
   PLUGIN_API_VERSION,
@@ -73,7 +74,7 @@ export class PluginManager {
   private readonly transportFactory: (id: string, opts: { timeoutMs: number; maxMessageBytes: number }) => SandboxTransport;
 
   constructor(private readonly opts: PluginManagerOptions = {}) {
-    this.appVersion = opts.appVersion ?? '4.1.0';
+    this.appVersion = opts.appVersion ?? '4.2.0';
     this.apiVersion = opts.apiVersion ?? PLUGIN_API_VERSION;
     this.timeoutMs = opts.timeoutMs ?? 2000;
     this.maxPlugins = opts.maxPlugins ?? 50;
@@ -117,6 +118,7 @@ export class PluginManager {
         r.status = 'installed';
         r.lastError = null;
         r.registered = r.registered ?? emptyRegistry();
+        r.specs = r.specs ?? {};
         this.records.set(r.manifest.id, r);
       }
       for (const r of this.records.values()) {
@@ -156,7 +158,7 @@ export class PluginManager {
       manifest, code, status: 'installed', enabled: false,
       config: {}, state: {}, grantedPermissions: [...new Set(granted)],
       installedAt: new Date().toISOString(), lastError: null,
-      registered: emptyRegistry(),
+      registered: emptyRegistry(), specs: {},
     };
     this.records.set(manifest.id, record);
     this.log(manifest.id, 'info', `已安装插件 ${manifest.name} v${manifest.version}`);
@@ -201,6 +203,7 @@ export class PluginManager {
     const sandbox = this.transportFactory(id, { timeoutMs: this.timeoutMs, maxMessageBytes: this.maxMessageBytes });
     const api = this.makeContext(record, sandbox);
     record.registered = emptyRegistry();
+    record.specs = {};
     const init = await sandbox.init(record.code, api);
     if (!init.ok) {
       sandbox.terminate();
@@ -236,6 +239,7 @@ export class PluginManager {
     }
     record.enabled = false; record.status = 'disabled';
     record.registered = emptyRegistry();
+    record.specs = {};
     this.log(id, 'info', '插件已停用');
     this.persist();
     return record;
@@ -266,6 +270,11 @@ export class PluginManager {
         }
       });
     }
+  }
+
+  /** 汇总当前已启用插件注册的物理内核（力模型 / 积分器覆盖）。 */
+  getKernelConfig(): ReturnType<typeof extractKernelFromRecords> {
+    return extractKernelFromRecords(this.list());
   }
 
   /** 检查目录中是否有更新版本（版本比较，不自动下载安装）。 */
@@ -327,7 +336,7 @@ export class PluginManager {
         this.log(record.manifest.id, level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'info', text);
         this.opts.onNotify?.(text, level, record.manifest.id);
       },
-      register: (kind, name) => {
+      register: (kind, name, spec) => {
         const key = registryKey(kind);
         const required = capabilityPermission(kind);
         if (!key || !required) { this.log(record.manifest.id, 'warn', `拒绝注册未知能力：${kind}`); return; }
@@ -338,6 +347,13 @@ export class PluginManager {
         if (typeof name !== 'string' || !name.trim() || name.length > 80) return;
         const list = record.registered[key] as string[];
         if (!list.includes(name)) list.push(name);
+        if (spec !== undefined && (kind === 'force-model' || kind === 'solver')) {
+          if (this.validatePlainRecord(spec) && JSON.stringify(spec).length <= 16_000) {
+            record.specs[`${kind}:${name}`] = spec;
+          } else {
+            this.log(record.manifest.id, 'warn', `${kind} spec 超出大小上限或格式无效，已忽略`);
+          }
+        }
         this.log(record.manifest.id, 'info', `已注册 ${kind}：${name}`);
         this.persist();
       },

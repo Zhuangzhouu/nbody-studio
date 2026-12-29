@@ -4,6 +4,7 @@
 
 import { createPluginPackage } from '../plugins/package';
 import { PluginManager } from '../plugins/manager';
+import type { PluginKernelConfig } from '../plugins/physics-bridge';
 import { consentRequired } from '../plugins/permissions';
 import {
   CONSENT_REQUIRED, PLUGIN_API_VERSION,
@@ -12,12 +13,16 @@ import {
 import { createWorkbenchOverlay, type WorkbenchOverlay } from './workbench-overlay';
 import { clear, el } from './widgets';
 
+const KERNEL_FLAG_KEY = 'nbody.plugins.kernel-enabled';
+
 export interface PluginsPanelCallbacks {
   getProject?: () => unknown;
   getScene?: () => unknown;
   getRunState?: () => unknown;
   getSelectedBody?: () => unknown;
   onNotify?: (message: string, level: 'info' | 'warn' | 'error', pluginId: string) => void;
+  /** 受控内核注入回调：null 表示恢复内置物理内核。 */
+  onKernelChange?: (config: PluginKernelConfig | null) => void;
   appVersion?: string;
 }
 
@@ -25,13 +30,14 @@ export class PluginsPanel {
   readonly overlay: WorkbenchOverlay;
   readonly manager: PluginManager;
   private selectedId: string | null = null;
-  private tab: 'list' | 'logs' | 'install' = 'list';
+  private tab: 'list' | 'logs' | 'install' | 'kernel' = 'list';
+  private kernelEnabled = false;
   private readonly tabs: HTMLButtonElement[] = [];
   private readonly content: HTMLElement;
 
   constructor(private readonly cb: PluginsPanelCallbacks = {}, manager?: PluginManager) {
     this.manager = manager ?? new PluginManager({
-      appVersion: cb.appVersion ?? '4.1.0',
+      appVersion: cb.appVersion ?? '4.2.0',
       apiVersion: PLUGIN_API_VERSION,
       getProject: cb.getProject,
       getScene: cb.getScene,
@@ -42,7 +48,7 @@ export class PluginsPanel {
     this.overlay = createWorkbenchOverlay('wb-plugins', '插件 SDK 与插件管理',
       'Worker 沙箱隔离 · 显式权限授权 · 清单与包校验 · 生命周期管理');
     const nav = el('div', 'wb-tabs');
-    for (const [key, label] of [['list', '已安装插件'], ['install', '安装插件'], ['logs', '插件日志']] as const) {
+    for (const [key, label] of [['list', '已安装插件'], ['kernel', '物理内核'], ['install', '安装插件'], ['logs', '插件日志']] as const) {
       const b = el('button', '', label) as HTMLButtonElement;
       b.type = 'button';
       b.addEventListener('click', () => { this.tab = key; this.render(); });
@@ -51,7 +57,8 @@ export class PluginsPanel {
     }
     this.content = el('div', 'wb-content');
     this.overlay.body.append(nav, this.content);
-    void this.manager.restore().then(() => this.render());
+    try { this.kernelEnabled = localStorage.getItem(KERNEL_FLAG_KEY) === '1'; } catch { /* 忽略存储不可用 */ }
+    void this.manager.restore().then(() => { this.syncKernel(); this.render(); });
   }
 
   show(): void {
@@ -63,12 +70,54 @@ export class PluginsPanel {
 
   private render(): void {
     for (let i = 0; i < this.tabs.length; i++) {
-      this.tabs[i].classList.toggle('active', (['list', 'install', 'logs'] as const)[i] === this.tab);
+      this.tabs[i].classList.toggle('active', (['list', 'kernel', 'install', 'logs'] as const)[i] === this.tab);
     }
     clear(this.content);
     if (this.tab === 'list') this.renderList();
+    else if (this.tab === 'kernel') this.renderKernel();
     else if (this.tab === 'install') this.renderInstall();
     else this.renderLogs();
+  }
+
+  /** 同步已启用插件注册的物理内核到主物理 Worker。 */
+  private syncKernel(): void {
+    if (!this.cb.onKernelChange) return;
+    const { config, warnings } = this.manager.getKernelConfig();
+    this.cb.onKernelChange(this.kernelEnabled ? config : null);
+    for (const w of warnings) this.overlay.setStatus(w, 'warn');
+  }
+
+  private renderKernel(): void {
+    const { config, warnings } = this.manager.getKernelConfig();
+    const toggle = el('label', 'wb-check');
+    const input = el('input') as HTMLInputElement;
+    input.type = 'checkbox';
+    input.checked = this.kernelEnabled;
+    input.addEventListener('change', () => {
+      this.kernelEnabled = input.checked;
+      try { localStorage.setItem(KERNEL_FLAG_KEY, input.checked ? '1' : '0'); } catch { /* 忽略存储不可用 */ }
+      this.syncKernel();
+      this.overlay.setStatus(
+        this.kernelEnabled
+          ? (config ? `已接入插件内核：${config.source}` : '尚无已启用插件注册物理内核，当前仍使用内置内核')
+          : '已恢复内置物理内核',
+        this.kernelEnabled && !config ? 'warn' : 'ok',
+      );
+      this.render();
+    });
+    toggle.append(input, el('span', '', '启用插件物理内核（受控注入主物理 Worker）'));
+    this.content.append(el('div', 'wb-card', '插件只能通过 register("force-model" | "solver", name, spec) 声明受限力核与积分器覆盖；表达式经白名单解析，不使用 eval，超过 maxBodies 自动回退内置直接求和。'), toggle);
+    if (config) {
+      this.content.append(el('div', 'wb-subtitle', '当前可用内核'));
+      this.content.append(el('div', 'wb-muted', `来源：${config.source}`));
+      this.content.append(el('div', 'wb-muted', config.force
+        ? `力核：${config.force.kernel}${config.force.kernel === 'custom' ? ` · ${config.force.expression}` : ''} · maxBodies=${config.force.maxBodies ?? 64}`
+        : '力核：内置'));
+      this.content.append(el('div', 'wb-muted', `积分器：${config.integrator ?? '随用户配置'}`));
+    } else {
+      this.content.append(el('div', 'wb-muted', '当前无已启用插件声明物理内核。可安装并启用 examples/plugins/custom-solver 示例。'));
+    }
+    for (const w of warnings) this.content.append(el('div', 'wb-error', w));
   }
 
   private renderList(): void {
@@ -125,12 +174,14 @@ export class PluginsPanel {
     toggle.addEventListener('click', () => void this.run(async () => {
       if (r.enabled) await this.manager.disable(m.id);
       else await this.manager.enable(m.id);
+      this.syncKernel();
       this.overlay.setStatus(`${m.name} 已${r.enabled ? '停用' : '启用'}`, 'ok');
     }));
     const uninstall = el('button', 'btn', '卸载') as HTMLButtonElement;
     uninstall.type = 'button';
     uninstall.addEventListener('click', () => void this.run(async () => {
       await this.manager.uninstall(m.id);
+      this.syncKernel();
       this.selectedId = null;
       this.overlay.setStatus(`已卸载 ${m.name}`, 'ok');
     }));

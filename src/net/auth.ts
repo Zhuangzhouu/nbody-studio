@@ -4,6 +4,8 @@
  * 服务未启动时所有方法返回明确错误，UI 需提示用户先运行 node server/auth.mjs。
  */
 
+import { gatewayHttpUrl } from './same-origin';
+
 export interface AuthSession {
   token: string;
   name: string;
@@ -15,7 +17,10 @@ const KEY = 'nbody.auth.session';
 
 export function defaultAuthUrl(): string {
   const custom = new URLSearchParams(location.search).get('auth');
-  return custom || `http://${location.hostname || '127.0.0.1'}:3101`;
+  if (custom) return custom;
+  const same = gatewayHttpUrl('/api/auth');
+  if (same) return same;
+  return `http://${location.hostname || '127.0.0.1'}:3101`;
 }
 
 export class AuthClient {

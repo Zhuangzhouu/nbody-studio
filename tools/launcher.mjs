@@ -5,7 +5,7 @@
  * 然后浏览器打开 http://localhost:4777
  *
  * 功能：一键启动/停止 dev(5173)、collab(3001)、auth(3101)、
- * collab2(3002)、gallery(3201)、db(3301)，
+ * collab2(3002)、gallery(3201)、db(3301)、gateway(3400)，
  * 显示运行状态、端口、日志尾部。关闭本进程会连带停止所有子服务。
  */
 
@@ -66,6 +66,14 @@ const SERVICES = {
     args: [path.join(ROOT, 'server/db-service.mjs')],
     cwd: ROOT,
     color: '#86EFAC',
+  },
+  gateway: {
+    label: '同源网关',
+    port: 3400,
+    cmd: process.execPath,
+    args: [path.join(ROOT, 'server/gateway.mjs')],
+    cwd: ROOT,
+    color: '#FBBF24',
   },
 };
 

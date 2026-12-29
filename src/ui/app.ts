@@ -153,6 +153,9 @@ class App {
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new Renderer(canvas);
     this.client = new PhysicsClient();
+    this.client.onPluginForceStatus = (status) => {
+      this.toast(`[插件内核] ${status.message}`, status.active ? 'info' : 'warn');
+    };
 
     // 音效：首次用户手势解锁 AudioContext；按钮类元素点按给轻提示音
     const unlockAudio = () => this.sound.unlock();
@@ -1511,6 +1514,7 @@ class App {
             getRunState: () => ({ playing: this.playing, speed: this.speed, diagnostics: this.diagnostics }),
             getSelectedBody: () => null,
             onNotify: (message, level) => this.toast(`[插件] ${message}`, level === 'error' ? 'critical' : level),
+            onKernelChange: (config) => this.client.setPluginKernel(config?.force ?? null, config?.integrator ?? null),
           });
           this.pluginsPanel.manager.dispatchEvent('module:plugins', { opened: true });
         }

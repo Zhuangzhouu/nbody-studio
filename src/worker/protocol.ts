@@ -39,7 +39,9 @@ export type ToWorker =
   | { type: 'request-trail'; indices: number[] }
   | { type: 'request-field' }
   /** fun(500)：请求可续算的物理状态检查点。 */
-  | { type: 'request-checkpoint' };
+  | { type: 'request-checkpoint' }
+  /** 插件受控桥接：注入声明式力核 / 积分器覆盖；两者均为 null 时恢复内置内核。 */
+  | { type: 'plugin-kernel'; force: unknown; integrator: unknown };
 
 export type FromWorker =
   | {
@@ -67,4 +69,6 @@ export type FromWorker =
   | { type: 'field'; size: number; data: Float32Array }
   /** G2/G3：恒星演化事件流。 */
   | { type: 'events'; items: StellarEvent[] }
+  /** 插件内核注入结果。 */
+  | { type: 'plugin-force-status'; active: boolean; message: string }
   | { type: 'error'; message: string };

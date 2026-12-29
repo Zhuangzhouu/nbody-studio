@@ -6,6 +6,7 @@
 import { bodiesFromSet } from '../core/config/serialize';
 import { createCheckpoint } from '../core/checkpoint';
 import { World } from '../core/world';
+import { createPluginForceSolver, validateForceSpec, validateIntegrator, type PluginForceSpec, type PluginIntegrator } from '../plugins/physics-bridge';
 import type { ToWorker, FromWorker } from './protocol';
 
 interface WorkerScope {
@@ -16,9 +17,40 @@ interface WorkerScope {
 const scope = globalThis as unknown as WorkerScope;
 
 let world: World | null = null;
+/** 插件注入的内核在重建世界后仍需保持，故在 Worker 侧留存。 */
+let activeForce: PluginForceSpec | null = null;
+let activeIntegrator: PluginIntegrator | null = null;
 
 function post(msg: FromWorker): void {
   scope.postMessage(msg);
+}
+
+function applyPluginKernel(force: unknown, integrator: unknown): void {
+  let message = '已恢复内置物理内核';
+  let forceSpec: PluginForceSpec | null = null;
+  let integratorSpec: PluginIntegrator | null = null;
+  if (force !== null && force !== undefined) {
+    const check = validateForceSpec(force);
+    if (check.ok) forceSpec = check.spec;
+    else message = `插件力核无效：${check.errors.join('；')}`;
+  }
+  if (integrator !== null && integrator !== undefined) {
+    if (validateIntegrator(integrator)) integratorSpec = integrator;
+    else message = `插件积分器无效：${String(integrator)}`;
+  }
+  activeForce = forceSpec;
+  activeIntegrator = integratorSpec;
+  if (world) {
+    world.setPluginForce(forceSpec ? createPluginForceSolver(forceSpec, world.strategy.engine) : null);
+    world.setIntegratorOverride(integratorSpec);
+  }
+  if (forceSpec || integratorSpec) {
+    message = [
+      forceSpec ? `力核 ${forceSpec.kernel}（≤${forceSpec.maxBodies ?? 64} 体）` : '',
+      integratorSpec ? `积分器 ${integratorSpec}` : '',
+    ].filter(Boolean).join(' + ') + ' 已接入物理 Worker';
+  }
+  post({ type: 'plugin-force-status', active: !!(forceSpec || integratorSpec), message });
 }
 
 let metricsCounter = 0;
@@ -59,6 +91,7 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
           bodies: msg.bodies,
         });
         const buildMs = performance.now() - t0;
+        if (activeForce || activeIntegrator) applyPluginKernel(activeForce, activeIntegrator);
         post({
           type: 'ready',
           strategy: world.strategy,
@@ -134,6 +167,11 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
         if (!world) return;
         const t = world.trailData(msg.indices);
         post({ type: 'trail', filled: t.filled, points: t.points, indices: msg.indices, data: t.data });
+        break;
+      }
+      case 'plugin-kernel': {
+        applyPluginKernel(msg.force, msg.integrator);
+        pushFrame();
         break;
       }
     }

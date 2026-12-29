@@ -2,6 +2,7 @@
  * 五、社区画廊 REST 客户端：对接 server/gallery.mjs，失败显式报错，不做静默成功降级。
  */
 
+import { gatewayHttpUrl } from '../net/same-origin';
 import type {
   GalleryPage, GalleryQuery, GalleryUser, ModerationStatus,
   PublishSceneInput, RunSummary, Scene, SceneComment, SceneReport,
@@ -11,6 +12,8 @@ export function defaultGalleryApiUrl(): string {
   if (typeof location === 'undefined') return 'http://127.0.0.1:3201';
   const custom = new URLSearchParams(location.search).get('galleryApi');
   if (custom) return custom.replace(/\/$/, '');
+  const same = gatewayHttpUrl('/api/gallery');
+  if (same) return same;
   return `http://${location.hostname}:3201`;
 }
 

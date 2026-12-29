@@ -60,6 +60,8 @@ export interface PluginRecord {
     solvers: string[]; forceModels: string[]; bodyTypes: string[];
     charts: string[]; toolbar: string[]; listeners: string[];
   };
+  /** 注册能力时附带的受控 spec（如力模型 / 积分器覆盖），仅存可 JSON 序列化的纯数据。 */
+  specs: Record<string, unknown>;
 }
 
 /** 插件在 Worker 沙箱内可见的受控 API。 */

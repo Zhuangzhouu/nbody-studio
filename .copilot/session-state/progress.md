@@ -39,12 +39,12 @@
 ## 阶段七：本地项目数据库与桌面版工作台（已完成）
 - 新增：`server/db-engine.mjs`、`server/db-engine.d.mts`、`server/db-service.mjs`、`src/db/core.ts`、`browser.ts`、`client.ts`、`desktop.ts`、`src/ui/workbench-panel.ts`、`tests/db.test.ts`、`docs/DATABASE.md`、`electron/preload.cjs`。
 - 修改：`src/ui/app.ts`（接线桌面工作台与 Electron 原生打开/保存桥接）、`electron/main.cjs`（原生文件 IPC、拖放、最近文件、窗口恢复、退出确认、自动备份、崩溃日志、独立 Node 22 SQLite 服务）、`src/workspace/project.ts`（修复无运行项目导出 ZIP 的占位 manifest 哈希）。
-- 验证：`tests/db.test.ts` 10 项通过（含 Node 22 SQLite REST 端到端）；`npm run build` 通过；`npm test` 全量 86 文件 / 707 项通过。
+- 验证：`tests/db.test.ts` 10 项通过（含 Node 22 SQLite REST 端到端）；`npm run build` 通过；`npm test` 全量 88 文件 / 716 项通过。
 - 设计：浏览器与 Node 共用 `server/db-engine.mjs`（schema v3 迁移、事务与崩溃日志、分页、锁定、垃圾箱、备份哈希校验、一致性检查、重建索引）；SQLite 服务仅监听 127.0.0.1:3301，Electron 28 内置 Node 18 无 `node:sqlite`，由主进程启动系统 Node 22 服务并在不可用时明确提示。
 
 ## 最终验证（全部完成）
 - `npm run build`：TypeScript 零错误 + Vite 构建通过。
-- `npm test`：86 文件 / 707 项全部通过（原有 631 项保留）。
+- `npm test`：88 文件 / 716 项全部通过（原有 631 项保留）。
 - Node/Electron 语法检查：`electron/main.cjs`、`electron/preload.cjs`、全部 `server/*.mjs` 通过 `node --check`。
 - Capacitor：`npx cap sync` 成功，Android/iOS Web 资源已同步至最新 dist；iOS 跳过 pod install（本机无 CocoaPods/xcodebuild）。
 - Harmony：配置检查通过，未生成原生二进制（需 DevEco Studio）。

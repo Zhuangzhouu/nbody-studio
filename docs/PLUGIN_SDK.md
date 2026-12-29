@@ -51,6 +51,22 @@ registerPlugin({
 
 `register` 支持的 `kind`：`panel`、`menu`、`shortcut`、`analyzer`、`chart`、`importer`、`exporter`、`solver`、`force-model`、`body-type`、`toolbar`、`listener`。每种类型对应必需的权限，权限不足时拒绝并记录错误日志。
 
+## 3.1 受控物理内核桥接（v4.2.1）
+
+插件可在沙箱内向 `ctx.register` 传入纯数据 `spec`，经宿主校验后受控注入主物理 Worker，**不直接修改核心物理对象**：
+
+```js
+ctx.register('force-model', 'inverse-power-2.6', {
+  kernel: 'inverse-power', exponent: 2.6, maxBodies: 64,
+});
+ctx.register('solver', 'rk4-override', { integrator: 'rk4' });
+```
+
+- `force-model` 的 `kernel` 支持 `newton`、`inverse-power`（`exponent` 0.5–6）、`harmonic`（`strength` ±100）、`custom`（`expression`）。
+- `custom` 表达式仅允许变量 `dx, dy, dz, r2, eps2, G, gmj, pi`、函数 `sqrt/abs/exp/pow/min/max` 与 `+ - * / ^ ()`；由词法/语法解析器求值，不使用 `eval`/`Function`，长度 ≤240 字符、节点 ≤96。
+- `maxBodies` 上限 256（默认 64）；超过该规模或出现非有限系数时自动回退内置 `DirectSolver`，保证数值稳定。
+- 在「插件 SDK → 物理内核」页勾选启用后才注入；停用插件或关闭开关即恢复内置内核，重建世界后注入保持生效。示例见 `examples/plugins/custom-solver`。
+
 ## 4. 权限与沙箱
 
 权限列表见 `PLUGIN_PERMISSIONS`：`core:read`、`config:read`、`config:write`、`ui:panel`、`ui:menu`、`ui:shortcut`、`analysis:register`、`data:import-export`、`network`、`filesystem`、`high-risk`。

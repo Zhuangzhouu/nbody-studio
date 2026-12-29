@@ -111,6 +111,8 @@ export class World {
   lastStepMs = 0;
 
   private integrator: PhysicsParams['integrator'];
+  private pluginForceSolver: ForceSolver | null = null;
+  private integratorOverride: PhysicsParams['integrator'] | null = null;
   private accelReady = false;
   private collisionStats: CollisionStats = { contacts: 0, merges: 0 };
   private initialEnergy: number | null = null;
@@ -197,7 +199,7 @@ export class World {
       prev.pmGrid !== next.pmGrid
     ) {
       this.strategy = resolveStrategy(this.init.count, this.physics, this.view);
-      this.solver = createSolver(this.strategy);
+      this.solver = this.pluginForceSolver ?? createSolver(this.strategy);
     }
 
     if (radiusChanged) this.bodies.refreshRadii(next.bodyRadius);
@@ -213,7 +215,21 @@ export class World {
       this.lastEnergyStep = -9999;
     }
 
-    this.integrator = effectiveIntegrator(this.strategy.engine, next.integrator);
+    this.integrator = effectiveIntegrator(this.strategy.engine, this.integratorOverride ?? next.integrator);
+  }
+
+  /** 插件受控桥接：替换力核；传 null 恢复引擎默认求解器。 */
+  setPluginForce(solver: ForceSolver | null): void {
+    this.pluginForceSolver = solver;
+    this.solver = solver ?? createSolver(this.strategy);
+    this.accelReady = false;
+    this.lastEnergyStep = -9999;
+  }
+
+  /** 插件受控桥接：覆盖积分器；传 null 恢复用户配置。 */
+  setIntegratorOverride(integrator: PhysicsParams['integrator'] | null): void {
+    this.integratorOverride = integrator;
+    this.integrator = effectiveIntegrator(this.strategy.engine, integrator ?? this.physics.integrator);
   }
 
   /** 实时更新显示参数。 */

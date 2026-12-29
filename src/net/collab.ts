@@ -5,6 +5,8 @@
  * 同步内容：配置（主控）、播放状态（主控）、相机、光标、成员列表。
  */
 
+import { gatewayWsUrl } from './same-origin';
+
 export interface Member {
   id: number;
   name: string;
@@ -32,11 +34,13 @@ export interface CollabCallbacks {
   onClaimRequest?: (from: number, name: string) => void;
 }
 
-/** 默认中继地址：与页面同源时优先用 ws(s)，否则用本机 3001。 */
+/** 默认中继地址：同源网关优先 /api/collab，否则用本机 3001（可用 ?relay= 覆盖）。 */
 export function defaultRelayUrl(): string {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const custom = new URLSearchParams(location.search).get('relay');
   if (custom) return custom;
+  const same = gatewayWsUrl('/api/collab');
+  if (same) return same;
   // 静态站点部署时若协作服务器同机不同端口，可通过 ?relay= 指定
   return `${proto}//${location.hostname}:3001`;
 }

@@ -52,6 +52,8 @@ export class PhysicsClient {
   onTrail: ((t: { filled: number; points: number; indices: number[]; data: Float32Array }) => void) | null = null;
   onField: ((f: { size: number; data: Float32Array }) => void) | null = null;
   onEvents: ((items: StellarEvent[]) => void) | null = null;
+  /** 插件内核注入结果。 */
+  onPluginForceStatus: ((status: { active: boolean; message: string }) => void) | null = null;
   /** 有未完成的计算在途。 */
   get isBusy(): boolean {
     return this.busy;
@@ -88,6 +90,12 @@ export class PhysicsClient {
     }
     if (msg.type === 'events') {
       this.onEvents?.(msg.items);
+      return;
+    }
+    if (msg.type === 'plugin-force-status') {
+      this.busy = false;
+      this.onPluginForceStatus?.({ active: msg.active, message: msg.message });
+      this.flushPending();
       return;
     }
     if (msg.type === 'field') {
@@ -259,6 +267,18 @@ export class PhysicsClient {
     if (this.busy) return;
     this.busy = true;
     this.send({ type: 'frame' });
+  }
+
+  /** 注入 / 恢复插件声明的物理内核（走 pendingCommand 排队，不阻塞主循环）。 */
+  setPluginKernel(force: unknown, integrator: unknown): boolean {
+    const cmd: ToWorker = { type: 'plugin-kernel', force, integrator };
+    if (this.busy) {
+      this.pendingCommand = cmd;
+      return true;
+    }
+    this.busy = true;
+    this.send(cmd);
+    return true;
   }
 
   dispose(): void {

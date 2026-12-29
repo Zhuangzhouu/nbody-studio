@@ -3,6 +3,7 @@
  * 默认仅监听 127.0.0.1，不上传任何项目内容到第三方。
  */
 
+import { gatewayHttpUrl } from '../net/same-origin';
 import type {
   BackupRecord, DatabaseState, DatabaseStats, Page, ProjectIndexEntry,
   ProjectListQuery, ResultKind, ResultPageEntry,
@@ -12,7 +13,9 @@ export function defaultDbApiUrl(): string {
   if (typeof location === 'undefined') return 'http://127.0.0.1:3301';
   const custom = new URLSearchParams(location.search).get('dbApi');
   if (custom) return custom.replace(/\/$/, '');
-  return `http://${location.hostname === 'localhost' ? '127.0.0.1' : '127.0.0.1'}:3301`;
+  const same = gatewayHttpUrl('/api/db');
+  if (same) return same;
+  return 'http://127.0.0.1:3301';
 }
 
 export class DbServiceClient {

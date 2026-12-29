@@ -3,6 +3,8 @@
  * 与旧版 CollabClient 并存；服务端只保存权威状态，不在服务端计算物理。
  */
 
+import { gatewayWsUrl } from './same-origin';
+
 export type Collab2Role = 'owner' | 'controller' | 'editor' | 'observer' | 'reviewer';
 export type Collab2Status = 'offline' | 'connecting' | 'online' | 'error';
 
@@ -256,11 +258,13 @@ function asSnapshot(v: Record<string, unknown>): Collab2Snapshot {
   };
 }
 
-/** 默认协作 2.0 服务地址：可通过 ?relay2= 覆盖。 */
+/** 默认协作 2.0 服务地址：同源网关优先 /api/collab2，可用 ?relay2= 覆盖。 */
 export function defaultCollab2RelayUrl(): string {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const custom = new URLSearchParams(location.search).get('relay2');
   if (custom) return custom;
+  const same = gatewayWsUrl('/api/collab2');
+  if (same) return same;
   return `${proto}//${location.hostname}:3002`;
 }
 
