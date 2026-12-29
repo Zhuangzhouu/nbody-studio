@@ -93,10 +93,26 @@ export const LAUNCH_MODULES: readonly LaunchModule[] = [
     : []),
 ];
 
+/**
+ * 平台级扩展模块：保持 LAUNCH_MODULES 恒为 27 张核心卡（兼容既有测试），
+ * 通过独立注册表叠加 7 个新功能入口。
+ */
+export const EXTRA_LAUNCH_MODULES: readonly LaunchModule[] = [
+  { id: 'workspace', icon: '▤', name: '科研工作区', desc: '项目版本 · Run Manifest · 可复现运行', action: 'workspace', color: '#38bdf8' },
+  { id: 'batch', icon: '▦', name: '批量实验', desc: '参数扫描 · 蒙特卡洛 · Worker Pool', action: 'batch', color: '#a78bfa' },
+  { id: 'analytics', icon: '◫', name: '分析工作室', desc: '时间序列 · 图表 · 事件时间轴 · 报告', action: 'analytics', color: '#5eead4' },
+  { id: 'collab2', icon: '◎', name: '协作 2.0', desc: '角色权限 · 权威检查点 · 状态校验', action: 'collab2', color: '#67e8f9' },
+  { id: 'gallery', icon: '✧', name: '社区画廊', desc: '场景发布 · 版本 · 可嵌入实验', action: 'gallery', color: '#f472b6' },
+  { id: 'plugins', icon: '⌘', name: '插件管理', desc: 'SDK · 沙箱 · 权限 · 生命周期', action: 'plugins', color: '#fbbf24' },
+  { id: 'workbench', icon: '⊞', name: '桌面工作台', desc: '本地数据库 · 备份 · 诊断维护', action: 'workbench', color: '#86efac' },
+];
+
+export const ALL_LAUNCH_MODULES: readonly LaunchModule[] = [...LAUNCH_MODULES, ...EXTRA_LAUNCH_MODULES];
+
 export function savedModule(): string | null {
   try {
     const v = sessionStorage.getItem(KEY);
-    return LAUNCH_MODULES.some((m) => m.id === v) ? v : null;
+    return ALL_LAUNCH_MODULES.some((m) => m.id === v) ? v : null;
   } catch { return null; }
 }
 
@@ -123,7 +139,7 @@ export class ModuleLauncher {
 
     const grid = el('div', 'module-grid');
     grid.id = 'module-grid';
-    for (const m of LAUNCH_MODULES) {
+    for (const m of ALL_LAUNCH_MODULES) {
       const card = el('button', 'module-card') as HTMLButtonElement;
       card.type = 'button';
       card.dataset.module = m.id;

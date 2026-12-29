@@ -16,7 +16,10 @@ import {
 import { parseCheckpoint } from '../core/checkpoint';
 import type { CheckpointBody } from '../core/checkpoint';
 import { parseConfigFile } from '../core/config/stream';
-import type { ValidationResult } from '../core/config/validate';
+import { validateConfig, type ValidationResult } from '../core/config/validate';
+import { hashObject } from '../workspace/hash';
+import { startEmbedMode, type EmbedAppBridge } from '../embed/bootstrap';
+import { parseEmbedParams } from '../gallery/validate';
 import type { BodyConfig, Diagnostics, SimulationConfig, Snapshot } from '../core/types';
 import { Camera } from '../render/camera';
 import { Renderer } from '../render/renderer';
@@ -55,7 +58,7 @@ import { WelcomeOverlay, type WelcomeMode } from './welcome';
 import { attachStageButton } from '../features/game-stage/stage';
 import { setSceneOwner } from '../core/scene-library';
 import { togglePresentation } from './presentation';
-import { ModuleLauncher, LAUNCH_MODULES, savedModule, type LaunchModule } from './module-launcher';
+import { ModuleLauncher, ALL_LAUNCH_MODULES, EXTRA_LAUNCH_MODULES, LAUNCH_MODULES, savedModule, type LaunchModule } from './module-launcher';
 // 原创趣味功能：统一开关与惰性加载
 import { FEATURES } from '../features/flags';
 const LAUNCH_MODULE_BY_ID = new Map(LAUNCH_MODULES.map((m) => [m.id, m]));
@@ -125,6 +128,16 @@ class App {
   private dockingPanel: import('../features/docking/panel').DockingPanel | null = null;
   private rogueVoyagePanel: import('../features/rogue-voyage/panel').RogueVoyagePanel | null = null;
   private gameHubPanel: import('../features/game-hub/panel').GameHubPanel | null = null;
+  /** 平台级模块（惰性加载）：科研工作区 / 批量实验 / 分析工作室 / 协作 2.0 / 画廊 / 插件 / 工作台。 */
+  private workspacePanel: import('./workspace-panel').WorkspacePanel | null = null;
+  private batchPanel: import('./batch-panel').BatchPanel | null = null;
+  private analyticsPanel: import('./analytics-panel').AnalyticsPanel | null = null;
+  private collab2Panel: import('./collab2-panel').Collab2Panel | null = null;
+  private galleryPanel: import('./gallery-panel').GalleryPanel | null = null;
+  private pluginsPanel: import('./plugins-panel').PluginsPanel | null = null;
+  private workbenchPanel: import('./workbench-panel').WorkbenchPanel | null = null;
+  private embedHost: import('../embed/host').EmbedHost | null = null;
+  private onEmbedProgress: ((time: number) => void) | null = null;
   private lastMerged = 0;
 
   private playBtn = document.getElementById('btn-play') as HTMLButtonElement;
@@ -264,6 +277,7 @@ class App {
     };
     this.client.onEvents = (items) => {
       this.panel.pushEvents(items);
+      this.pluginsPanel?.manager.dispatchEvent('events', items);
       // 演化音效：超新星最响，其他相位推进用柔和提示；限流避免事件风暴刷音
       if (items.some((e) => /超新星|Supernova/.test(e.text))) this.sound.play('supernova');
       else if (items.length) this.sound.play('phase');
@@ -273,7 +287,11 @@ class App {
       this.pendingCheckpointExport = null;
       if (finish) finish(raw);
     };
-    this.client.onMetrics = (sample) => this.panel.metricsPanel.push(sample);
+    this.client.onMetrics = (sample) => {
+      this.panel.metricsPanel.push(sample);
+      if (this.embedHost) this.embedHost.emit('progress', { time: sample.time, step: sample.step });
+      this.onEmbedProgress?.(sample.time);
+    };
     this.client.onPerf = (sample) => this.panel.perfPanel.update(sample);
     this.client.onTrail = (t) => this.downloadTrailCsv(t);
     this.client.onError = (message) => this.toast(`物理内核异常：${message}`, 'critical');
@@ -493,6 +511,22 @@ class App {
       }),
     };
     void this.bootstrapFromHash();
+    void import('../db/desktop').then(({ attachDesktopBridge, defaultProjectExport }) => {
+      attachDesktopBridge({
+        applyConfig: (raw, label) => {
+          const check = validateConfig(raw);
+          if (check.ok && check.config) this.applyExternalConfig(check.config, label);
+          else this.toast(`桌面文件校验失败：${check.errors[0] ?? '格式无效'}`, 'critical');
+        },
+        getProjectForExport: async () => {
+          const cfg = this.currentConfig();
+          const name = cfg.meta?.name || 'nbody-project';
+          return defaultProjectExport(cfg, name);
+        },
+        onError: (msg) => this.toast(msg, 'critical'),
+        onStatus: (msg) => this.notify(msg),
+      });
+    });
   }
 
   /** E1：从 URL hash 载入分享配置。 */
@@ -708,16 +742,23 @@ class App {
       const placeholder = el('option', '', '☰ 快捷切换') as HTMLOptionElement;
       placeholder.value = '';
       quick.append(placeholder);
-      for (const m of LAUNCH_MODULES) {
+      for (const m of ALL_LAUNCH_MODULES) {
         const o = el('option', '', `${m.icon} ${m.name}`) as HTMLOptionElement;
         o.value = m.id;
         quick.append(o);
       }
       quick.addEventListener('change', () => {
         const m = LAUNCH_MODULES.find((x) => x.id === quick.value);
-        if (!m) return;
-        this.applyModule(m);
-        this.syncQuickSelect(m.id);
+        if (m) {
+          this.applyModule(m);
+          this.syncQuickSelect(m.id);
+          return;
+        }
+        const extra = EXTRA_LAUNCH_MODULES.find((x) => x.id === quick.value);
+        if (extra) {
+          void this.openPlatformModule(extra.action as Parameters<typeof this.openPlatformModule>[0]);
+          this.syncQuickSelect(extra.id);
+        }
       });
       const current = savedModule();
       if (current) this.syncQuickSelect(current);
@@ -777,7 +818,7 @@ class App {
 
   private syncQuickSelect(id: string): void {
     const quick = document.getElementById('mobile-quick-select') as HTMLSelectElement | null;
-    if (quick && LAUNCH_MODULES.some((m) => m.id === id)) quick.value = id;
+    if (quick && ALL_LAUNCH_MODULES.some((m) => m.id === id)) quick.value = id;
   }
 
   // ------------------------------------------------------------ 快捷键
@@ -1341,6 +1382,157 @@ class App {
     }
   }
 
+  /** 分析工作室联动：从初始条件重放至指定模拟时间（有上限，避免卡死）。 */
+  private seekToTime(time: number): void {
+    if (!Number.isFinite(time) || time < 0) { this.toast('跳转时间无效', 'warn'); return; }
+    const cfg = this.currentConfig();
+    const steps = Math.min(20_000, Math.round(time / Math.max(cfg.physics.dt, 1e-9)));
+    this.setPlaying(false);
+    void this.rebuild(false).then(() => {
+      if (steps > 0) {
+        this.client.advance(steps);
+        this.toast(`已按初始条件重放至 t≈${time.toFixed(2)}（${steps} 步）`, 'ok');
+      }
+    });
+  }
+
+  /** 平台级模块入口：惰性加载对应工作区浮层。 */
+  private async openPlatformModule(
+    kind: 'workspace' | 'batch' | 'analytics' | 'collab2' | 'gallery' | 'plugins' | 'workbench',
+  ): Promise<void> {
+    try {
+      const cb = {
+        getCurrentConfig: () => this.currentConfig(),
+        applyConfig: (cfg: SimulationConfig, label: string) => this.applyExternalConfig(cfg, label),
+        toast: (m: string, l?: 'info' | 'warn' | 'critical' | 'ok') => this.toast(m, l),
+      };
+      if (kind === 'workspace') {
+        if (!this.workspacePanel) {
+          const { WorkspacePanel } = await import('./workspace-panel');
+          this.workspacePanel = new WorkspacePanel(cb);
+        }
+        this.workspacePanel.show();
+        this.workspacePanel.noteConfigChange(this.currentConfig());
+        this.notify('已进入：科研工作区');
+      } else if (kind === 'batch') {
+        if (!this.batchPanel) {
+          const { BatchPanel } = await import('./batch-panel');
+          this.batchPanel = new BatchPanel(cb);
+        }
+        this.batchPanel.show();
+        this.notify('已进入：批量实验');
+      } else if (kind === 'analytics') {
+        if (!this.analyticsPanel) {
+          const { AnalyticsPanel } = await import('./analytics-panel');
+          this.analyticsPanel = new AnalyticsPanel({
+            getMetrics: () => this.panel.metricsPanel.getSamples(),
+            getEvents: () => this.panel.recentEvents(),
+            getSnapshot: () => this.snapshot,
+            getBatchResults: () => this.batchPanel?.getResults() ?? [],
+            seekTime: (t) => this.seekToTime(t),
+            toast: cb.toast,
+          });
+        } else this.analyticsPanel.importCurrent();
+        this.analyticsPanel.show();
+        this.notify('已进入：分析工作室');
+      } else if (kind === 'collab2') {
+        if (!this.collab2Panel) {
+          const { Collab2Panel } = await import('./collab2-panel');
+          this.collab2Panel = new Collab2Panel({
+            getConfig: () => this.currentConfig(),
+            applyConfig: (cfg) => {
+              const check = validateConfig(cfg);
+              if (check.ok && check.config) this.acceptConfig(check, '协作 2.0 权威同步');
+              else this.toast(`协作配置校验失败：${check.errors[0] ?? '格式无效'}`, 'critical');
+            },
+            applyRun: (run) => {
+              this.setSpeed(run.speed);
+              this.setPlaying(run.playing);
+            },
+            localStateHash: () => hashObject({
+              config: this.currentConfig(),
+              run: { playing: this.playing, speed: this.speed, step: this.diagnostics?.step ?? 0 },
+            }),
+            captureCheckpoint: () => new Promise((resolve, reject) => {
+              if (this.pendingCheckpointExport || !this.client.requestCheckpoint()) {
+                reject(new Error('物理内核忙碌，无法获取权威检查点'));
+                return;
+              }
+              this.pendingCheckpointExport = (raw) => {
+                const text = JSON.stringify(raw ?? {});
+                void hashObject(text).then((stateHash) => resolve({
+                  step: this.diagnostics?.step ?? 0,
+                  simTime: this.diagnostics?.time ?? 0,
+                  stateHash,
+                  data: text,
+                  summary: { bytes: text.length },
+                }));
+              };
+            }),
+            restoreCheckpoint: (cp) => {
+              if (typeof cp.data === 'string') this.importCheckpoint(cp.data);
+              else this.toast('权威检查点未包含可恢复数据（体积过大），请等待快照同步', 'warn');
+            },
+            seekTime: (t) => this.seekToTime(t),
+            toast: cb.toast,
+          });
+        }
+        this.collab2Panel.show();
+        this.notify('已进入：多人协作 2.0');
+      } else if (kind === 'gallery') {
+        if (!this.galleryPanel) {
+          const { GalleryPanel } = await import('./gallery-panel');
+          this.galleryPanel = new GalleryPanel({
+            getConfig: () => this.currentConfig(),
+            applyConfig: (cfg, label) => {
+              const check = validateConfig(cfg);
+              if (check.ok && check.config) this.acceptConfig(check, label);
+              else this.toast(`社区场景配置校验失败：${check.errors[0] ?? '格式无效'}`, 'critical');
+            },
+            getRunSummary: () => ({
+              runs: 1,
+              lastResultHash: null,
+              lastStatus: null,
+              lastDurationMs: null,
+              lastStep: this.diagnostics?.step ?? null,
+              lastEnergyDrift: this.diagnostics?.energyDrift ?? null,
+            }),
+            toast: cb.toast,
+          });
+        }
+        this.galleryPanel.show();
+        this.notify('已进入：社区画廊');
+      } else if (kind === 'plugins') {
+        if (!this.pluginsPanel) {
+          const { PluginsPanel } = await import('./plugins-panel');
+          this.pluginsPanel = new PluginsPanel({
+            getProject: () => this.workspacePanel?.getCurrentProject() ?? null,
+            getScene: () => this.currentConfig(),
+            getRunState: () => ({ playing: this.playing, speed: this.speed, diagnostics: this.diagnostics }),
+            getSelectedBody: () => null,
+            onNotify: (message, level) => this.toast(`[插件] ${message}`, level === 'error' ? 'critical' : level),
+          });
+          this.pluginsPanel.manager.dispatchEvent('module:plugins', { opened: true });
+        }
+        this.pluginsPanel.show();
+        this.notify('已进入：插件 SDK');
+      } else if (kind === 'workbench') {
+        if (!this.workbenchPanel) {
+          const [{ WorkbenchPanel }, { DbServiceClient }] = await Promise.all([
+            import('./workbench-panel'), import('../db/client'),
+          ]);
+          this.workbenchPanel = new WorkbenchPanel({ remote: new DbServiceClient() });
+          await this.workbenchPanel.init();
+        }
+        this.workbenchPanel.show();
+        this.notify('已进入：桌面工作台');
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.toast(`模块 ${kind} 加载失败：${msg}`, 'critical');
+    }
+  }
+
   /** 模块页选中后：进入主界面并定位到对应模块。 */
   private enterModule(module: LaunchModule): void {
     this.applyModule(module);
@@ -1352,6 +1544,13 @@ class App {
     this.syncQuickSelect(module.id);
     if (module.action === 'presentation') {
       togglePresentation();
+      return;
+    }
+    // 平台级 7 大功能（惰性加载，不干扰原有 27 张模块卡）
+    if (module.action === 'workspace' || module.action === 'batch' || module.action === 'analytics'
+      || module.action === 'collab2' || module.action === 'gallery' || module.action === 'plugins'
+      || module.action === 'workbench') {
+      void this.openPlatformModule(module.action);
       return;
     }
     // 原创趣味功能（可单独回滚，惰性加载）
@@ -1555,6 +1754,7 @@ class App {
     this.panel.setConfigStatus(
       `已导入 ${source}：${cfg.dimensions}D · ${this.bodiesOverride ? `${this.bodiesOverride.length} 个显式天体` : '程序化初始条件'}${result.warnings.length ? ` · 警告 ${result.warnings[0]}` : ''}`,
     );
+    this.workspacePanel?.noteConfigChange(cfg);
     void this.rebuild(true);
     this.publishConfig();
     return true;
@@ -1741,6 +1941,30 @@ class App {
     while (host.childElementCount > 3) host.firstElementChild?.remove();
   }
 
+  /** 五、可嵌入实验：暴露受控命令接口，iframe 宿主不能绕过权限直接操作核心对象。 */
+  embedBridge(): EmbedAppBridge {
+    return {
+      play: () => this.setPlaying(true),
+      pause: () => this.setPlaying(false),
+      reset: () => { this.setPlaying(false); void this.rebuild(true); },
+      seek: (time: number) => this.seekToTime(time),
+      setSpeed: (speed: number) => this.setSpeed(speed),
+      loadScene: (config: unknown) => {
+        const check = validateConfig(config);
+        if (!check.ok || !check.config) return false;
+        return this.acceptConfig(check, '可嵌入实验场景');
+      },
+      currentTime: () => this.diagnostics?.time ?? 0,
+      onProgress: (listener) => {
+        this.onEmbedProgress = listener;
+      },
+    };
+  }
+
+  attachEmbedHost(host: import('../embed/host').EmbedHost): void {
+    this.embedHost = host;
+  }
+
   start(): void {
     const frame = (): void => {
       const now = performance.now();
@@ -1863,6 +2087,22 @@ export async function boot(): Promise<void> {
   try {
     const app = new App(canvas);
     app.start();
+    const query = new URLSearchParams(location.search);
+    if (query.get('embed') === '1') {
+      const params = parseEmbedParams(query);
+      const whitelist = (query.get('origins') ?? location.origin).split(',').map((s) => s.trim()).filter(Boolean);
+      document.body.dataset.embed = '1';
+      document.body.dataset.embedTheme = params.theme;
+      document.body.dataset.embedLocale = params.locale;
+      if (params.hideUI) document.body.classList.add('embed-hide-ui');
+      if (params.hidePanel) document.body.classList.add('embed-hide-panel');
+      if (params.readonly) document.body.classList.add('embed-readonly');
+      const bridge = app.embedBridge();
+      const host = startEmbedMode(params, whitelist, bridge);
+      app.attachEmbedHost(host);
+      if (params.autoplay) bridge.play();
+      if (params.startAt > 0) bridge.seek(params.startAt);
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (bootNode) {

@@ -1,0 +1,61 @@
+/* 科研工作区 / 批量实验 / 分析工作室 / 协作 / 画廊 / 插件 / 工作台 共用样式 */
+.wb-panel { width: min(1120px, 96vw); max-height: 90vh; }
+.wb-body { padding: 16px 20px 22px; overflow: auto; flex: 1; font-size: 12px; }
+.wb-status { padding: 6px 20px; font-size: 11px; color: var(--muted, #94a3b8); border-bottom: 1px solid var(--line, #1e293b); }
+.wb-status[data-level='error'] { color: #fca5a5; }
+.wb-status[data-level='warn'] { color: #fcd34d; }
+.wb-status[data-level='ok'] { color: #6ee7b7; }
+.wb-close { flex: none; }
+.wb-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.wb-grid { display: grid; grid-template-columns: 240px 1fr; gap: 14px; min-height: 340px; }
+@media (max-width: 760px) { .wb-grid { grid-template-columns: 1fr; } }
+.wb-col { background: rgba(15, 23, 42, 0.5); border: 1px solid var(--line, #1e293b); border-radius: 10px; padding: 10px; overflow: auto; max-height: 58vh; }
+.wb-list { display: flex; flex-direction: column; gap: 6px; }
+.wb-item { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--line, #1e293b); border-radius: 8px; background: rgba(30, 41, 59, 0.4); cursor: pointer; text-align: left; color: var(--text, #e2e8f0); }
+.wb-item:hover { border-color: #38bdf8; }
+.wb-item.active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+.wb-item-title { font-weight: 650; font-size: 12px; }
+.wb-item-meta { font-size: 10px; color: var(--muted, #94a3b8); }
+.wb-input, .wb-select, .wb-textarea { background: #0b1220; color: var(--text, #e2e8f0); border: 1px solid var(--line-strong, #334155); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 12px; }
+.wb-textarea { width: 100%; min-height: 70px; resize: vertical; }
+.wb-input { min-width: 120px; }
+.wb-label { display: inline-flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted, #94a3b8); }
+.wb-card { border: 1px solid var(--line, #1e293b); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: rgba(15, 23, 42, 0.45); }
+.wb-card h3 { margin: 0 0 8px; font-size: 13px; color: #7dd3fc; }
+.wb-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.wb-table th, .wb-table td { border-bottom: 1px solid var(--line, #1e293b); padding: 5px 7px; text-align: left; }
+.wb-table th { color: #94a3b8; font-weight: 600; }
+.wb-badge { display: inline-block; padding: 1px 6px; border-radius: 99px; font-size: 10px; background: rgba(56,189,248,0.16); color: #7dd3fc; }
+.wb-badge[data-level='error'] { background: rgba(248,113,113,0.16); color: #fca5a5; }
+.wb-badge[data-level='ok'] { background: rgba(52,211,153,0.16); color: #6ee7b7; }
+.wb-badge[data-level='warn'] { background: rgba(251,191,36,0.16); color: #fcd34d; }
+.wb-alert { padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; font-size: 11px; border: 1px solid #f59e0b; color: #fde68a; background: rgba(245,158,11,0.1); }
+.wb-alert[data-level='error'] { border-color: #ef4444; color: #fecaca; background: rgba(239,68,68,0.1); }
+.wb-alert[data-level='ok'] { border-color: #10b981; color: #a7f3d0; background: rgba(16,185,129,0.1); }
+.wb-progress { height: 8px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+.wb-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.2s; }
+.wb-chart { width: 100%; height: 210px; background: rgba(2, 6, 23, 0.6); border: 1px solid var(--line, #1e293b); border-radius: 8px; }
+.wb-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.wb-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; word-break: break-all; }
+.wb-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.wb-tabs > button.active, .wb-tabs > button.wb-tab-active { background: rgba(56,189,248,0.22); border-color: #38bdf8; }
+.wb-muted { color: var(--muted, #94a3b8); }
+.wb-section { margin-bottom: 14px; }
+.wb-section-title { font-size: 12px; font-weight: 650; color: #7dd3fc; margin-bottom: 8px; }
+.wb-note { font-size: 11px; color: var(--muted, #94a3b8); padding: 4px 0; white-space: pre-wrap; }
+.wb-note[data-level='warn'] { color: #fcd34d; }
+.wb-note[data-level='error'] { color: #fca5a5; }
+.wb-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; background: rgba(56,189,248,0.14); color: #7dd3fc; }
+.field { display: inline-flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted, #94a3b8); }
+.field-label { font-size: 10px; }
+.field input, .field select, .field textarea { background: #0b1220; color: var(--text, #e2e8f0); border: 1px solid var(--line-strong, #334155); border-radius: 6px; padding: 5px 7px; font: inherit; font-size: 11px; max-width: 240px; }
+
+/* 五、可嵌入实验：iframe 内受限显示模式 */
+body[data-embed='1'] .embed-hide-ui #topbar,
+body.embed-hide-ui #topbar,
+body.embed-hide-ui .help-overlay,
+body.embed-hide-panel #controls,
+body.embed-hide-panel #panel { display: none !important; }
+body.embed-readonly #btn-play:disabled,
+body.embed-readonly [data-edit='1'] { opacity: 0.55; pointer-events: none; }
+body[data-embed-theme='light'] { background: #f8fafc; color: #0f172a; }

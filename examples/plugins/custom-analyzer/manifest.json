@@ -1,0 +1,13 @@
+{
+  "id": "custom-analyzer",
+  "name": "自定义分析器示例",
+  "version": "1.0.0",
+  "author": "N-Body Studio",
+  "description": "注册自定义数据分析器与图表，展示分析能力权限检查。",
+  "apiVersion": "1.0.0",
+  "appVersion": ">=4.1.0 <5.0.0",
+  "entry": "plugin.mjs",
+  "capabilities": ["analysis-chart"],
+  "permissions": ["core:read", "analysis:register"],
+  "dependencies": []
+}

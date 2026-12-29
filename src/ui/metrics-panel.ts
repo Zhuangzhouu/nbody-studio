@@ -94,6 +94,11 @@ export class MetricsPanel {
     downloadBlob(`nbody-metrics-${Date.now()}.csv`, [head, ...lines].join('\n'));
   }
 
+  /** 供分析工作室读取当前诊断采样（只读副本）。 */
+  getSamples(): MetricsSample[] {
+    return [...this.samples];
+  }
+
   clear(): void {
     this.samples.length = 0;
     this.hoverIndex = null;

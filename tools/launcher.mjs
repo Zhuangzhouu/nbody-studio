@@ -4,7 +4,8 @@
  * 运行：node tools/launcher.mjs
  * 然后浏览器打开 http://localhost:4777
  *
- * 功能：一键启动/停止 dev(5173)、collab(3001)、auth(3101)，
+ * 功能：一键启动/停止 dev(5173)、collab(3001)、auth(3101)、
+ * collab2(3002)、gallery(3201)、db(3301)，
  * 显示运行状态、端口、日志尾部。关闭本进程会连带停止所有子服务。
  */
 
@@ -22,7 +23,7 @@ const SERVICES = {
     label: '开发服务器',
     port: 5173,
     cmd: process.execPath,
-    args: [path.join(ROOT, 'node_modules/vite/bin/vite.js')],
+    args: [path.join(ROOT, 'node_modules/vite/bin/vite.js'), '--host', '0.0.0.0'],
     cwd: ROOT,
     color: '#378ADD',
   },
@@ -41,6 +42,30 @@ const SERVICES = {
     args: [path.join(ROOT, 'server/auth.mjs')],
     cwd: ROOT,
     color: '#7F77DD',
+  },
+  collab2: {
+    label: '协作 2.0',
+    port: 3002,
+    cmd: process.execPath,
+    args: [path.join(ROOT, 'server/collab2.mjs')],
+    cwd: ROOT,
+    color: '#22D3EE',
+  },
+  gallery: {
+    label: '社区画廊',
+    port: 3201,
+    cmd: process.execPath,
+    args: [path.join(ROOT, 'server/gallery.mjs')],
+    cwd: ROOT,
+    color: '#F472B6',
+  },
+  db: {
+    label: '项目数据库',
+    port: 3301,
+    cmd: process.execPath,
+    args: [path.join(ROOT, 'server/db-service.mjs')],
+    cwd: ROOT,
+    color: '#86EFAC',
   },
 };
 

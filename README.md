@@ -1,8 +1,8 @@
 # N-Body Studio v4 · 2D/3D 多星引力模拟 + 恒星演化 + 开发者模式
 
 [![Pages](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml/badge.svg)](https://github.com/Zhuangzhouu/nbody-studio/actions/workflows/pages.yml)
-[![Release](https://img.shields.io/badge/release-v4.1.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.1.0)
-[![Tests](https://img.shields.io/badge/tests-631%20passed-brightgreen.svg)](tests/)
+[![Release](https://img.shields.io/badge/release-v4.2.0-brightgreen.svg)](https://github.com/Zhuangzhouu/nbody-studio/releases/tag/v4.2.0)
+[![Tests](https://img.shields.io/badge/tests-707%20passed-brightgreen.svg)](tests/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **在线演示**：https://zhuangzhouu.github.io/nbody-studio/ · **宣传片**：https://zhuangzhouu.github.io/nbody-studio/showcase/canvas.html
@@ -14,6 +14,12 @@
 **v4.1.0 新增**：第五期三定律深空实验室（开普勒实验室、拉格朗日点探索、引力透镜）、
 第六期体验增强（按钮波纹/HUD 变化箭头/呼吸灯/动效开关）、第七期原创小游戏、
 第八期「更好玩」系列（曲速穿行 / 轨道对接 / 深空远征 / 星际游戏厅），模块页 27 张卡。
+
+**v4.2 科研平台增量**：模块页新增 7 个平台级入口（原有 27 张卡不变）——科研工作区与可复现运行、
+批量实验引擎（参数扫描 / 蒙特卡洛 / Worker Pool）、分析工作室（时间序列 / 轨迹 / 事件 / 多格式导出）、
+多人协作 2.0（权限 / 检查点 / 状态哈希校验）、场景发布与社区画廊（含 iframe 可嵌入实验）、
+插件 SDK（Worker 沙箱 / 受控权限 / `.nbs-plugin` 包）、本地项目数据库与桌面版工作台（SQLite / IndexedDB）。
+详见 [docs/PLATFORM-V4.2.md](docs/PLATFORM-V4.2.md)、[docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md)、[docs/DATABASE.md](docs/DATABASE.md)。
 
 **v4.0.0 新增**：程序化音效、7 步新手教程、含使用方法和音效的宣传片、开发者登录与更多控制权、
 恒星完整阶段谱系（含蓝回圈）与假想星演化、OBAFGKM 光谱色带与 HR 轨迹、18 个二三体预设。
@@ -183,7 +189,7 @@ npm run dev          # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run build` | 类型检查 + 生产构建 |
-| `npm test` | 631 项单元测试（79 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
+| `npm test` | 707 项单元测试（86 个文件，含恒星演化、3D 物理、多极/PM、JSON、快捷键解析、边界回归） |
 | `npm run bench` | 2D 规模基准 |
 | `npm run bench3` | 3D 规模基准 |
 | `node tools/verify2.mjs` / `verify3.mjs` / `verify-editor.mjs` / `verify-shortcuts.mjs` / `verify-stellar.mjs` | 真实浏览器端到端验证（需先 `npm run dev`） |
@@ -607,7 +613,7 @@ src/core/
 src/render/             WebGL2：投影着色器、点精灵、轨迹、HDR 色调映射
 src/worker/             物理 Worker + 背压客户端（含逐体导出协议）
 src/ui/                 参数面板（含 JSON 区）、HUD、应用编排
-tests/                  631 项测试（79 个文件）
+tests/                  707 项测试（86 个文件）
 tools/                  基准 + 浏览器验证脚本
 ```
 
@@ -615,7 +621,7 @@ tools/                  基准 + 浏览器验证脚本
 
 ## 验证结果
 
-- **631 项单元测试全部通过**（79 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
+- **707 项单元测试全部通过**（86 个测试文件）：2D/3D 二体轨道能量与动量守恒、逐体引力参数、2D 四叉树与
   3D 八叉树误差收敛、3D PM 与直接求和整体吻合、gzip/流式/校验、逐体配置驱动 World。
 - **浏览器端到端**（Edge headless）：默认 3D → 3D 拖拽旋转 → JSON 模板双体 →
   完整 JSON 导出（逐体字段核对）→ gzip 导出 → 自定义三体 3D → 2D 切换 → INT_MAX 策略 →

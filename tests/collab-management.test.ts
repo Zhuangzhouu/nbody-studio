@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const PORT = 3201;
+let PORT = 3201; // beforeAll 中动态选取空闲端口，避免与已运行的本地服务冲突
 let server: ChildProcess;
 
 interface Peer {
@@ -65,7 +65,21 @@ function connect(): Promise<Peer> {
 
 const last = (p: Peer, type: string) => p.messages.filter((m) => m.t === type).pop();
 
+/** 向系统申请一个临时空闲端口，避免与画廊/数据库等本地服务固定端口冲突。 */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.listen(0, '127.0.0.1', () => {
+      const addr = probe.address();
+      const p = typeof addr === 'object' && addr ? addr.port : 0;
+      probe.close(() => resolve(p));
+    });
+    probe.on('error', reject);
+  });
+}
+
 beforeAll(async () => {
+  PORT = await freePort();
   server = spawn(process.execPath, ['server/collab.mjs'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: { ...process.env, COLLAB_PORT: String(PORT), COLLAB_HOST: '127.0.0.1' },

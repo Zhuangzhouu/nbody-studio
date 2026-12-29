@@ -26,6 +26,7 @@ const opt = (name, fallback) => {
 const PORT = Number(opt('--port', '5173'));
 const wanted = opt('--provider', 'auto');
 const CF_BIN = path.join(ROOT, 'tools/bin/cloudflared.exe');
+let activeProvider = wanted === 'auto' && existsSync(CF_BIN) ? 'cloudflared' : (wanted === 'auto' ? 'ssh' : wanted);
 
 /** 自动探测 127.0.0.1 / [::1]，Vite 默认可能只监听 IPv6 回环。 */
 function probe(host) {
@@ -49,7 +50,7 @@ async function resolveHost() {
 
 async function build() {
   const HOST = await resolveHost();
-  if (wanted === 'cloudflared' || (wanted === 'auto' && existsSync(CF_BIN))) {
+  if (activeProvider === 'cloudflared') {
     if (!existsSync(CF_BIN)) throw new Error('未找到 tools/bin/cloudflared.exe');
     return {
       name: 'cloudflared',
@@ -92,6 +93,14 @@ async function launch() {
   const KNOWN_SUFFIX = ['.localhost.run', '.github.com'];
   const onData = (chunk) => {
     const text = chunk.toString();
+    if (cfg.name === 'cloudflared' && /429|provisioning failed/i.test(text)) {
+      console.warn('[tunnel] Cloudflare Quick Tunnel 限流，自动回退 localhost.run');
+      activeProvider = 'ssh';
+      restarts = 0;
+      try { writeFileSync(urlFile, '', 'utf8'); } catch { /* 忽略 */ }
+      child?.kill('SIGTERM');
+      return;
+    }
     for (const line of text.split(/\r?\n/)) {
       const urls = [...text.matchAll(/https:\/\/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d+)?/gi)].map((m) => m[0]);
       const hit = urls.find((u) => {

@@ -854,6 +854,11 @@ export class ControlPanel {
     if (last?.star) this.renderStarCard(last);
   }
 
+  /** 供分析工作室读取演化事件（只读副本）。 */
+  recentEvents(): StellarEvent[] {
+    return [...this.events];
+  }
+
   /** 最近一次物理时间（Myr），供时间轴指针使用。 */
   private lastMyr = 0;
 

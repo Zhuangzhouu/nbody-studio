@@ -1,0 +1,13 @@
+{
+  "id": "custom-solver",
+  "name": "自定义求解器示例",
+  "version": "1.0.0",
+  "author": "N-Body Studio",
+  "description": "声明自定义求解器与力模型能力；实际数值内核须经宿主受控注册后接入 Worker。",
+  "apiVersion": "1.0.0",
+  "appVersion": ">=4.1.0 <5.0.0",
+  "entry": "plugin.mjs",
+  "capabilities": ["solver", "force-model"],
+  "permissions": ["core:read"],
+  "dependencies": []
+}

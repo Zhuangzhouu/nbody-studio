@@ -1,0 +1,13 @@
+{
+  "id": "hello-world",
+  "name": "Hello World 插件",
+  "version": "1.0.0",
+  "author": "N-Body Studio",
+  "description": "插件 SDK 最小示例：激活时发出通知并保存插件配置与状态。",
+  "apiVersion": "1.0.0",
+  "appVersion": ">=4.1.0 <5.0.0",
+  "entry": "plugin.mjs",
+  "capabilities": ["event-listener"],
+  "permissions": ["core:read"],
+  "dependencies": []
+}
